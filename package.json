@@ -1,0 +1,22 @@
+{
+  "name": "pqe-monorepo",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Open-source post-quantum readiness: scanner, MCP server + agent skill, and website.",
+  "license": "Apache-2.0",
+  "workspaces": ["packages/core", "packages/cli", "apps/web"],
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "npm run build -w @pqe/core && npm run build -w pqe && npm run build -w @pqe/web",
+    "test": "npm test -w @pqe/core && npm test -w pqe",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "scan": "tsx packages/cli/src/index.ts scan"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "tsup": "^8",
+    "tsx": "^4",
+    "typescript": "^5",
+    "vitest": "^3"
+  }
+}
