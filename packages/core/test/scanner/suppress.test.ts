@@ -189,3 +189,12 @@ describe(".pqeignore", () => {
     expect([...new Set(r.findings.map((f) => f.file))]).toEqual(["src/a.js"]);
   });
 });
+
+describe("headline with accepted findings", () => {
+  it("says accepted findings still count towards the grade", async () => {
+    const { headline } = await import("../../src/scanner/score");
+    const pq = { ruleId: "x", quantumRisk: "pq-safe", severity: "info", primitive: "key-exchange" } as unknown as Parameters<typeof headline>[0][number];
+    expect(headline([pq], 3, 2)).toMatch(/^No open quantum-vulnerable cryptography.*2 accepted findings .* still count towards the grade\.$/);
+    expect(headline([pq], 3, 0)).toBe("No quantum-vulnerable cryptography found, and 1 post-quantum use was detected.");
+  });
+});

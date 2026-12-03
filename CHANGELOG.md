@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Fixed
+
+- The "Next: pqe explain ..." hint suggested the most common algorithm even when it was post-quantum
+  (for example `pqe explain x25519mlkem768`, "why it's at risk"). It now suggests the most urgent at-risk one.
+- When findings are accepted (pqe-ignore or a baseline), the headline no longer says "No quantum-vulnerable
+  cryptography found" next to a lowered grade: it says how many accepted findings still count.
+
+### Changed
+
+- This repository has a `.pqeignore` for its deliberately vulnerable test fixtures, and the TLS probe's
+  throwaway classical key shares are accepted with a reason, so `pqe scan .` on pqe itself shows real results.
+
 ## [0.1.1] - 2026-12-03
 
 ### Changed

@@ -2,6 +2,7 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Finding } from "@pqe/core";
 
 vi.mock("@pqe/core", async (orig) => {
   const real = await orig<typeof import("@pqe/core")>();
@@ -115,5 +116,16 @@ describe("other commands", () => {
   });
   it("learn lists without crashing", async () => {
     expect(await main(["learn"])).toBe(0);
+  });
+});
+
+describe("Next: pqe explain suggestion", () => {
+  it("suggests the most urgent at-risk algorithm, never a post-quantum one", async () => {
+    const { mostUrgentAlgorithm } = await import("../src/render");
+    const f = (algorithmId: string, severity: Finding["severity"], quantumRisk: Finding["quantumRisk"]) => ({ algorithmId, severity, quantumRisk }) as Finding;
+    const pq = Array.from({ length: 50 }, () => f("x25519mlkem768", "info", "pq-safe"));
+    expect(mostUrgentAlgorithm([...pq, f("rsa", "high", "broken"), f("rsa", "high", "broken"), f("ecdh", "critical", "broken")])).toBe("ecdh");
+    expect(mostUrgentAlgorithm([...pq, f("md5", "medium", "classically-broken"), f("rsa", "medium", "broken"), f("rsa", "medium", "broken")])).toBe("rsa");
+    expect(mostUrgentAlgorithm([...pq, f("sha256", "info", "safe")])).toBeUndefined();
   });
 });

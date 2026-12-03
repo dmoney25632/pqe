@@ -1,0 +1,4 @@
+# Paths pqe skips when scanning this repository (gitignore syntax).
+# Deliberately vulnerable samples: the scanner's tests check that it finds everything in them.
+fixtures/
+packages/core/test/

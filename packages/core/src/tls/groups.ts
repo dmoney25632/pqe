@@ -80,6 +80,7 @@ export function expectedServerShareLength(id: number): number | undefined {
 }
 
 function x25519Public(): Uint8Array {
+  // pqe-ignore: throwaway key share so the TLS probe can ask which classical groups a server accepts; never used to protect data
   const { publicKey } = generateKeyPairSync("x25519");
   const jwk = publicKey.export({ format: "jwk" });
   if (!jwk.x) throw new Error("x25519 export failed");
@@ -87,6 +88,7 @@ function x25519Public(): Uint8Array {
 }
 
 function ecPublic(curve: "prime256v1" | "secp384r1"): Uint8Array {
+  // pqe-ignore: throwaway key share so the TLS probe can ask which classical groups a server accepts; never used to protect data
   const ecdh = createECDH(curve);
   return new Uint8Array(ecdh.generateKeys()); // uncompressed point 0x04 || X || Y
 }

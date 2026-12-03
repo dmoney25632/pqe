@@ -59,8 +59,11 @@ export function headline(findings: Finding[], filesScanned: number, suppressed =
     return s + ".";
   }
   if (classic > 0) return `No quantum-breakable public-key crypto found, but ${classic} ${plural(classic, "place uses an algorithm", "places use algorithms")} already broken today (such as MD5, SHA-1, DES or TLS 1.0).`;
-  if (pq > 0) return `No quantum-vulnerable cryptography found, and ${pq} post-quantum ${plural(pq, "use was", "uses were")} detected.`;
-  return `No quantum-vulnerable cryptography found in ${filesScanned} ${plural(filesScanned, "file", "files")}.`;
+  // Accepted findings still count towards the grade, so say so: otherwise "none found" sits next to a low grade.
+  const none = suppressed > 0 ? "No open quantum-vulnerable cryptography" : "No quantum-vulnerable cryptography found";
+  const accepted = suppressed > 0 ? ` ${suppressed} accepted ${plural(suppressed, "finding", "findings")} (pqe-ignore or baseline) still ${plural(suppressed, "counts", "count")} towards the grade.` : "";
+  if (pq > 0) return `${none}, and ${pq} post-quantum ${plural(pq, "use was", "uses were")} detected.${accepted}`;
+  return `${none} in ${filesScanned} ${plural(filesScanned, "file", "files")}.${accepted}`;
 }
 
 export function summarize(findings: Finding[], filesScanned: number, filesSkipped: number): ScanSummary {

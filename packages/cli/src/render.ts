@@ -124,11 +124,11 @@ export function renderScan(r: ScanResult, c: Colors, o: RenderScanOptions = {}):
     out.push(c.yellow(`  ${r.warnings.length} warning${r.warnings.length === 1 ? "" : "s"}: `) + c.dim(r.warnings.slice(0, 3).map(safe).join("; ")));
   }
 
-  const top = r.inventory.slice().sort((a, b) => b.count - a.count)[0];
+  const top = mostUrgentAlgorithm(open);
   out.push("");
   out.push(`  ${c.bold("Next")}`);
   const next: [string, string][] = [];
-  if (top) next.push([`pqe explain ${top.algorithmId}`, "why it's at risk and what replaces it"]);
+  if (top) next.push([`pqe explain ${top}`, "why it's at risk and what replaces it"]);
   next.push(["pqe scan --cbom -o cbom.json", "crypto bill of materials (CycloneDX)"]);
   next.push(["npx -y pqe-cli mcp", "let your AI assistant triage and fix these"]);
   const w = Math.max(...next.map(([cmd]) => cmd.length)) + 2;
@@ -356,4 +356,24 @@ export function renderSshTable(results: SshCheckResult[], c: Colors): string {
   out.push(c.dim(`  Details and fixes for one server: pqe ssh <host>`));
   out.push("");
   return out.join("\n");
+}
+
+const SEVERITY_RANK: Record<Severity, number> = { critical: 4, high: 3, medium: 2, low: 1, info: 0 };
+
+/**
+ * The algorithm to suggest `pqe explain` for: the one behind the most severe open finding that is
+ * actually at risk (ties go to the most frequent). Never a post-quantum or quantum-resistant one.
+ */
+export function mostUrgentAlgorithm(findings: Finding[]): string | undefined {
+  const stats = new Map<string, { rank: number; count: number }>();
+  for (const f of findings) {
+    if (f.quantumRisk === "safe" || f.quantumRisk === "pq-safe") continue;
+    const s = stats.get(f.algorithmId) ?? { rank: -1, count: 0 };
+    stats.set(f.algorithmId, { rank: Math.max(s.rank, SEVERITY_RANK[f.severity]), count: s.count + 1 });
+  }
+  let best: [string, { rank: number; count: number }] | undefined;
+  for (const e of stats) {
+    if (!best || e[1].rank > best[1].rank || (e[1].rank === best[1].rank && e[1].count > best[1].count)) best = e;
+  }
+  return best?.[0];
 }
