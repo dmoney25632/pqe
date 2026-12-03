@@ -1,5 +1,5 @@
 export * from "./types";
-export { scan } from "./scanner";
+export { scan, scanFiles } from "./scanner";
 export { toCBOM, toSARIF, toMarkdown } from "./report";
 export { checkDomain } from "./tls";
 export {
@@ -10,3 +10,4 @@ export {
   findMigrationGuides,
 } from "./knowledge";
 export { VERSION } from "./version";
+export { registerPqeTools, type PqeToolOptions } from "./mcp";

@@ -6,14 +6,20 @@
   "license": "Apache-2.0",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
-  "exports": { ".": "./src/index.ts", "./knowledge": "./src/knowledge/index.ts", "./tls": "./src/tls/index.ts" },
+  "exports": {
+    ".": "./src/index.ts",
+    "./knowledge": "./src/knowledge/index.ts",
+    "./tls": "./src/tls/index.ts", "./mcp": "./src/mcp/index.ts"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json --noEmit",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@noble/post-quantum": "^0.5.0",
-    "ignore": "^7"
+    "ignore": "^7",
+    "zod": "^3.25.76"
   }
 }
