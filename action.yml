@@ -1,0 +1,94 @@
+name: "pqe: post-quantum readiness scan"
+description: "Find quantum-vulnerable cryptography (RSA, ECC, DH) and weak crypto in your code, and report it to GitHub code scanning."
+author: "pqe"
+branding:
+  icon: "shield"
+  color: "purple"
+
+inputs:
+  path:
+    description: "Directory to scan, relative to the repository root."
+    required: false
+    default: "."
+  fail-on:
+    description: "Fail the job if any finding is at least this severity: critical, high, medium, low, info. Empty = never fail."
+    required: false
+    default: ""
+  min-severity:
+    description: "Drop findings below this severity from the report."
+    required: false
+    default: ""
+  exclude:
+    description: "Comma-separated gitignore-style patterns to skip, e.g. 'docs/**,*.min.js'."
+    required: false
+    default: ""
+  no-tests:
+    description: "Set to 'true' to skip tests, fixtures, examples and vendored code."
+    required: false
+    default: "false"
+  upload-sarif:
+    description: "Upload the SARIF report to GitHub code scanning (needs `permissions: security-events: write`)."
+    required: false
+    default: "true"
+  sarif-file:
+    description: "Where to write the SARIF report."
+    required: false
+    default: "pqe.sarif"
+  version:
+    description: "pqe version to run (npm dist-tag or semver)."
+    required: false
+    default: "latest"
+
+outputs:
+  sarif-file:
+    description: "Path to the SARIF report."
+    value: ${{ inputs.sarif-file }}
+  exit-code:
+    description: "pqe's exit code (1 when --fail-on was triggered)."
+    value: ${{ steps.scan.outputs.exit-code }}
+
+runs:
+  using: "composite"
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: "22"
+
+    - id: scan
+      shell: bash
+      env:
+        PQE_PATH: ${{ inputs.path }}
+        PQE_FAIL_ON: ${{ inputs.fail-on }}
+        PQE_MIN_SEVERITY: ${{ inputs.min-severity }}
+        PQE_EXCLUDE: ${{ inputs.exclude }}
+        PQE_NO_TESTS: ${{ inputs.no-tests }}
+        PQE_SARIF: ${{ inputs.sarif-file }}
+        PQE_VERSION: ${{ inputs.version }}
+        FORCE_COLOR: "1"
+      run: |
+        args=(scan "$PQE_PATH" --sarif -o "$PQE_SARIF")
+        [ -n "$PQE_FAIL_ON" ] && args+=(--fail-on "$PQE_FAIL_ON")
+        [ -n "$PQE_MIN_SEVERITY" ] && args+=(--min-severity "$PQE_MIN_SEVERITY")
+        [ -n "$PQE_EXCLUDE" ] && args+=(--exclude "$PQE_EXCLUDE")
+        [ "$PQE_NO_TESTS" = "true" ] && args+=(--no-tests)
+        set +e
+        npx -y "pqe@${PQE_VERSION}" "${args[@]}"
+        code=$?
+        set -e
+        echo "exit-code=$code" >> "$GITHUB_OUTPUT"
+        if [ "$code" -gt 1 ]; then
+          echo "::error::pqe failed to run (exit $code)"
+          exit "$code"
+        fi
+
+    - if: ${{ always() && inputs.upload-sarif == 'true' && hashFiles(inputs.sarif-file) != '' }}
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ inputs.sarif-file }}
+        category: pqe
+
+    - if: ${{ steps.scan.outputs.exit-code == '1' }}
+      shell: bash
+      run: |
+        echo "::error::pqe found findings at or above '${{ inputs.fail-on }}'. See the Security tab or the log above."
+        exit 1

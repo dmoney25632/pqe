@@ -1,0 +1,435 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-serif: var(--font-instrument-serif);
+  --font-heading: var(--font-instrument-serif);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Brand palette */
+  --color-paper: var(--paper);
+  --color-paper-2: var(--paper-2);
+  --color-paper-3: var(--paper-3);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-mint: var(--mint);
+  --color-mint-ink: var(--mint-ink);
+  --color-qubit: var(--qubit);
+  --color-qubit-soft: var(--qubit-soft);
+
+  /* Risk + grade tones: each has a soft background and an AA-contrast foreground */
+  --color-risk-broken: var(--risk-broken);
+  --color-risk-broken-bg: var(--risk-broken-bg);
+  --color-risk-weak: var(--risk-weak);
+  --color-risk-weak-bg: var(--risk-weak-bg);
+  --color-risk-classic: var(--risk-classic);
+  --color-risk-classic-bg: var(--risk-classic-bg);
+  --color-risk-safe: var(--risk-safe);
+  --color-risk-safe-bg: var(--risk-safe-bg);
+  --color-risk-pq: var(--risk-pq);
+  --color-risk-pq-bg: var(--risk-pq-bg);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Paper (default) */
+:root {
+  --paper: #f5f4eb;
+  --paper-2: #eceadd;
+  --paper-3: #e0ddcf;
+  --ink: #333334;
+  --ink-2: #1e1e1c;
+  --mint: #d0f6d8;
+  --mint-ink: #1d4a2b;
+  --qubit: #3b45a8;
+  --qubit-soft: #dfe1f5;
+
+  --risk-broken: #a3261b;
+  --risk-broken-bg: #f9e0db;
+  --risk-weak: #7a4d00;
+  --risk-weak-bg: #f8e7c2;
+  --risk-classic: #7b2453;
+  --risk-classic-bg: #f2dbe7;
+  --risk-safe: #20506b;
+  --risk-safe-bg: #d9e8f0;
+  --risk-pq: #1d4a2b;
+  --risk-pq-bg: #d0f6d8;
+
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --card: #fbfaf4;
+  --card-foreground: var(--ink);
+  --popover: #fbfaf4;
+  --popover-foreground: var(--ink);
+  --primary: var(--ink-2);
+  --primary-foreground: var(--paper);
+  --secondary: var(--paper-2);
+  --secondary-foreground: var(--ink);
+  --muted: var(--paper-2);
+  --muted-foreground: rgb(51 51 52 / 0.7);
+  --accent: var(--paper-3);
+  --accent-foreground: var(--ink);
+  --destructive: #b42318;
+  --border: rgb(51 51 52 / 0.14);
+  --input: rgb(51 51 52 / 0.2);
+  --ring: rgb(59 69 168 / 0.55);
+  --radius: 0.75rem;
+
+  --shiki-bg: #fbfaf4;
+}
+
+/* Ink (dark) */
+.dark {
+  --paper: #191917;
+  --paper-2: #23231f;
+  --paper-3: #2e2d29;
+  --ink: #f5f4eb;
+  --ink-2: #f5f4eb;
+  --mint: #2a4a33;
+  --mint-ink: #d0f6d8;
+  --qubit: #b4bbf2;
+  --qubit-soft: #2b2e4a;
+
+  --risk-broken: #ffb4a8;
+  --risk-broken-bg: #4a221d;
+  --risk-weak: #f3c776;
+  --risk-weak-bg: #43341a;
+  --risk-classic: #f0b3d2;
+  --risk-classic-bg: #452237;
+  --risk-safe: #a9d3ea;
+  --risk-safe-bg: #1f3442;
+  --risk-pq: #c4f2cf;
+  --risk-pq-bg: #24432d;
+
+  --card: #20201d;
+  --popover: #20201d;
+  --primary-foreground: #191917;
+  --muted-foreground: rgb(245 244 235 / 0.66);
+  --border: rgb(245 244 235 / 0.12);
+  --input: rgb(245 244 235 / 0.2);
+  --ring: rgb(180 187 242 / 0.6);
+
+  --shiki-bg: #20201d;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    -webkit-tap-highlight-color: transparent;
+    text-size-adjust: 100%;
+    scroll-padding-top: 6rem;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+  body {
+    @apply bg-background text-foreground;
+    min-height: 100dvh;
+    overscroll-behavior-y: none;
+    transition: background-color 0.4s ease, color 0.4s ease;
+  }
+  ::selection {
+    background: var(--mint);
+    color: var(--mint-ink);
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  .pt-safe { padding-top: max(1rem, env(safe-area-inset-top)); }
+  .pb-safe { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+  .bottom-safe { bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+
+  /* Big editorial serif */
+  .display {
+    font-family: var(--font-instrument-serif), ui-serif, Georgia, serif;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    line-height: 0.92;
+  }
+
+  /* Dark floating action bar */
+  .dock {
+    background: color-mix(in oklab, var(--ink-2) 80%, transparent);
+    box-shadow:
+      0 24px 48px -12px rgb(0 0 0 / 0.35),
+      0 0 0 1px rgb(0 0 0 / 0.08),
+      inset 0 1px 0 rgb(255 255 255 / 0.06);
+    backdrop-filter: blur(18px) saturate(1.4);
+    -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  }
+  .dark .dock {
+    background: color-mix(in oklab, #3a3934 86%, transparent);
+  }
+
+  /* A soft card that floats a little off the paper */
+  .sheet {
+    background: var(--card);
+    border: 1px solid var(--border);
+    box-shadow:
+      0 1px 0 rgb(255 255 255 / 0.6) inset,
+      0 18px 40px -24px rgb(40 30 20 / 0.28);
+  }
+  .dark .sheet {
+    box-shadow:
+      0 1px 0 rgb(255 255 255 / 0.04) inset,
+      0 18px 40px -24px rgb(0 0 0 / 0.6);
+  }
+
+  /* The pqe motif: a slanted lattice of points (a nod to lattice cryptography). */
+  .lattice {
+    --dot: color-mix(in oklab, var(--ink) 22%, transparent);
+    background-image: radial-gradient(circle at center, var(--dot) 1.1px, transparent 1.6px);
+    background-size: 28px 24px;
+    transform: skewX(-18deg);
+    mask-image: radial-gradient(ellipse 60% 55% at 50% 42%, black 10%, transparent 75%);
+    -webkit-mask-image: radial-gradient(ellipse 60% 55% at 50% 42%, black 10%, transparent 75%);
+  }
+  .lattice-soft {
+    --dot: color-mix(in oklab, var(--ink) 14%, transparent);
+    background-image: radial-gradient(circle at center, var(--dot) 1px, transparent 1.5px);
+    background-size: 22px 19px;
+  }
+
+  /* Subtle paper grain */
+  .grain::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 60;
+    opacity: 0.05;
+    mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .dark .grain::before {
+    mix-blend-mode: screen;
+    opacity: 0.035;
+  }
+
+  .no-scrollbar { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+}
+
+/* ---------- Shiki (dual theme) ---------- */
+.shiki,
+.shiki span {
+  color: var(--shiki-light);
+}
+.dark .shiki,
+.dark .shiki span {
+  color: var(--shiki-dark);
+}
+.shiki {
+  background: transparent !important;
+}
+
+/* Code block frame used by Markdown and the scanner */
+.codeframe pre {
+  overflow-x: auto;
+  padding: 1rem 0;
+  font-size: 13px;
+  line-height: 1.65;
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  tab-size: 2;
+}
+.codeframe pre code {
+  display: grid;
+  min-width: max-content;
+}
+.codeframe .line {
+  display: block;
+  padding: 0 1.1rem;
+  min-height: 1.65em;
+}
+.codeframe.numbered pre code {
+  counter-reset: line;
+}
+.codeframe.numbered .line::before {
+  counter-increment: line;
+  content: counter(line);
+  display: inline-block;
+  width: 2.2rem;
+  margin-right: 1rem;
+  text-align: right;
+  color: color-mix(in oklab, var(--ink) 35%, transparent);
+  user-select: none;
+}
+.codeframe .line.hit {
+  background: color-mix(in oklab, var(--risk-broken-bg) 80%, transparent);
+  box-shadow: inset 3px 0 0 var(--risk-broken);
+}
+.codeframe .line.hit-weak {
+  background: color-mix(in oklab, var(--risk-weak-bg) 80%, transparent);
+  box-shadow: inset 3px 0 0 var(--risk-weak);
+}
+.codeframe .line.hit-info {
+  background: color-mix(in oklab, var(--risk-safe-bg) 80%, transparent);
+  box-shadow: inset 3px 0 0 var(--risk-safe);
+}
+.codeframe .line[data-active] {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+/* ---------- Long-form reading ---------- */
+.prose-pqe {
+  font-size: 1.075rem;
+  line-height: 1.75;
+  color: color-mix(in oklab, var(--ink) 90%, transparent);
+}
+.prose-pqe > * + * { margin-top: 1.15em; }
+.prose-pqe h2 {
+  font-family: var(--font-instrument-serif), ui-serif, Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(1.9rem, 4.2vw, 2.45rem);
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+  margin-top: 2.2em;
+}
+.prose-pqe h3 {
+  font-family: var(--font-instrument-serif), ui-serif, Georgia, serif;
+  font-weight: 400;
+  font-size: 1.55rem;
+  line-height: 1.15;
+  color: var(--ink);
+  margin-top: 1.8em;
+}
+.prose-pqe h4 { font-weight: 600; margin-top: 1.6em; color: var(--ink); }
+.prose-pqe h2 + *, .prose-pqe h3 + *, .prose-pqe h4 + * { margin-top: 0.6em; }
+.prose-pqe a {
+  color: var(--qubit);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.prose-pqe a:hover { text-decoration-thickness: 2px; }
+.prose-pqe strong { font-weight: 600; color: var(--ink); }
+.prose-pqe em { font-style: italic; }
+.prose-pqe ul, .prose-pqe ol { padding-left: 1.3em; }
+.prose-pqe ul { list-style: none; }
+.prose-pqe ul > li { position: relative; }
+.prose-pqe ul > li::before {
+  content: "";
+  position: absolute;
+  left: -1.05em;
+  top: 0.72em;
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  transform: rotate(45deg);
+  background: color-mix(in oklab, var(--ink) 45%, transparent);
+}
+.prose-pqe ol { list-style: decimal; }
+.prose-pqe ol > li::marker { color: color-mix(in oklab, var(--ink) 55%, transparent); font-family: var(--font-geist-mono); font-size: 0.9em; }
+.prose-pqe li + li { margin-top: 0.4em; }
+.prose-pqe li > ul, .prose-pqe li > ol { margin-top: 0.4em; }
+.prose-pqe :not(pre) > code {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 0.86em;
+  padding: 0.12em 0.4em;
+  border-radius: 0.35rem;
+  background: var(--paper-2);
+  border: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.prose-pqe hr { border: 0; height: 1px; background: var(--border); margin: 2.5em 0; }
+.prose-pqe blockquote {
+  border-left: 3px solid var(--paper-3);
+  padding-left: 1.1em;
+  color: color-mix(in oklab, var(--ink) 80%, transparent);
+}
+.prose-pqe .table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--card);
+}
+.prose-pqe table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+.prose-pqe thead th {
+  text-align: left;
+  font-family: var(--font-geist-mono), monospace;
+  font-weight: 500;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: color-mix(in oklab, var(--ink) 65%, transparent);
+  background: var(--paper-2);
+  padding: 0.75rem 1rem;
+  white-space: nowrap;
+}
+.prose-pqe td { padding: 0.7rem 1rem; border-top: 1px solid var(--border); vertical-align: top; }
+.prose-pqe tbody tr:hover td { background: color-mix(in oklab, var(--paper-2) 50%, transparent); }
+.prose-pqe img { border-radius: 1rem; }
+
+/* ---------- Route transition ---------- */
+@keyframes route-fade {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .route-fade { animation: route-fade 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
+}
+
+/* ---------- Mount reveals (CSS, so they never wait for hydration) ---------- */
+@keyframes reveal {
+  from { opacity: 0; transform: translateY(var(--reveal-y, 16px)); filter: blur(8px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+@keyframes split-word {
+  from { opacity: 0; transform: translateY(105%) rotate(4deg); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .reveal { animation: reveal 0.8s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .split-word { animation: split-word 0.9s cubic-bezier(0.16, 1, 0.3, 1) both; }
+}
+
+.prose-pqe > :first-child { margin-top: 0; }
+.prose-compact { font-size: 1rem; }
+.prose-compact h2 { font-size: 1.65rem; margin-top: 1.6em; }
+.prose-compact h3 { font-size: 1.3rem; margin-top: 1.4em; }

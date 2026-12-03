@@ -1,0 +1,8 @@
+Port 22
+# pqe-expect-next-line: ssh-rsa@high
+HostKey /etc/ssh/ssh_host_rsa_key
+# pqe-expect-next-line: ssh-rsa@high
+HostKeyAlgorithms ssh-rsa,rsa-sha2-512
+# pqe-expect-next-line: x25519@critical sha1@high
+KexAlgorithms curve25519-sha256,diffie-hellman-group14-sha1
+PasswordAuthentication no

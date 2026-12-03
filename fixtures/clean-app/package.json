@@ -1,0 +1,11 @@
+{
+  "name": "acme-clean-app",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Universal, parsable config loader. Previously used RSA; now ML-KEM.",
+  "dependencies": {
+    "@noble/post-quantum": "^0.5.0",
+    "@noble/hashes": "^1.8.0",
+    "express": "^4.19.2"
+  }
+}

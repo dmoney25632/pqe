@@ -1,0 +1,1 @@
+Migration checklist: remove RSA_generate_key_ex, EVP_rc4(), Cipher.getInstance("AES/ECB/PKCS5Padding").

@@ -188,6 +188,8 @@ export interface DomainCheckResult {
     otherGroups: string[];
     /** The group the server picked when offered our normal browser-like list. */
     negotiatedGroup?: string;
+    /** True when the server picks a post-quantum group from a browser-like offer, i.e. real visitors get PQ protection. */
+    preferred?: boolean;
   };
   tls: {
     /** Highest TLS version the server negotiated, e.g. "TLSv1.3". */
@@ -200,6 +202,8 @@ export interface DomainCheckResult {
   certificate?: {
     subject: string;
     issuer: string;
+    /** Whether the certificate chain is trusted by Node's default CA store. */
+    trusted?: boolean;
     /** "RSA", "EC", "Ed25519", "ML-DSA", ... */
     keyType: string;
     keyBits?: number;

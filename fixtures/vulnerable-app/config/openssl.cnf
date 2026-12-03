@@ -1,0 +1,10 @@
+[ req ]
+# pqe-expect-next-line: rsa-1024@high
+default_bits = 1024
+# pqe-expect-next-line: sha1@high
+default_md = sha1
+distinguished_name = req_distinguished_name
+
+[ system_default_sect ]
+# pqe-expect-next-line: tls-legacy@critical
+MinProtocol = TLSv1

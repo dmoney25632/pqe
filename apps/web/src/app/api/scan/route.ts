@@ -1,0 +1,81 @@
+import { scanFiles, type Finding, type ScanResult } from "@pqe/core";
+import type { ShikiTransformer } from "shiki";
+import { z } from "zod";
+import { highlight } from "@/lib/highlight";
+import { rateLimit } from "@/lib/rate-limit";
+import { LANGUAGE_OPTIONS, MAX_SCAN_BYTES } from "@/lib/scan-options";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+export const maxDuration = 30;
+
+const Body = z.object({
+  code: z.string().min(1),
+  filename: z.string().min(1).max(200).regex(/^[\w.\-/ ]+$/, "Use a simple file name, like app.ts"),
+});
+
+export type ScanApiResponse =
+  | { ok: true; result: ScanResult; html: string }
+  | { ok: false; error: string };
+
+function lineClass(f: Finding) {
+  if (f.quantumRisk === "broken" || f.quantumRisk === "classically-broken") return "hit";
+  if (f.quantumRisk === "weakened") return "hit-weak";
+  return "hit-info";
+}
+
+export async function POST(req: Request) {
+  const retry = rateLimit(req, { name: "scan", limit: 20, windowMs: 60_000 });
+  if (retry) {
+    return Response.json({ ok: false, error: `Too many scans. Try again in ${retry}s.` } satisfies ScanApiResponse, {
+      status: 429,
+      headers: { "Retry-After": String(retry) },
+    });
+  }
+  const len = Number(req.headers.get("content-length") ?? 0);
+  if (len > MAX_SCAN_BYTES * 2 + 2048) {
+    return Response.json({ ok: false, error: "That's more than 200 KB. Use the CLI for big files." } satisfies ScanApiResponse, { status: 413 });
+  }
+
+  let raw: unknown;
+  try {
+    raw = await req.json();
+  } catch {
+    return Response.json({ ok: false, error: "Invalid request." } satisfies ScanApiResponse, { status: 400 });
+  }
+  const body = Body.safeParse(raw);
+  if (!body.success) {
+    return Response.json({ ok: false, error: body.error.issues[0]?.message ?? "Invalid request." } satisfies ScanApiResponse, { status: 400 });
+  }
+  const { code, filename } = body.data;
+  if (new TextEncoder().encode(code).length > MAX_SCAN_BYTES) {
+    return Response.json({ ok: false, error: "That's more than 200 KB. Use the CLI for big files." } satisfies ScanApiResponse, { status: 413 });
+  }
+
+  let result: ScanResult;
+  try {
+    // In memory only: nothing is written to disk or kept after the response.
+    result = scanFiles([{ path: filename.replace(/^\/+/, ""), content: code }]);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "";
+    return Response.json(
+      { ok: false, error: /not implemented/i.test(msg) ? "The scanner is still being set up. Try again soon." : "The scanner hit a problem with this input." } satisfies ScanApiResponse,
+      { status: 503 },
+    );
+  }
+
+  const byLine = new Map<number, Finding[]>();
+  for (const f of result.findings) byLine.set(f.line, [...(byLine.get(f.line) ?? []), f]);
+  const marker: ShikiTransformer = {
+    line(node, line) {
+      const hits = byLine.get(line);
+      node.properties["data-line"] = line;
+      if (!hits) return;
+      this.addClassToHast(node, lineClass(hits[0]!));
+      node.properties.id = `L${line}`;
+    },
+  };
+  const lang = LANGUAGE_OPTIONS.find((l) => filename.toLowerCase().endsWith(l.ext))?.shiki ?? filename.split(".").pop();
+  const html = await highlight(code, lang, [marker]);
+  return Response.json({ ok: true, result, html } satisfies ScanApiResponse, { headers: { "Cache-Control": "no-store" } });
+}

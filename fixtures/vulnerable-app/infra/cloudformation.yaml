@@ -1,0 +1,7 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Resources:
+  TokenSigningKey:
+    Type: AWS::KMS::Key
+    Properties:
+      KeySpec: RSA_3072 # pqe-expect: rsa@high
+      KeyUsage: SIGN_VERIFY

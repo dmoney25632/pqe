@@ -1,0 +1,718 @@
+{
+  "description": "Every finding the scanner must report for this fixture (recall test). Lines are 1-based. minSeverity is the lowest acceptable severity. Generated from the `pqe-expect` markers in the fixture files plus the manifest/key-file entries listed at the end of the generator; edit both together.",
+  "mustNotReport": [
+    "ignored/",
+    "node_modules/",
+    "src/crypto/scratch.local.js"
+  ],
+  "findings": [
+    {
+      "file": "c/tls_client.c",
+      "line": 10,
+      "algorithmId": "rsa-1024",
+      "minSeverity": "high"
+    },
+    {
+      "file": "c/tls_client.c",
+      "line": 15,
+      "algorithmId": "rc4",
+      "minSeverity": "high"
+    },
+    {
+      "file": "c/tls_client.c",
+      "line": 20,
+      "algorithmId": "tls-legacy",
+      "minSeverity": "critical"
+    },
+    {
+      "file": "c/tls_client.c",
+      "line": 21,
+      "algorithmId": "x25519",
+      "minSeverity": "critical"
+    },
+    {
+      "file": "Cargo.toml",
+      "line": 7,
+      "algorithmId": "rsa",
+      "minSeverity": "low"
+    },
+    {
+      "file": "certs/internal-ca.crt",
+      "line": 1,
+      "algorithmId": "x509-ec-cert",
+      "minSeverity": "medium"
+    },
+    {
+      "file": "certs/legacy-partner.crt",
+      "line": 1,
+      "algorithmId": "rsa-1024",
+      "minSeverity": "high"
+    },
+    {
+      "file": "certs/legacy-partner.crt",
+      "line": 1,
+      "algorithmId": "sha1",
+      "minSeverity": "high"
+    },
+    {
+      "file": "certs/server.crt",
+      "line": 1,
+      "algorithmId": "x509-rsa-cert",
+      "minSeverity": "medium"
+    },
+    {
+      "file": "certs/server.key",
+      "line": 1,
+      "algorithmId": "rsa",
+      "minSeverity": "high"
+    },
+    {
+      "file": "config/apache/ssl.conf",
+      "line": 5,
+      "algorithmId": "tls-legacy",
+      "minSeverity": "critical"
+    },
+    {
+      "file": "config/nginx/nginx.conf",
+      "line": 8,
+      "algorithmId": "tls-legacy",
+      "minSeverity": "critical"
+    },
+    {
+      "file": "config/nginx/nginx.conf",
+      "line": 9,
+      "algorithmId": "ecdh",
+      "minSeverity": "critical"
+    },
+    {
+      "file": "config/nginx/nginx.conf",
+      "line": 10,
+      "algorithmId": "3des",
+      "minSeverity": "high"
+    },
+    {
+      "file": "config/nginx/nginx.conf",
+      "line": 10,
+      "algorithmId": "rc4",
+      "minSeverity": "high"
+    },
+    {
+      "file": "config/openssl.cnf",
+      "line": 3,
+      "algorithmId": "rsa-1024",
+      "minSeverity": "high"
+    },
+    {
+      "file": "config/openssl.cnf",
+      "line": 5,
+      "algorithmId": "sha1",
+      "minSeverity": "high"
+    },
+    {
+      "file": "config/openssl.cnf",
+      "line": 10,
+      "algorithmId": "tls-legacy",
+      "minSeverity": "critical"
+    },
+    {
+      "file": "config/ssh/sshd_config",
+      "line": 3,
+      "algorithmId": "ssh-rsa",
+      "minSeverity": "high"
+    },
+    {
+      "file": "config/ssh/sshd_config",
+      "line": 5,
+      "algorithmId": "ssh-rsa",
+      "minSeverity": "high"
+    },
+    {
+      "file": "config/ssh/sshd_config",
+      "line": 7,
+      "algorithmId": "sha1",
+      "minSeverity": "high"
+    },
+    {
+      "file": "config/ssh/sshd_config",
+      "line": 7,
+      "algorithmId": "x25519",
+      "minSeverity": "critical"
+    },
+    {
+      "file": "deploy/authorized_keys",
+      "line": 1,
+      "algorithmId": "ssh-rsa",
+      "minSeverity": "medium"
+    },
+    {
+      "file": "deploy/authorized_keys",
+      "line": 2,
+      "algorithmId": "ssh-ed25519",
+      "minSeverity": "medium"
+    },
+    {
+      "file": "Dockerfile",
+      "line": 3,
+      "algorithmId": "ssh-rsa",
+      "minSeverity": "high"
+    },
+    {
+      "file": "Dockerfile",
+      "line": 4,
+      "algorithmId": "rsa",
+      "minSeverity": "high"
+    },
+    {
+      "file": "dotnet/KeyService.cs",
+      "line": 9,
+      "algorithmId": "rsa",
+      "minSeverity": "high"
+    },
+    {
+      "file": "dotnet/KeyService.cs",
+      "line": 11,
+      "algorithmId": "rsa",
+      "minSeverity": "critical"
+    },
+    {
+      "file": "dotnet/KeyService.cs",
+      "line": 13,
+      "algorithmId": "ecdh",
+      "minSeverity": "critical"
+    },
+    {
+      "file": "dotnet/KeyService.cs",
+      "line": 17,
+      "algorithmId": "md5",
+      "minSeverity": "high"
+    },
+    {
+      "file": "dotnet/KeyService.cs",
+      "line": 21,
+      "algorithmId": "tls-legacy",
+      "minSeverity": "critical"
+    },
+    {
+      "file": "go.mod",
+      "line": 7,
+      "algorithmId": "crypto-library",
+      "minSeverity": "info"
+    },
+    {
+      "file": "go/server.go",
+      "line": 20,
+      "algorithmId": "rsa",
+      "minSeverity": "high"
+    },
+    {
+      "file": "go/server.go",
+      "line": 24,
+      "algorithmId": "ecdsa",
+      "minSeverity": "high"
+    },
+    {
+      "file": "go/server.go",
+      "line": 28,
+      "algorithmId": "x25519",
+      "minSeverity": "critical"
+    },
+    {
+      "file": "go/server.go",
+      "line": 32,
+      "algorithmId": "rsa",
+      "minSeverity": "critical"
+    },
+    {
+      "file": "go/server.go",
+      "line": 36,
+      "algorithmId": "md5",
+      "minSeverity": "high"
+    },
+    {
+      "file": "go/server.go",
+      "line": 42,
+      "algorithmId": "tls-legacy",
+      "minSeverity": "critical"
+    },
+    {
+      "file": "go/server.go",
+      "line": 43,
+      "algorithmId": "x25519",
+      "minSeverity": "critical"
+    },
+    {
+      "file": "infra/cloudformation.yaml",
+      "line": 6,
+      "algorithmId": "rsa",
+      "minSeverity": "high"
+    },
+    {
+      "file": "infra/main.tf",
+      "line": 3,
+      "algorithmId": "rsa",
+      "minSeverity": "critical"
+    },
+    {
+      "file": "infra/main.tf",
+      "line": 9,
+      "algorithmId": "ecdsa",
+      "minSeverity": "high"
+    },
+    {
+      "file": "infra/main.tf",
+      "line": 14,
+      "algorithmId": "rsa",
+      "minSeverity": "high"
+    },
+    {
+      "file": "infra/main.tf",
+      "line": 22,
+      "algorithmId": "tls-legacy",
+      "minSeverity": "critical"
+    },
+    {
+      "file": "java/src/main/java/com/acme/CryptoService.java",
+      "line": 15,
+      "algorithmId": "rsa-1024",
+      "minSeverity": "high"
+    },
+    {
+      "file": "java/src/main/java/com/acme/CryptoService.java",
+      "line": 21,
+      "algorithmId": "aes-ecb",
+      "minSeverity": "high"
+    },
+    {
+      "file": "java/src/main/java/com/acme/CryptoService.java",
+      "line": 27,
+      "algorithmId": "rsa",
+      "minSeverity": "critical"
+    },
+    {
+      "file": "java/src/main/java/com/acme/CryptoService.java",
+      "line": 33,
+      "algorithmId": "rsa",
+      "minSeverity": "high"
+    },
+    {
+      "file": "java/src/main/java/com/acme/CryptoService.java",
+      "line": 33,
+      "algorithmId": "sha1",
+      "minSeverity": "high"
+    },
+    {
+      "file": "java/src/main/java/com/acme/CryptoService.java",
+      "line": 40,
+      "algorithmId": "md5",
+      "minSeverity": "high"
+    },
+    {
+      "file": "java/src/main/java/com/acme/CryptoService.java",
+      "line": 44,
+      "algorithmId": "ecdh",
+      "minSeverity": "critical"
+    },
+    {
+      "file": "java/src/main/java/com/acme/CryptoService.java",
+      "line": 48,
+      "algorithmId": "tls-legacy",
+      "minSeverity": "critical"
+    },
+    {
+      "file": "k8s/certificate.yaml",
+      "line": 10,
+      "algorithmId": "x509-rsa-cert",
+      "minSeverity": "high"
+    },
+    {
+      "file": "kotlin/Tokens.kt",
+      "line": 7,
+      "algorithmId": "ecdsa",
+      "minSeverity": "high"
+    },
+    {
+      "file": "kotlin/Tokens.kt",
+      "line": 10,
+      "algorithmId": "jwt-es256",
+      "minSeverity": "high"
+    },
+    {
+      "file": "package.json",
+      "line": 7,
+      "algorithmId": "crypto-library",
+      "minSeverity": "info"
+    },
+    {
+      "file": "package.json",
+      "line": 8,
+      "algorithmId": "crypto-library",
+      "minSeverity": "info"
+    },
+    {
+      "file": "package.json",
+      "line": 9,
+      "algorithmId": "rsa",
+      "minSeverity": "low"
+    },
+    {
+      "file": "package.json",
+      "line": 10,
+      "algorithmId": "ecdsa",
+      "minSeverity": "low"
+    },
+    {
+      "file": "php/crypto.php",
+      "line": 4,
+      "algorithmId": "rsa",
+      "minSeverity": "high"
+    },
+    {
+      "file": "php/crypto.php",
+      "line": 11,
+      "algorithmId": "3des",
+      "minSeverity": "high"
+    },
+    {
+      "file": "php/crypto.php",
+      "line": 15,
+      "algorithmId": "md5",
+      "minSeverity": "high"
+    },
+    {
+      "file": "pom.xml",
+      "line": 9,
+      "algorithmId": "crypto-library",
+      "minSeverity": "info"
+    },
+    {
+      "file": "python/app/crypto_utils.py",
+      "line": 19,
+      "algorithmId": "rsa",
+      "minSeverity": "high"
+    },
+    {
+      "file": "python/app/crypto_utils.py",
+      "line": 23,
+      "algorithmId": "rsa-1024",
+      "minSeverity": "high"
+    },
+    {
+      "file": "python/app/crypto_utils.py",
+      "line": 27,
+      "algorithmId": "ecdh",
+      "minSeverity": "critical"
+    },
+    {
+      "file": "python/app/crypto_utils.py",
+      "line": 31,
+      "algorithmId": "ecdsa",
+      "minSeverity": "high"
+    },
+    {
+      "file": "python/app/crypto_utils.py",
+      "line": 37,
+      "algorithmId": "rsa",
+      "minSeverity": "critical"
+    },
+    {
+      "file": "python/app/crypto_utils.py",
+      "line": 46,
+      "algorithmId": "md5",
+      "minSeverity": "high"
+    },
+    {
+      "file": "python/app/crypto_utils.py",
+      "line": 50,
+      "algorithmId": "md5",
+      "minSeverity": "low"
+    },
+    {
+      "file": "python/app/crypto_utils.py",
+      "line": 54,
+      "algorithmId": "des",
+      "minSeverity": "high"
+    },
+    {
+      "file": "python/app/crypto_utils.py",
+      "line": 58,
+      "algorithmId": "aes-ecb",
+      "minSeverity": "high"
+    },
+    {
+      "file": "python/app/crypto_utils.py",
+      "line": 63,
+      "algorithmId": "insecure-random",
+      "minSeverity": "high"
+    },
+    {
+      "file": "python/app/crypto_utils.py",
+      "line": 67,
+      "algorithmId": "tls-legacy",
+      "minSeverity": "critical"
+    },
+    {
+      "file": "python/app/crypto_utils.py",
+      "line": 71,
+      "algorithmId": "jwt-rs256",
+      "minSeverity": "high"
+    },
+    {
+      "file": "python/app/crypto_utils.py",
+      "line": 75,
+      "algorithmId": "sha-256",
+      "minSeverity": "info"
+    },
+    {
+      "file": "python/app/ssh.py",
+      "line": 5,
+      "algorithmId": "ssh-rsa",
+      "minSeverity": "high"
+    },
+    {
+      "file": "python/examples/demo.py",
+      "line": 3,
+      "algorithmId": "x25519",
+      "minSeverity": "high"
+    },
+    {
+      "file": "requirements.txt",
+      "line": 2,
+      "algorithmId": "crypto-library",
+      "minSeverity": "info"
+    },
+    {
+      "file": "requirements.txt",
+      "line": 6,
+      "algorithmId": "rsa",
+      "minSeverity": "low"
+    },
+    {
+      "file": "ruby/keys.rb",
+      "line": 6,
+      "algorithmId": "rsa",
+      "minSeverity": "high"
+    },
+    {
+      "file": "ruby/keys.rb",
+      "line": 10,
+      "algorithmId": "aes-ecb",
+      "minSeverity": "high"
+    },
+    {
+      "file": "rust/src/main.rs",
+      "line": 8,
+      "algorithmId": "rsa",
+      "minSeverity": "high"
+    },
+    {
+      "file": "rust/src/main.rs",
+      "line": 13,
+      "algorithmId": "rsa",
+      "minSeverity": "critical"
+    },
+    {
+      "file": "rust/src/main.rs",
+      "line": 18,
+      "algorithmId": "x25519",
+      "minSeverity": "critical"
+    },
+    {
+      "file": "scripts/bootstrap.sh",
+      "line": 4,
+      "algorithmId": "rsa-1024",
+      "minSeverity": "high"
+    },
+    {
+      "file": "scripts/bootstrap.sh",
+      "line": 5,
+      "algorithmId": "ssh-ecdsa",
+      "minSeverity": "high"
+    },
+    {
+      "file": "src/auth/jwt.ts",
+      "line": 14,
+      "algorithmId": "jwt-rs256",
+      "minSeverity": "high"
+    },
+    {
+      "file": "src/auth/jwt.ts",
+      "line": 21,
+      "algorithmId": "jwt-es256",
+      "minSeverity": "high"
+    },
+    {
+      "file": "src/crypto/keys.js",
+      "line": 9,
+      "algorithmId": "rsa-1024",
+      "minSeverity": "high"
+    },
+    {
+      "file": "src/crypto/keys.js",
+      "line": 18,
+      "algorithmId": "rsa",
+      "minSeverity": "high"
+    },
+    {
+      "file": "src/crypto/keys.js",
+      "line": 22,
+      "algorithmId": "ecdsa",
+      "minSeverity": "high"
+    },
+    {
+      "file": "src/crypto/keys.js",
+      "line": 26,
+      "algorithmId": "x25519",
+      "minSeverity": "critical"
+    },
+    {
+      "file": "src/crypto/keys.js",
+      "line": 30,
+      "algorithmId": "ecdh",
+      "minSeverity": "critical"
+    },
+    {
+      "file": "src/crypto/keys.js",
+      "line": 36,
+      "algorithmId": "rsa",
+      "minSeverity": "critical"
+    },
+    {
+      "file": "src/crypto/keys.js",
+      "line": 43,
+      "algorithmId": "aes-ecb",
+      "minSeverity": "high"
+    },
+    {
+      "file": "src/crypto/keys.js",
+      "line": 48,
+      "algorithmId": "3des",
+      "minSeverity": "high"
+    },
+    {
+      "file": "src/crypto/keys.js",
+      "line": 53,
+      "algorithmId": "aes-128",
+      "minSeverity": "low"
+    },
+    {
+      "file": "src/crypto/keys.js",
+      "line": 58,
+      "algorithmId": "md5",
+      "minSeverity": "high"
+    },
+    {
+      "file": "src/crypto/keys.js",
+      "line": 62,
+      "algorithmId": "rsa",
+      "minSeverity": "high"
+    },
+    {
+      "file": "src/crypto/keys.js",
+      "line": 62,
+      "algorithmId": "sha1",
+      "minSeverity": "high"
+    },
+    {
+      "file": "src/crypto/keys.js",
+      "line": 68,
+      "algorithmId": "insecure-random",
+      "minSeverity": "high"
+    },
+    {
+      "file": "src/crypto/webcrypto.ts",
+      "line": 7,
+      "algorithmId": "rsa",
+      "minSeverity": "critical"
+    },
+    {
+      "file": "src/crypto/webcrypto.ts",
+      "line": 18,
+      "algorithmId": "ecdh",
+      "minSeverity": "critical"
+    },
+    {
+      "file": "src/crypto/webcrypto.ts",
+      "line": 22,
+      "algorithmId": "ecdsa",
+      "minSeverity": "high"
+    },
+    {
+      "file": "src/crypto/webcrypto.ts",
+      "line": 26,
+      "algorithmId": "aes-256",
+      "minSeverity": "info"
+    },
+    {
+      "file": "src/legacy/forge.js",
+      "line": 5,
+      "algorithmId": "rsa-1024",
+      "minSeverity": "high"
+    },
+    {
+      "file": "src/legacy/forge.js",
+      "line": 6,
+      "algorithmId": "x509-rsa-cert",
+      "minSeverity": "high"
+    },
+    {
+      "file": "src/legacy/forge.js",
+      "line": 12,
+      "algorithmId": "md5",
+      "minSeverity": "high"
+    },
+    {
+      "file": "src/server/tls.js",
+      "line": 7,
+      "algorithmId": "tls-legacy",
+      "minSeverity": "critical"
+    },
+    {
+      "file": "src/server/tls.js",
+      "line": 8,
+      "algorithmId": "ecdh",
+      "minSeverity": "critical"
+    },
+    {
+      "file": "src/util/cache.js",
+      "line": 5,
+      "algorithmId": "md5",
+      "minSeverity": "low"
+    },
+    {
+      "file": "src/util/cache.js",
+      "line": 10,
+      "algorithmId": "sha1",
+      "minSeverity": "low"
+    },
+    {
+      "file": "src/util/cache.js",
+      "line": 14,
+      "algorithmId": "sha-256",
+      "minSeverity": "info"
+    },
+    {
+      "file": "swift/Crypto.swift",
+      "line": 5,
+      "algorithmId": "ecdh",
+      "minSeverity": "critical"
+    },
+    {
+      "file": "swift/Crypto.swift",
+      "line": 6,
+      "algorithmId": "ed25519",
+      "minSeverity": "high"
+    },
+    {
+      "file": "swift/Crypto.swift",
+      "line": 9,
+      "algorithmId": "md5",
+      "minSeverity": "high"
+    },
+    {
+      "file": "test/keys.test.js",
+      "line": 5,
+      "algorithmId": "rsa-1024",
+      "minSeverity": "medium"
+    }
+  ]
+}
