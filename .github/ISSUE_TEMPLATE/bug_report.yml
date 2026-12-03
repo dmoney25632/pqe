@@ -1,0 +1,63 @@
+name: Bug report
+description: Something in the CLI, MCP server, Action, skill or website is broken or crashes.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! For a wrong or missing **scanner finding**, use "False positive / missed finding" instead.
+        For a **website check** result that looks wrong, use "Website checker result looks wrong".
+        **Security vulnerabilities:** please don't file them here; see [SECURITY.md](https://github.com/dmoney25632/pqe/blob/main/SECURITY.md).
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - CLI (pqe scan / check / ssh / explain ...)
+        - Local MCP server (pqe mcp)
+        - Hosted MCP server (/api/mcp)
+        - Website
+        - GitHub Action
+        - Agent Skill
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Include the full command you ran and the exact error or output. Remove anything secret.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. ...
+        2. ...
+    validations:
+      required: false
+  - type: input
+    id: version
+    attributes:
+      label: pqe version or commit
+      description: Output of `pqe --version`, or the commit SHA if you run from source. For the website or hosted MCP server, the date and time you saw it.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Node.js version (`node -v`), and the AI client if relevant (Claude Code, Cursor, VS Code, ChatGPT ...).
+      placeholder: macOS 15, Node 22.12, Claude Code
+    validations:
+      required: false

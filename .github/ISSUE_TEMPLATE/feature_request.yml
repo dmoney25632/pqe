@@ -1,0 +1,39 @@
+name: Feature request
+description: Suggest a new rule, language, migration guide, output format, MCP tool or website feature.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Describe what you're trying to do and where pqe falls short today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like pqe to do?
+      description: For a new rule or guide, name the library or API and link its documentation.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives or workarounds you've considered
+    validations:
+      required: false
+  - type: textarea
+    id: sources
+    attributes:
+      label: Sources
+      description: Standards, RFCs, vendor docs or release notes that support the request, especially for dates, versions or support claims.
+    validations:
+      required: false
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contributing
+      options:
+        - label: I'd like to help build this (see CONTRIBUTING.md).
+          required: false

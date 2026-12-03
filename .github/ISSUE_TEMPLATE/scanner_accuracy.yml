@@ -1,0 +1,75 @@
+name: False positive / missed finding
+description: The scanner reported something it shouldn't have, missed something, or got the algorithm or severity wrong.
+title: "[Scanner]: "
+labels: ["scanner accuracy"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Accuracy reports are the most useful thing you can send. A **minimal snippet** that reproduces it is ideal:
+        it usually becomes a test fixture. Please remove real keys, secrets and proprietary code first.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of problem?
+      options:
+        - False positive (reported, but shouldn't be)
+        - Missed finding (should be reported, but isn't)
+        - Wrong algorithm, key size or primitive
+        - Wrong severity or confidence
+        - Wrong or unhelpful explanation or fix suggestion
+    validations:
+      required: true
+  - type: input
+    id: language
+    attributes:
+      label: Language / file type
+      description: And the library or API involved, if you know it.
+      placeholder: "Python, cryptography (hazmat) / nginx.conf / go.mod"
+    validations:
+      required: true
+  - type: input
+    id: filename
+    attributes:
+      label: File name
+      description: The name matters (tests, examples and vendored code are treated differently). A made-up path with the same shape is fine.
+      placeholder: src/auth/tokens.py
+    validations:
+      required: false
+  - type: textarea
+    id: snippet
+    attributes:
+      label: Minimal code snippet
+      description: The smallest piece of code or config that reproduces it, including the relevant imports.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What pqe reported
+      description: Paste the finding (rule id, algorithm, severity, line), e.g. from `pqe scan --json`, or "nothing".
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected, and why
+      description: For example "no finding, because this hash is a cache key" or "x25519 key exchange, critical". Links to library docs help.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: pqe version
+      description: Output of `pqe --version`, the commit SHA, or "website paste scanner" / "hosted MCP".
+    validations:
+      required: true
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contributing
+      options:
+        - label: I'd like to open a pull request with a fix and fixture (see CONTRIBUTING.md).
+          required: false

@@ -1,0 +1,69 @@
+name: Website checker result looks wrong
+description: A TLS or SSH check (website, `pqe check`, `pqe ssh`, or the check_domain / check_ssh tools) gave a result you think is incorrect.
+title: "[Checker]: "
+labels: ["checker accuracy"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Servers change their configuration and can answer differently by region or client, so independent evidence
+        (an `openssl` or `ssh` run from your machine) makes these reports much easier to confirm.
+  - type: input
+    id: host
+    attributes:
+      label: Domain or host
+      description: Public hosts only. Include the port if it isn't 443 (TLS) or 22 (SSH).
+      placeholder: example.com or git.example.com:2222
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where did you run the check?
+      options:
+        - Website (pqe-indol.vercel.app)
+        - CLI pqe check
+        - CLI pqe ssh
+        - MCP tool (check_domain / check_ssh)
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What pqe said
+      description: The headline and relevant details (post-quantum key exchange, negotiated group, TLS versions, certificate), or paste `pqe check <host> --json`.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected, and why
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: openssl / ssh output
+      description: |
+        For TLS, with OpenSSL 3.5 or later:
+        `openssl s_client -connect example.com:443 -servername example.com -groups X25519MLKEM768 -brief </dev/null`
+        (and `openssl version`). For SSH: `ssh -Q kex` and `ssh -vv -o BatchMode=yes git.example.com 2>&1 | grep -i kex`.
+      render: text
+    validations:
+      required: false
+  - type: input
+    id: when
+    attributes:
+      label: When did you check, and from where?
+      description: Date, time and rough location or network (results can differ by CDN edge).
+      placeholder: 2026-12-03 15:00 UTC, Europe, home broadband
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: pqe version
+      description: "`pqe --version`, or \"website\"."
+    validations:
+      required: false

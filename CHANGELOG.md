@@ -1,0 +1,73 @@
+# Changelog
+
+All notable changes to this project are documented here. The format is based on
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project aims to follow
+[Semantic Versioning](https://semver.org/) once it reaches 1.0.
+
+## [Unreleased]
+
+### Added
+
+- Community files: contributing guide, security policy, code of conduct, issue and pull request templates,
+  CI workflow and Dependabot configuration.
+
+## [0.1.0] - Unreleased
+
+The first version. The `pqe` npm package has not been published yet; until it is, run the CLI from source (see the
+README). The website and hosted MCP server are live at <https://pqe-indol.vercel.app>.
+
+### Scanner (`pqe scan`)
+
+- Deterministic, rule-based detection of quantum-vulnerable public-key cryptography (RSA, ECDSA, ECDH, Ed25519,
+  X25519, DH) and already-weak cryptography (MD5, SHA-1, DES, RC4, legacy TLS and more) in JavaScript/TypeScript,
+  Python, Go, Java, Kotlin, C#, Rust, C/C++, PHP, Ruby and Swift, server and SSH configs, dependency manifests,
+  and PEM keys and certificates (key type, size and signature hash).
+- Credit for post-quantum and hybrid cryptography (ML-KEM, ML-DSA, X25519MLKEM768, PQ certificates).
+- Severity that reflects context: lower in tests, examples and vendored code, and for non-security hashes such as
+  ETags and cache keys.
+- A readiness grade and plain-English headline, an algorithm inventory, and stable finding ids.
+- Output as a terminal report, JSON, SARIF, CycloneDX 1.6 CBOM and Markdown.
+- Respects `.gitignore` and always skips `node_modules`; snippets never include key material.
+- Accepting known findings for CI: inline `pqe-ignore: <reason>` comments, `.pqeignore`, and line-shift-stable
+  baselines (`--write-baseline`, `--baseline`). Suppressed findings stay in SARIF, the CBOM and the grade.
+- Tested against a labelled corpus (`fixtures/`) for full recall on known-vulnerable code and no actionable findings
+  on clean code, plus ReDoS timing tests for every rule.
+
+### Website and SSH checks
+
+- `pqe check <domain>...`: whether a server negotiates hybrid post-quantum TLS (X25519MLKEM768) with a browser-like
+  client, plus TLS version and certificate health. Several hosts or `--file` print a summary table;
+  `--fail-on-no-pq` for CI.
+- `pqe ssh <host>...`: whether an SSH server offers post-quantum key exchange (mlkem768x25519-sha256,
+  sntrup761x25519-sha512), with version-aware `sshd_config` fixes.
+
+### Knowledge base
+
+- Plain-English explanations of 68 algorithms, with quantum risk and replacements (`pqe explain`).
+- 36 migration guides with before/after code for Node.js, Python, Go, Java, .NET, Rust, C/OpenSSL, JWT, web servers
+  and OpenSSH (`pqe guide`).
+- Nine Learn articles, from how encryption works to a migration playbook (`pqe learn`, the website, and
+  `pqe://learn/...` MCP resources).
+
+### AI integrations
+
+- Local MCP server (`pqe mcp`) with `scan_path`, `scan_code`, `check_domain`, `check_ssh`, `explain_algorithm`,
+  `get_migration_guide`, `pq_readiness_plan` and `generate_cbom`, Learn and algorithm resources, and a
+  `pq-audit` prompt.
+- Hosted MCP server at `https://pqe-indol.vercel.app/api/mcp` for clients that take a URL (no local file access;
+  `check_ssh` is local only).
+- Agent Skill `post-quantum-readiness` for Claude and other skill-aware agents, with a one-click download.
+
+### Website
+
+- Domain checker, paste-code scanner, Install page with setup for each supported AI client, Learn articles and a
+  privacy page. Deployable to Vercel.
+
+### GitHub Action
+
+- Composite action (`action.yml`) that runs `pqe scan`, uploads SARIF to code scanning, and supports `fail-on`,
+  `min-severity`, `exclude`, `no-tests` and `baseline` inputs. Inputs reach the shell only through environment
+  variables.
+
+[Unreleased]: https://github.com/dmoney25632/pqe/commits/main
+[0.1.0]: https://github.com/dmoney25632/pqe/commits/main

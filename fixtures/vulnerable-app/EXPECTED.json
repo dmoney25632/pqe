@@ -1,5 +1,5 @@
 {
-  "description": "Every finding the scanner must report for this fixture (recall test). Lines are 1-based. minSeverity is the lowest acceptable severity. Generated from the `pqe-expect` markers in the fixture files plus the manifest/key-file entries listed at the end of the generator; edit both together.",
+  "description": "Every finding the scanner must report for this fixture (recall test). Lines are 1-based. minSeverity is the lowest acceptable severity. Kept in step by hand with the `pqe-expect` markers in the fixture files (the corpus test fails if a marker has no entry); manifest and key-file entries have no marker.",
   "mustNotReport": [
     "ignored/",
     "node_modules/",

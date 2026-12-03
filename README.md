@@ -1,142 +1,327 @@
-# pqe: get ready for post-quantum cryptography
+<div align="center">
 
-Quantum computers will break RSA and elliptic-curve cryptography, which protect almost everything online today. Data recorded now can be decrypted later ("harvest now, decrypt later"), and NIST IR 8547 deprecates these algorithms after 2030 and disallows them after 2035.
+<a href="https://pqe-indol.vercel.app"><img src=".github/assets/og-home.png" alt="pqe: get ready for post-quantum" width="820"></a>
 
-**pqe** is a free, open-source toolkit that helps you find out where you're exposed and fix it:
+<h3>Find the cryptography quantum computers will break, and fix it.</h3>
 
-| | What it does | Who it's for |
-|---|---|---|
-| 🌐 **Website checker** | Type any domain and see whether it uses post-quantum (hybrid ML-KEM) key exchange, plus TLS and certificate health | Everyone |
-| 🤖 **Add to your AI** | An MCP server and an Agent Skill, so Claude, Cursor, VS Code, Codex, ChatGPT and others can scan your codebase, explain each finding and propose fixes | Developers |
-| 🔎 **CLI scanner** | `npx pqe scan .` finds quantum-vulnerable crypto across 12+ languages, configs, keys and dependencies, and outputs a CBOM (CycloneDX 1.6) and SARIF for CI | Developers, security teams |
-| 📚 **Learn** | In-depth, plain-English guides on how encryption works, what quantum computers change, and how to migrate | Everyone |
+<p>A website checker, an AI connector, a code scanner and a plain-English guide to post-quantum cryptography.<br>Free, open source, no sign-up.</p>
 
-## Quick start
+<p>
+  <a href="https://pqe-indol.vercel.app"><b>Website</b></a> ·
+  <a href="https://pqe-indol.vercel.app/check"><b>Check a site</b></a> ·
+  <a href="https://pqe-indol.vercel.app/install"><b>Add to your AI</b></a> ·
+  <a href="https://pqe-indol.vercel.app/learn"><b>Learn</b></a> ·
+  <a href="CONTRIBUTING.md"><b>Contribute</b></a>
+</p>
 
-**Add pqe to your AI in one step, nothing to install:** add `https://pqe-indol.vercel.app/api/mcp` as a connector
-(Claude, ChatGPT) or remote MCP server (Claude Code, Cursor, VS Code, Codex, Gemini CLI, Devin). Exact steps for each
-app, plus one-click buttons, are on the [Install page](https://pqe-indol.vercel.app/install).
+<p>
+  <a href="https://github.com/dmoney25632/pqe/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/dmoney25632/pqe/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-3b4ba8"></a>
+  <a href="https://pqe-indol.vercel.app/install"><img alt="MCP server: hosted and local" src="https://img.shields.io/badge/MCP-hosted%20%2B%20local-1f7a4d"></a>
+  <a href="https://pqe-indol.vercel.app/learn/the-new-standards"><img alt="NIST FIPS 203, 204, 205" src="https://img.shields.io/badge/NIST-FIPS%20203%20%C2%B7%20204%20%C2%B7%20205-6b5b3e"></a>
+  <a href="CONTRIBUTING.md"><img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-b4446c"></a>
+</p>
 
-```bash
-claude mcp add --transport http pqe https://pqe-indol.vercel.app/api/mcp
+</div>
+
+---
+
+## Why this matters now
+
+RSA, elliptic curves and Diffie-Hellman protect almost everything online. A large quantum computer running Shor's
+algorithm breaks all of them, at every key size. That computer doesn't exist yet, but anyone can **record encrypted
+traffic today and decrypt it later** ("harvest now, decrypt later"). Anything that must stay secret for years is
+already exposed.
+
+The fixes exist. NIST published the post-quantum standards ML-KEM, ML-DSA and SLH-DSA in 2024, and current browsers
+already use the hybrid key exchange X25519MLKEM768. NIST IR 8547 deprecates quantum-vulnerable algorithms after
+2030 and disallows them after 2035. The hard part is finding every place your systems still use the old ones.
+**pqe finds them and tells you exactly what to change.**
+
+## What's inside
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### 🌐 Website checker
+Type a domain and see in seconds whether it uses post-quantum key exchange, with a grade, a plain-English verdict
+and copy-paste fixes for nginx, Apache, Caddy, HAProxy, Node, Go, Java, Cloudflare, AWS, Google Cloud and Azure.
+
+**[Check a site →](https://pqe-indol.vercel.app/check)**
+
+</td>
+<td width="50%" valign="top">
+
+### 🤖 Add to your AI
+An MCP server and an Agent Skill, so Claude, ChatGPT, Cursor, VS Code, Codex, Gemini CLI and Devin can scan your
+code, explain each finding and write the migration. The hosted connector needs nothing installed.
+
+**[Add it in one step →](https://pqe-indol.vercel.app/install)**
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### 🔎 Scanner and CLI
+Finds quantum-vulnerable and already-weak crypto across 13 languages, configs, keys, certificates and dependencies.
+Exports SARIF and a CycloneDX 1.6 crypto bill of materials. Also checks websites and SSH servers in bulk.
+
+**[Try it on a snippet →](https://pqe-indol.vercel.app/scan)**
+
+</td>
+<td width="50%" valign="top">
+
+### 📚 Learn
+Nine short, honest guides: what encryption actually does, what quantum computers change (and what they don't),
+the new standards, hybrids, deadlines and a step-by-step migration playbook. Plus a guide to 68 algorithms.
+
+**[Start reading →](https://pqe-indol.vercel.app/learn)**
+
+</td>
+</tr>
+</table>
+
+<p align="center">
+  <img src=".github/assets/shot-check.jpg" alt="pqe website checker result for cloudflare.com: grade B, post-quantum key exchange yes" width="880">
+</p>
+
+## Add pqe to your AI
+
+The fastest way works in any app that supports MCP connectors, with no install, account or key:
+
+```text
+https://pqe-indol.vercel.app/api/mcp
 ```
 
-The local server and CLI below also read whole folders on your machine:
+| App | How |
+|---|---|
+| **Claude** (web & desktop) | Customize → Connectors → Add custom connector → paste the URL |
+| **ChatGPT** | Settings → Apps → Advanced settings → Developer mode → Create app → paste the URL, no authentication |
+| **Claude Code** | `claude mcp add --transport http pqe https://pqe-indol.vercel.app/api/mcp` |
+| **Cursor** · **VS Code** | One-click buttons on the [Install page](https://pqe-indol.vercel.app/install#cursor) |
+| **Codex CLI** | `codex mcp add pqe --url https://pqe-indol.vercel.app/api/mcp` |
+| **Gemini CLI** | `gemini mcp add --transport http pqe https://pqe-indol.vercel.app/api/mcp` |
+| **Devin Desktop** (Windsurf) | Add `"pqe": { "serverUrl": "https://pqe-indol.vercel.app/api/mcp" }` to `mcpServers` in `mcp_config.json` |
+
+Then just ask: *"Scan this repo for quantum-vulnerable crypto and propose fixes"*, *"Is our API domain using
+post-quantum key exchange?"* or *"Make a migration plan for our Go services, most urgent first."*
+
+<details>
+<summary><b>Tools your AI gets</b></summary>
+
+<br>
+
+| Tool | What it does | Hosted | Local |
+|---|---|:-:|:-:|
+| `scan_code` | Scan code passed as text | ✓ | ✓ |
+| `check_domain` | Post-quantum TLS check for any public site | ✓ | ✓ |
+| `explain_algorithm` | What an algorithm is, its quantum risk, what replaces it | ✓ | ✓ |
+| `get_migration_guide` | Before/after code for your language and library | ✓ | ✓ |
+| `pq_readiness_plan` | A prioritised migration plan, key exchange first | ✓ | ✓ |
+| `scan_path` | Scan a folder on your machine | | ✓ |
+| `generate_cbom` | Write a CycloneDX 1.6 crypto bill of materials | | ✓ |
+| `check_ssh` | Post-quantum key exchange check for an SSH server | | ✓ |
+
+Plus every Learn article as an MCP resource (`pqe://learn/...`) and a `pq-audit` prompt. The local server
+(`npx -y pqe mcp`) can also read whole folders; it ships with the npm release.
+
+</details>
+
+<details>
+<summary><b>Agent Skill</b>: a migration playbook for Claude and other agents</summary>
+
+<br>
+
+The [`post-quantum-readiness`](skill/post-quantum-readiness) skill teaches an agent the full workflow: inventory,
+prioritise by harvest-now risk, migrate with staged rollouts, verify. It never claims something is quantum-safe
+without evidence, and never "fixes" quantum risk by enlarging RSA keys.
+
+- **Claude.ai / Desktop:** [download the zip](https://pqe-indol.vercel.app/downloads/post-quantum-readiness.zip),
+  then Customize → Skills → Upload a skill.
+- **Claude Code:**
+  ```bash
+  curl -fsSL https://pqe-indol.vercel.app/downloads/post-quantum-readiness.zip -o /tmp/pqe-skill.zip \
+    && mkdir -p ~/.claude/skills && unzip -oq /tmp/pqe-skill.zip -d ~/.claude/skills
+  ```
+
+</details>
+
+## Scan your code
+
+<p align="center">
+  <img src=".github/assets/shot-scan.jpg" alt="pqe code scanner: grade D with RSA, ECDH and MD5 findings and their fixes" width="880">
+</p>
+
+Every finding says what was found, why it matters in your context and what to use instead, linked to a
+language-specific migration guide with before/after code. Key exchange is ranked first because of harvest-now
+risk, then signatures, then symmetric crypto and hashes.
 
 ```bash
-# Scan a codebase (runs locally, nothing leaves your machine)
-npx pqe scan .
-
-# Gate CI on new findings only: accept today's once, commit .pqe-baseline.json
-npx pqe scan --write-baseline && npx pqe scan --fail-on high
-
-# Check a website (or several: npx pqe check a.com b.com, or --file hosts.txt)
-npx pqe check example.com
-
-# Check an SSH server's key exchange
-npx pqe ssh github.com
-
-# Add to Claude Code
-claude mcp add pqe -- npx -y pqe mcp
+npx pqe scan .                                   # graded report for the current folder
+npx pqe scan --sarif -o pqe.sarif --fail-on high
+npx pqe scan --cbom -o cbom.json                 # CycloneDX 1.6 crypto bill of materials
+npx pqe explain rsa                              # what it is, why it's at risk, what replaces it
+npx pqe guide rsa --lang python                  # before/after migration code
 ```
 
-**Website: https://pqe-indol.vercel.app.** Setup for every other AI client is on its [Install page](https://pqe-indol.vercel.app/install) and in [packages/cli/README.md](packages/cli/README.md).
-Accepting known findings (`pqe-ignore: <reason>` comments, `.pqeignore`, baselines) is covered in
-[Using pqe in CI](packages/cli/README.md#using-pqe-in-ci).
-The hosted MCP server (for ChatGPT, Claude.ai and other clients that take a URL) is `https://pqe-indol.vercel.app/api/mcp`.
+Nothing leaves your machine. `.gitignore` is respected, and snippets never include key material.
 
-### Before the npm release: run from source
+<details>
+<summary><b>Languages and formats</b></summary>
 
-The `pqe` package isn't on npm yet, so `npx pqe …` won't work until the first release. Until then:
+<br>
+
+JavaScript, TypeScript, Python, Go, Java, Kotlin, C#, Rust, C, C++, PHP, Ruby and Swift; server, TLS and SSH
+configs; PEM keys and certificates (key type, size and signature hash); and dependency manifests. Post-quantum and
+hybrid use (ML-KEM, ML-DSA, X25519MLKEM768) is recognised and credited.
+
+</details>
+
+## Check websites and SSH servers
+
+<p align="center">
+  <img src=".github/assets/terminal.jpg" alt="pqe check across five hosts and pqe ssh github.com in a terminal" width="820">
+</p>
 
 ```bash
-git clone https://github.com/dmoney25632/pqe && cd pqe && npm install && npm run build -w pqe
+npx pqe check example.com                        # one site, full detail
+npx pqe check --file hosts.txt --fail-on-no-pq   # many hosts, a summary table, fail CI if any lacks PQ
+npx pqe ssh git.example.com                      # does your SSH server offer mlkem768x25519-sha256?
+```
+
+The checker sends a real TLS 1.3 ClientHello carrying an ML-KEM-768 key share, the way current browsers do, and
+reports which group the server picks. The SSH check reads the server's key-exchange offer without logging in.
+
+## Use it in CI
+
+```yaml
+# .github/workflows/pqe.yml
+name: Post-quantum readiness
+on: [push, pull_request]
+permissions: { contents: read, security-events: write }
+jobs:
+  pqe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dmoney25632/pqe@main
+        with: { fail-on: high }
+```
+
+Findings appear inline in GitHub code scanning. Legacy crypto you can't change yet? Run
+`npx pqe scan --write-baseline` once and commit `.pqe-baseline.json`: CI then fails only on **new** findings.
+Accept a single line with a `// pqe-ignore: <reason>` comment. Accepted findings are never hidden silently: they
+stay in SARIF, the CBOM and the grade. More in [Using pqe in CI](packages/cli/README.md#using-pqe-in-ci).
+
+> [!NOTE]
+> The `pqe` npm package hasn't been published yet. The website and hosted connector work today; until the release,
+> run the CLI and local MCP server [from source](#run-from-source). The GitHub Action needs the npm release.
+
+## Learn
+
+<p align="center">
+  <img src=".github/assets/shot-learn.jpg" alt="pqe Learn: post-quantum cryptography in plain English" width="880">
+</p>
+
+| # | Article | Level |
+|:-:|---|---|
+| 1 | [What encryption actually does](https://pqe-indol.vercel.app/learn/what-is-encryption) | Beginner |
+| 2 | [How public-key cryptography works](https://pqe-indol.vercel.app/learn/how-public-key-crypto-works) | Beginner |
+| 3 | [What quantum computers change (and what they don't)](https://pqe-indol.vercel.app/learn/what-quantum-computers-change) | Beginner |
+| 4 | [Harvest now, decrypt later](https://pqe-indol.vercel.app/learn/harvest-now-decrypt-later) | Intermediate |
+| 5 | [The new standards: ML-KEM, ML-DSA, SLH-DSA and friends](https://pqe-indol.vercel.app/learn/the-new-standards) | Intermediate |
+| 6 | [Hybrid cryptography: belt and braces](https://pqe-indol.vercel.app/learn/hybrid-cryptography) | Intermediate |
+| 7 | [Deadlines and regulations](https://pqe-indol.vercel.app/learn/deadlines-and-regulations) | Intermediate |
+| 8 | [Migration playbook](https://pqe-indol.vercel.app/learn/migration-playbook) | Advanced |
+| 9 | [FAQ and myths](https://pqe-indol.vercel.app/learn/faq-and-myths) | Beginner |
+
+The articles live in [`content/learn`](content/learn) as Markdown, shared by the website, the CLI (`pqe learn`) and
+the MCP server.
+
+## How it works
+
+```mermaid
+flowchart LR
+  subgraph core["@pqe/core"]
+    S["Scanner<br/>rule engine"]
+    T["TLS + SSH<br/>checkers"]
+    K["Knowledge base<br/>68 algorithms · 36 guides"]
+    M["MCP tools"]
+  end
+  L[("Learn articles")] --> M
+  S --> M
+  T --> M
+  K --> M
+  M --> CLI["pqe CLI<br/>+ local MCP (stdio)"]
+  M --> WEB["Website<br/>+ hosted MCP (/api/mcp)"]
+  CLI --> GA["GitHub Action"]
+  CLI --> AI1["Claude Code · Cursor · VS Code<br/>Codex · Gemini CLI"]
+  WEB --> AI2["Claude · ChatGPT<br/>any MCP client"]
+```
+
+**Accuracy comes first.** Detection is rule-based and deterministic, so the same code always gives the same
+result. AI agents use pqe's findings to explain and fix issues; they don't decide on their own what is
+vulnerable. Every rule is tested against a labelled corpus in [`fixtures/`](fixtures): full recall on
+known-vulnerable code, zero actionable findings on clean code, and ReDoS timing tests for every pattern. Facts
+and dates in the knowledge base cite their sources. Found a false positive or a miss?
+[Open an issue](https://github.com/dmoney25632/pqe/issues/new/choose) with a minimal example.
+
+**Secure by design.** The hosted checker only connects to public addresses on standard TLS ports, so it can't be
+used to probe private networks or scan ports. Pasted code is scanned in memory and never stored. Tool output marks
+scanned code as untrusted, so hostile files can't give your AI instructions.
+
+## Run from source
+
+```bash
+git clone https://github.com/dmoney25632/pqe && cd pqe
+npm install && npm run build -w pqe
 node packages/cli/dist/index.js scan .
 
-# MCP: point your client at the built file instead of `npx -y pqe mcp`
-claude mcp add pqe -- node /absolute/path/to/pqe/packages/cli/dist/index.js mcp
+# Local MCP server for your AI
+claude mcp add pqe -- node "$PWD/packages/cli/dist/index.js" mcp
 ```
 
-In JSON configs use `"command": "node", "args": ["/absolute/path/to/pqe/packages/cli/dist/index.js", "mcp"]`.
+## Project layout
 
-## Repository layout
-
-```
+```text
 packages/core     Scanner engine, TLS and SSH checkers, knowledge base, shared MCP tools
 packages/cli      The `pqe` npm package: CLI and local MCP server
-apps/web          The website (Next.js): checker, paste-code scanner, install guides, Learn, remote MCP
-skill/            Agent Skill (post-quantum-readiness) for Claude and other skill-aware agents
-content/learn     Learn articles (Markdown), shared by the website and the MCP server
-fixtures/         Labelled vulnerable and clean sample projects used to test scanner accuracy
-action.yml        GitHub Action for CI scanning
+apps/web          Website (Next.js): checker, code scanner, install guides, Learn, hosted MCP
+skill/            Agent Skill (post-quantum-readiness)
+content/learn     Learn articles (Markdown)
+fixtures/         Labelled vulnerable and clean sample projects for accuracy tests
+action.yml        GitHub Action
+docs/             Deployment and release guides
 ```
 
-## Development
+## Contributing
+
+Contributions are very welcome, especially new scanner rules, migration guides for more languages and libraries,
+and corrections. [CONTRIBUTING.md](CONTRIBUTING.md) gets you set up in a couple of minutes; please follow the
+[Code of Conduct](CODE_OF_CONDUCT.md).
 
 ```bash
 npm install
-npm test             # core, cli and website tests
-npm run build        # core typecheck, CLI bundle, website build
-npm run scan -- ./fixtures/vulnerable-app
-npm run dev -w @pqe/web
+npm test                 # core, CLI and website tests
+npm run dev -w @pqe/web  # website on http://localhost:3000
 ```
 
-## Deploy the website to Vercel
+Want your own copy of the website and hosted MCP server? See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+Maintainers releasing to npm: [docs/RELEASING.md](docs/RELEASING.md).
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fdmoney25632%2Fpqe&root-directory=apps%2Fweb&project-name=pqe&repository-name=pqe)
+## Security
 
-(The button clones this repository, so it works once the repository is public.)
-
-The website (`apps/web`) is a Next.js 15 app in an npm-workspaces monorepo. Project settings:
-
-| Setting | Value |
-|---|---|
-| Framework Preset | Next.js |
-| Root Directory | `apps/web` |
-| Include files outside the root directory in the Build Step | **Enabled** (the app imports `packages/core` and reads `content/learn`) |
-| Install Command | `cd ../.. && npm ci` (set in `apps/web/vercel.json`: installs all workspaces from the root lockfile) |
-| Build Command | `next build` (`apps/web/vercel.json`; `@pqe/core` is compiled from source, nothing to prebuild) |
-| Output Directory | default (`.next`) |
-| Node.js Version | 20.x or later |
-
-Function durations are set in the route files (`maxDuration`): `/api/check` 60 s, `/api/mcp` 60 s, `/api/scan` 30 s.
-The Learn Markdown is traced into the functions that read it at runtime (`outputFileTracingIncludes` in
-`apps/web/next.config.ts`), including the remote MCP server's `pqe://learn/...` resources.
-
-Environment variables (all optional):
-
-| Variable | Purpose |
-|---|---|
-| `NEXT_PUBLIC_SITE_URL` | Public origin, e.g. `https://example.org`. Set it once you add a custom domain. Default: `https://$VERCEL_PROJECT_PRODUCTION_URL`, else `https://$VERCEL_URL`, else `http://localhost:3000`. Used for canonical URLs, the sitemap, the hosted MCP URL on the Install page and links in MCP tool output. Resolved at build time, so redeploy after changing it. |
-| `TRUSTED_IP_HEADER` | Only if the app is **not** behind Vercel's edge: the header your proxy sets to the client IP (used for rate limiting). |
-| `PQE_LEARN_DIR` | Absolute path to the Learn Markdown, if not at `<repo>/content/learn`. Not needed on Vercel. |
-
-**Rate limits.** `/api/check`, `/api/scan` and `/api/mcp` have an in-memory rate limiter, but it is per
-function instance, so on Vercel it is only a speed bump. In production add
-[Vercel Firewall](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting) rate-limit rules for
-`/api/check`, `/api/scan` and `/api/mcp` (for example by IP, 10/min for check, 30/min for scan, 60/min for MCP).
-
-## Publishing the CLI to npm
-
-```bash
-npm run build -w pqe && npm publish -w pqe --access public
-```
-
-Before publishing:
-
-1. Bump `version` in `packages/cli/package.json` (and `VERSION` in `packages/core` if it is reported by the CLI/MCP server).
-2. Once the website has its final domain, set `DEFAULT_SITE_URL` in `packages/core/src/mcp/site.ts`: the CLI prints
-   links to it (users can override with `PQE_SITE_URL`).
-3. `npm test && npm run build`.
-4. `npm pack -w pqe --dry-run` and check that only `dist/` (including `dist/learn/*.md`), `README.md` and
-   `package.json` ship.
-5. Test the tarball: `npm pack -w pqe` then, in an empty folder,
-   `npx -y /path/to/pqe-<version>.tgz scan .` and `npx -y /path/to/pqe-<version>.tgz mcp` (Ctrl-C to exit).
-
-## Accuracy
-
-A security tool must be trustworthy. Detection is rule-based and deterministic, so the same code always gives the same result. It is tested against a labelled corpus (`fixtures/`) for full recall on known-vulnerable code and zero false alarms on clean code. AI agents use pqe's findings to explain and fix issues; they don't decide on their own what is vulnerable. If you find a false positive or a miss, please open an issue with a minimal example.
+Please report vulnerabilities privately through
+[GitHub security advisories](https://github.com/dmoney25632/pqe/security/advisories/new), not public issues.
+See [SECURITY.md](SECURITY.md). The keys and weak code under `fixtures/` are deliberately fake test samples.
 
 ## License
 
-Apache-2.0
+[Apache-2.0](LICENSE). Use it, fork it, ship it.
+
+<div align="center">
+<br>
+<sub>If pqe helped you, a ⭐ helps others find it.</sub>
+</div>
