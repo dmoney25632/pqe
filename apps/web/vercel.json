@@ -2,5 +2,11 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
   "installCommand": "cd ../.. && npm ci",
-  "buildCommand": "next build"
+  "buildCommand": "next build",
+  "routes": [
+    {
+      "src": "/(?:.*\\.(?:php\\d?|asp|aspx|jsp|cgi|env|ini|sql|bak|old|swp)|\\.(?:env|git|svn|hg|aws|ssh|docker|vscode|idea|DS_Store)|wp-(?:admin|login|content|includes|json)|xmlrpc|phpmyadmin|pma|cgi-bin|vendor/phpunit|server-status|actuator|admin/config)(?:[/.].*)?",
+      "mitigate": { "action": "deny" }
+    }
+  ]
 }

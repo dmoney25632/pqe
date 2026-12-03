@@ -1,0 +1,26 @@
+{
+  "firewallEnabled": true,
+  "rules": [
+    {
+      "name": "Rate limit: website checker",
+      "description": "Each check opens ~7 outbound TLS connections. 10/min per IP, blocked 5 min after.",
+      "active": true,
+      "conditionGroup": [{ "conditions": [{ "type": "path", "op": "eq", "value": "/api/check" }] }],
+      "action": { "mitigate": { "action": "rate_limit", "rateLimit": { "algo": "fixed_window", "window": 60, "limit": 10, "keys": ["ip"], "action": "deny" }, "actionDuration": "5m" } }
+    },
+    {
+      "name": "Rate limit: code scanner",
+      "description": "30/min per IP, blocked 5 min after.",
+      "active": true,
+      "conditionGroup": [{ "conditions": [{ "type": "path", "op": "eq", "value": "/api/scan" }] }],
+      "action": { "mitigate": { "action": "rate_limit", "rateLimit": { "algo": "fixed_window", "window": 60, "limit": 30, "keys": ["ip"], "action": "deny" }, "actionDuration": "5m" } }
+    },
+    {
+      "name": "Rate limit: hosted MCP server",
+      "description": "60/min per IP, blocked 5 min after.",
+      "active": true,
+      "conditionGroup": [{ "conditions": [{ "type": "path", "op": "eq", "value": "/api/mcp" }] }],
+      "action": { "mitigate": { "action": "rate_limit", "rateLimit": { "algo": "fixed_window", "window": 60, "limit": 60, "keys": ["ip"], "action": "deny" }, "actionDuration": "5m" } }
+    }
+  ]
+}

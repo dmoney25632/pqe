@@ -11,6 +11,16 @@ All notable changes to this project are documented here. The format is based on
 - Community files: contributing guide, security policy, code of conduct, issue and pull request templates,
   CI workflow and Dependabot configuration.
 
+### Security
+
+- Website and hosted MCP server: per-IP per-minute and per-day rate limits plus a cap across all clients;
+  MCP `scan_code` calls now count against the code scanner's budget (as `check_domain` already did against
+  the checker's).
+- `/api/check` and `/api/scan` refuse cross-site browser requests and non-JSON bodies.
+- Scanner-bait paths (`.php`, `wp-admin`, `.env`, `.git` and similar) are denied at Vercel's edge.
+- Ready-to-apply Vercel Firewall config in `docs/firewall.json`.
+- Upgraded zod to 4.x (fixes GHSA-mrhx-c7xc-m3w5, memory exhaustion while validating input).
+
 ## [0.1.0] - Unreleased
 
 The first version. The `pqe` npm package has not been published yet; until it is, run the CLI from source (see the

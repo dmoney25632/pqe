@@ -1,10 +1,11 @@
 import { isPublicTlsPort, PUBLIC_TLS_PORTS } from "@pqe/core/mcp";
 import { z } from "zod";
 import { readJsonBody } from "@/lib/body";
+import { sameSiteJsonOnly } from "@/lib/guard";
 import { runCheck } from "@/lib/check";
 import type { CheckResponse } from "@/lib/check-types";
 import { parseHostInput } from "@/lib/host";
-import { rateLimit } from "@/lib/rate-limit";
+import { LIMITS, rateLimitAll } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -20,7 +21,9 @@ function json(body: CheckResponse, status = 200, headers: Record<string, string>
 }
 
 export async function POST(req: Request) {
-  const retry = rateLimit(req, { name: "check", limit: 10, windowMs: 60_000 });
+  const refused = sameSiteJsonOnly(req);
+  if (refused) return refused;
+  const retry = rateLimitAll(req, LIMITS.check);
   if (retry) {
     return json({ ok: false, kind: "rate-limited", message: "Too many checks. Try again in a moment.", retryAfter: retry }, 429, {
       "Retry-After": String(retry),

@@ -1,7 +1,7 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { readBodyText } from "@/lib/body";
 import { cacheKey, classifyError } from "@/lib/check";
-import { clientIp, rateLimit, resetRateLimits } from "@/lib/rate-limit";
+import { clientIp, LIMITS, rateLimit, rateLimitAll, resetRateLimits } from "@/lib/rate-limit";
 import { POST as checkPOST } from "@/app/api/check/route";
 import { POST as mcpPOST } from "@/app/api/mcp/route";
 import { POST as scanPOST } from "@/app/api/scan/route";
@@ -51,6 +51,46 @@ describe("client IP and rate limiting", () => {
     expect(rateLimit(r, { name: "t", limit: 3, windowMs: 60_000 })).toBeGreaterThan(0);
     expect(rateLimit(req({ "x-real-ip": "5.6.7.9" }), { name: "t", limit: 3, windowMs: 60_000, cost: 4 })).toBeGreaterThan(0);
   });
+  it("checks every window and charges none when one is full", () => {
+    const limits = [
+      { name: "s", limit: 5, windowMs: 60_000 },
+      { name: "s", limit: 2, windowMs: 3_600_000 },
+    ];
+    const r = req({ "x-real-ip": "7.7.7.7" });
+    expect(rateLimitAll(r, limits)).toBe(0);
+    expect(rateLimitAll(r, limits)).toBe(0);
+    expect(rateLimitAll(r, limits)).toBeGreaterThan(60); // the hourly window is the one that's full
+    // The refused hit wasn't charged to the minute window.
+    expect(rateLimit(r, { name: "s", limit: 3, windowMs: 60_000 })).toBe(0);
+  });
+  it("a global limit applies across different clients", () => {
+    const g = [{ name: "g", limit: 3, windowMs: 60_000, scope: "global" as const }];
+    for (let i = 0; i < 3; i++) expect(rateLimitAll(req({ "x-real-ip": `8.8.8.${i}` }), g)).toBe(0);
+    expect(rateLimitAll(req({ "x-real-ip": "8.8.8.200" }), g)).toBeGreaterThan(0);
+  });
+  it("frees budget as the window slides", () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date("2026-01-01T00:00:30Z"));
+      const r = req({ "x-real-ip": "9.9.9.9" });
+      const l = { name: "slide", limit: 2, windowMs: 60_000 };
+      expect(rateLimit(r, l)).toBe(0);
+      expect(rateLimit(r, l)).toBe(0);
+      const wait = rateLimit(r, l);
+      expect(wait).toBeGreaterThan(0);
+      vi.setSystemTime(Date.now() + (wait + 1) * 1000);
+      expect(rateLimit(r, l)).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it("has a per-client, a daily and a global budget for every endpoint", () => {
+    for (const limits of Object.values(LIMITS)) {
+      expect(limits.some((l) => !("scope" in l) && l.windowMs === 60_000)).toBe(true);
+      expect(limits.some((l) => !("scope" in l) && l.windowMs === 86_400_000)).toBe(true);
+      expect(limits.some((l) => "scope" in l && l.scope === "global")).toBe(true);
+    }
+  });
   it("keeps memory bounded under many distinct clients", () => {
     for (let i = 0; i < 30_000; i++) rateLimit(req({ "x-real-ip": `10.${(i >> 16) & 255}.${(i >> 8) & 255}.${i & 255}` }), { name: "mem", limit: 5, windowMs: 60_000 });
     // The first client was evicted, so it is allowed again (and nothing grew past the cap).
@@ -82,6 +122,13 @@ describe("/api/check", () => {
       const res = await post({ host });
       expect([400, 403], host).toContain(res.status);
     }
+  });
+  it("refuses cross-site browser requests and non-JSON bodies (no drive-by use from other sites)", async () => {
+    expect((await post({ host: "example.com" }, { "sec-fetch-site": "cross-site" })).status).toBe(403);
+    const form = await checkPOST(req({ "content-type": "text/plain", "x-real-ip": "7.7.7.9" }, '{"host":"example.com"}'));
+    expect(form.status).toBe(415);
+    const scan = await scanPOST(req({ "content-type": "application/x-www-form-urlencoded", "x-real-ip": "7.7.7.9" }, "code=x"));
+    expect(scan.status).toBe(415);
   });
   it("refuses oversized bodies", async () => {
     const res = await checkPOST(req({ "content-type": "application/json", "x-real-ip": "7.7.7.8" }, JSON.stringify({ host: "a.com", pad: "x".repeat(10_000) })));
@@ -128,5 +175,13 @@ describe("/api/mcp", () => {
     const res = await rpc([...Array.from({ length: 9 }, (_, i) => call(i + 10))]);
     expect(res.status).toBe(200);
     expect((await rpc([call(30), call(31)])).status).toBe(429);
+  });
+
+  it("charges scan_code calls against the scanner's rate limit", async () => {
+    const call = (id: number) => ({ jsonrpc: "2.0", id, method: "tools/call", params: { name: "scan_code", arguments: { files: [{ path: "a.ts", content: "x" }] } } });
+    const h = { ...headers, "x-real-ip": "6.6.6.7" };
+    expect((await mcpPOST(req(h, JSON.stringify(Array.from({ length: 10 }, (_, i) => call(i)))))).status).toBe(200);
+    expect((await mcpPOST(req(h, JSON.stringify(Array.from({ length: 10 }, (_, i) => call(i + 20)))))).status).toBe(200);
+    expect((await mcpPOST(req(h, JSON.stringify([call(99)])))).status).toBe(429);
   });
 });

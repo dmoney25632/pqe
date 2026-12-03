@@ -2,8 +2,9 @@ import { scanFiles, type Finding, type ScanResult } from "@pqe/core";
 import type { ShikiTransformer } from "shiki";
 import { z } from "zod";
 import { readJsonBody } from "@/lib/body";
+import { sameSiteJsonOnly } from "@/lib/guard";
 import { highlight } from "@/lib/highlight";
-import { rateLimit } from "@/lib/rate-limit";
+import { LIMITS, rateLimitAll } from "@/lib/rate-limit";
 import { LANGUAGE_OPTIONS, MAX_SCAN_BYTES } from "@/lib/scan-options";
 
 export const runtime = "nodejs";
@@ -26,7 +27,9 @@ function lineClass(f: Finding) {
 }
 
 export async function POST(req: Request) {
-  const retry = rateLimit(req, { name: "scan", limit: 20, windowMs: 60_000 });
+  const refused = sameSiteJsonOnly(req);
+  if (refused) return refused;
+  const retry = rateLimitAll(req, LIMITS.scan);
   if (retry) {
     return Response.json({ ok: false, error: `Too many scans. Try again in ${retry}s.` } satisfies ScanApiResponse, {
       status: 429,

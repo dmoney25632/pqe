@@ -3,7 +3,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { readJsonBody } from "@/lib/body";
 import { checkDomainCached } from "@/lib/check";
-import { rateLimit } from "@/lib/rate-limit";
+import { LIMITS, rateLimitAll } from "@/lib/rate-limit";
 
 /**
  * Remote MCP server (Streamable HTTP, stateless). Every request gets a fresh server and
@@ -48,17 +48,17 @@ function jsonRpcError(status: number, code: number, message: string, extra: Reco
   );
 }
 
-/** How many check_domain calls a JSON-RPC message (or batch) makes. */
-function countDomainChecks(msg: unknown): number {
+/** How many calls to tool `name` a JSON-RPC message (or batch) makes. */
+function countToolCalls(msg: unknown, name: string): number {
   const one = (m: unknown) => {
     const r = m as { method?: unknown; params?: { name?: unknown } } | null;
-    return r && typeof r === "object" && r.method === "tools/call" && r.params?.name === "check_domain" ? 1 : 0;
+    return r && typeof r === "object" && r.method === "tools/call" && r.params?.name === name ? 1 : 0;
   };
   return Array.isArray(msg) ? msg.reduce<number>((n, m) => n + one(m), 0) : one(msg);
 }
 
 async function handle(req: Request): Promise<Response> {
-  const retry = rateLimit(req, { name: "mcp", limit: 60, windowMs: 60_000 });
+  const retry = rateLimitAll(req, LIMITS.mcp);
   if (retry) return jsonRpcError(429, -32000, `Rate limit exceeded. Retry in ${retry}s.`, { "Retry-After": String(retry) });
 
   // Read the body ourselves (bounded, even for chunked or mislabelled bodies) so we can look at it
@@ -72,11 +72,15 @@ async function handle(req: Request): Promise<Response> {
   if (Array.isArray(body.value) && body.value.length > MAX_BATCH) {
     return jsonRpcError(400, -32600, `Invalid Request: batches are limited to ${MAX_BATCH} messages.`);
   }
-  // check_domain shares the website checker's budget, so MCP can't be used to get around it.
-  const checks = countDomainChecks(body.value);
-  if (checks > 0) {
-    const r = rateLimit(req, { name: "check", limit: 10, windowMs: 60_000, cost: checks });
-    if (r) return jsonRpcError(429, -32000, `Too many domain checks. Retry in ${r}s.`, { "Retry-After": String(r) });
+  // check_domain and scan_code share the website's budgets, so MCP can't be used to get around them.
+  for (const [tool, limits, what] of [
+    ["check_domain", LIMITS.check, "domain checks"],
+    ["scan_code", LIMITS.scan, "code scans"],
+  ] as const) {
+    const n = countToolCalls(body.value, tool);
+    if (n === 0) continue;
+    const r = rateLimitAll(req, limits, n);
+    if (r) return jsonRpcError(429, -32000, `Too many ${what}. Retry in ${r}s.`, { "Retry-After": String(r) });
   }
 
   const server = new McpServer(
