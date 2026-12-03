@@ -15,6 +15,7 @@
 </p>
 
 <p>
+  <a href="https://www.npmjs.com/package/pqe-cli"><img alt="npm: pqe-cli" src="https://img.shields.io/npm/v/pqe-cli?color=c0392b&label=npm%20pqe-cli"></a>
   <a href="https://github.com/dmoney25632/pqe/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/dmoney25632/pqe/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-3b4ba8"></a>
   <a href="https://pqe-indol.vercel.app/install"><img alt="MCP server: hosted and local" src="https://img.shields.io/badge/MCP-hosted%20%2B%20local-1f7a4d"></a>
@@ -216,10 +217,6 @@ Findings appear inline in GitHub code scanning. Legacy crypto you can't change y
 `npx pqe-cli scan --write-baseline` once and commit `.pqe-baseline.json`: CI then fails only on **new** findings.
 Accept a single line with a `// pqe-ignore: <reason>` comment. Accepted findings are never hidden silently: they
 stay in SARIF, the CBOM and the grade. More in [Using pqe in CI](packages/cli/README.md#using-pqe-in-ci).
-
-> [!NOTE]
-> The `pqe-cli` npm package hasn't been published yet. The website and hosted connector work today; until the release,
-> run the CLI and local MCP server [from source](#run-from-source). The GitHub Action needs the npm release.
 
 ## Learn
 

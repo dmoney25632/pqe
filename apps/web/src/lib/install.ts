@@ -6,7 +6,7 @@ export const LOCAL_SERVER = { command: "npx", args: ["-y", "pqe-cli", "mcp"] } a
 const json = (v: unknown) => JSON.stringify(v, null, 2);
 
 /**
- * Until `pqe-cli` is on npm, `npx -y pqe-cli` won't resolve. Run it from a clone instead: build the CLI once
+ * If `pqe-cli` isn't on npm (checked hourly), `npx -y pqe-cli` won't resolve: run it from a clone instead. Build the CLI once
  * and point the MCP config at the built file.
  */
 export const FROM_SOURCE = {
