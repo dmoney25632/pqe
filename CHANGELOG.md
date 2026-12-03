@@ -6,25 +6,15 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
-### Added
+## [0.1.0] - 2026-12-03
 
-- Community files: contributing guide, security policy, code of conduct, issue and pull request templates,
-  CI workflow and Dependabot configuration.
+The first version. The website and hosted MCP server are live at <https://pqe-indol.vercel.app>.
 
-### Security
+### Library
 
-- Website and hosted MCP server: per-IP per-minute and per-day rate limits plus a cap across all clients;
-  MCP `scan_code` calls now count against the code scanner's budget (as `check_domain` already did against
-  the checker's).
-- `/api/check` and `/api/scan` refuse cross-site browser requests and non-JSON bodies.
-- Scanner-bait paths (`.php`, `wp-admin`, `.env`, `.git` and similar) are denied at Vercel's edge.
-- Ready-to-apply Vercel Firewall config in `docs/firewall.json`.
-- Upgraded zod to 4.x (fixes GHSA-mrhx-c7xc-m3w5, memory exhaustion while validating input).
-
-## [0.1.0] - Unreleased
-
-The first version. The `pqe` npm package has not been published yet; until it is, run the CLI from source (see the
-README). The website and hosted MCP server are live at <https://pqe-indol.vercel.app>.
+- `npm i pqe` now also gives you a typed ESM library: `scan`, `scanFiles`, `toSARIF`, `toCBOM`, `checkDomain`,
+  `checkSsh`, the algorithm and migration knowledge base, baseline helpers, and `registerPqeTools` to add pqe's
+  tools to your own MCP server.
 
 ### Scanner (`pqe scan`)
 
@@ -79,5 +69,21 @@ README). The website and hosted MCP server are live at <https://pqe-indol.vercel
   `min-severity`, `exclude`, `no-tests` and `baseline` inputs. Inputs reach the shell only through environment
   variables.
 
-[Unreleased]: https://github.com/dmoney25632/pqe/commits/main
-[0.1.0]: https://github.com/dmoney25632/pqe/commits/main
+### Project and release
+
+- Community files: contributing guide, security policy, code of conduct, issue and pull request templates,
+  CI workflow and Dependabot configuration.
+- Release workflow: publishing a GitHub release tests, builds and publishes `pqe` to npm with provenance
+  and moves the Action's major-version tag.
+- MCP Registry metadata (`server.json`) and a launch kit (`docs/LAUNCH.md`).
+
+### Security hardening (website and hosted MCP server)
+
+- Per-IP per-minute and per-day rate limits plus a cap across all clients; MCP `check_domain` and `scan_code`
+  calls count against the website checker's and scanner's budgets.
+- `/api/check` and `/api/scan` refuse cross-site browser requests and non-JSON bodies.
+- Scanner-bait paths (`.php`, `wp-admin`, `.env`, `.git` and similar) are denied at Vercel's edge.
+- zod 4.x (fixes GHSA-mrhx-c7xc-m3w5, memory exhaustion while validating input).
+
+[Unreleased]: https://github.com/dmoney25632/pqe/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/dmoney25632/pqe/releases/tag/v0.1.0

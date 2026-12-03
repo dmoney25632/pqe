@@ -1,0 +1,50 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.dmoney25632/pqe",
+  "title": "pqe: post-quantum readiness",
+  "description": "Find quantum-vulnerable crypto (RSA, ECC, DH) in code and check sites for post-quantum TLS.",
+  "repository": {
+    "url": "https://github.com/dmoney25632/pqe",
+    "source": "github",
+    "subfolder": "packages/cli"
+  },
+  "websiteUrl": "https://pqe-indol.vercel.app",
+  "icons": [
+    {
+      "src": "https://pqe-indol.vercel.app/icon.svg",
+      "mimeType": "image/svg+xml",
+      "sizes": ["any"]
+    }
+  ],
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "pqe",
+      "version": "0.1.0",
+      "runtimeHint": "npx",
+      "runtimeArguments": [
+        {
+          "type": "positional",
+          "value": "-y"
+        }
+      ],
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        }
+      ]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://pqe-indol.vercel.app/api/mcp"
+    }
+  ]
+}

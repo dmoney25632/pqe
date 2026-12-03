@@ -134,7 +134,7 @@ Plus every Learn article as an MCP resource (`pqe://learn/...`) and a `pq-audit`
 
 <br>
 
-The [`post-quantum-readiness`](skill/post-quantum-readiness) skill teaches an agent the full workflow: inventory,
+The [`post-quantum-readiness`](skills/post-quantum-readiness) skill teaches an agent the full workflow: inventory,
 prioritise by harvest-now risk, migrate with staged rollouts, verify. It never claims something is quantum-safe
 without evidence, and never "fixes" quantum risk by enlarging RSA keys.
 
@@ -145,6 +145,8 @@ without evidence, and never "fixes" quantum risk by enlarging RSA keys.
   curl -fsSL https://pqe-indol.vercel.app/downloads/post-quantum-readiness.zip -o /tmp/pqe-skill.zip \
     && mkdir -p ~/.claude/skills && unzip -oq /tmp/pqe-skill.zip -d ~/.claude/skills
   ```
+- **Other agents** (Cursor, Codex, Gemini CLI and more, via the [skills CLI](https://skills.sh)):
+  `npx skills add dmoney25632/pqe`
 
 </details>
 
@@ -206,7 +208,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dmoney25632/pqe@main
+      - uses: dmoney25632/pqe@v0
         with: { fail-on: high }
 ```
 
@@ -289,7 +291,7 @@ claude mcp add pqe -- node "$PWD/packages/cli/dist/index.js" mcp
 packages/core     Scanner engine, TLS and SSH checkers, knowledge base, shared MCP tools
 packages/cli      The `pqe` npm package: CLI and local MCP server
 apps/web          Website (Next.js): checker, code scanner, install guides, Learn, hosted MCP
-skill/            Agent Skill (post-quantum-readiness)
+skills/           Agent Skill (post-quantum-readiness)
 content/learn     Learn articles (Markdown)
 fixtures/         Labelled vulnerable and clean sample projects for accuracy tests
 action.yml        GitHub Action

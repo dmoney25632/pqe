@@ -12,7 +12,7 @@ pqe is pre-1.0. Security fixes go into the latest release and the `main` branch 
 | Hosted website checker and MCP server (`https://pqe-indol.vercel.app`) | Current deployment |
 | `pqe` CLI and local MCP server (npm) | Latest release |
 | GitHub Action (`action.yml`) | Latest release |
-| Agent Skill (`skill/post-quantum-readiness`) | `main` |
+| Agent Skill (`skills/post-quantum-readiness`) | `main` |
 
 ## Reporting a vulnerability
 

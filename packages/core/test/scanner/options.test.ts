@@ -88,7 +88,7 @@ describe("scanFiles", () => {
     const ms = Date.now() - t;
     expect(r.summary.filesScanned).toBe(5000);
     expect(ms).toBeLessThan(8000);
-  });
+  }, 30_000); // the assertion above is the real budget; the test timeout only needs headroom on busy CI machines
 });
 
 describe("scoring", () => {

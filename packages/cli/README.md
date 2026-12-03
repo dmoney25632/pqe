@@ -16,8 +16,10 @@ to post-quantum algorithms (ML-KEM, ML-DSA) now. `pqe` shows you where you stand
 - **`pqe mcp`**: an MCP server so Claude, Cursor, VS Code, Codex, Gemini and others can scan, explain,
   plan and propose fixes.
 - **SARIF, CycloneDX CBOM, Markdown and JSON** outputs, and a GitHub Action for CI.
+- **A typed library**: `import { scanFiles, checkDomain } from "pqe"` (see [Use as a library](#use-as-a-library)).
 
-Open source (Apache-2.0). Local scans never leave your machine. Source, docs and Learn articles: **https://github.com/dmoney25632/pqe** (the website's domain is still to be decided).
+Open source (Apache-2.0). Local scans never leave your machine. Website: **https://pqe-indol.vercel.app** ·
+source, docs and Learn articles: **https://github.com/dmoney25632/pqe**. Requires Node.js 20+.
 
 ## 30-second quick start
 
@@ -34,29 +36,7 @@ Add it to your AI assistant (Claude Code shown; others below), then ask *"Is thi
 claude mcp add pqe -- npx -y pqe mcp
 ```
 
-### Before the npm release: run from source
-
-`pqe` isn't published to npm yet, so `npx -y pqe …` won't resolve until the first release. Until then, build it
-from a clone (Node.js 20+):
-
-```bash
-git clone https://github.com/dmoney25632/pqe && cd pqe && npm install && npm run build -w pqe
-node packages/cli/dist/index.js scan .
-```
-
-and wherever this README says `npx -y pqe mcp`, use `node /absolute/path/to/pqe/packages/cli/dist/index.js mcp`:
-
-```bash
-claude mcp add pqe -- node /absolute/path/to/pqe/packages/cli/dist/index.js mcp
-```
-
-```json
-{
-  "mcpServers": {
-    "pqe": { "command": "node", "args": ["/absolute/path/to/pqe/packages/cli/dist/index.js", "mcp"] }
-  }
-}
-```
+Or install it: `npm i -g pqe` (then `pqe scan`), or `npm i -D pqe` in a project (then `npx pqe scan`).
 
 ## Add pqe to your AI
 
@@ -145,8 +125,8 @@ args = ["-y", "pqe", "mcp"]
 
 ### ChatGPT, Claude.ai and other remote connectors
 
-Use the hosted server at `https://<website>/api/mcp` (Streamable HTTP, no sign-in). The exact URL is shown on the
-website's Install page; the domain is still to be decided. You can also [deploy your own copy](https://github.com/dmoney25632/pqe#deploy-the-website-to-vercel).
+Use the hosted server at `https://pqe-indol.vercel.app/api/mcp` (Streamable HTTP, no sign-in); the
+[Install page](https://pqe-indol.vercel.app/install) has copy-paste steps. You can also [deploy your own copy](https://github.com/dmoney25632/pqe#deploy-the-website-to-vercel).
 
 - **Claude.ai**: Customize → Connectors → Add custom connector → paste the URL.
 - **ChatGPT**: Settings → Apps → Advanced settings → turn on Developer mode (beta), then Create app → paste the URL, no authentication.
@@ -160,7 +140,7 @@ The hosted server can't see your disk: it offers `scan_code` (paste code), `chec
 
 For Claude Code and other clients that support [Agent Skills](https://agentskills.io), the
 `post-quantum-readiness` skill teaches the assistant a full audit workflow (scan → triage → explain → diffs →
-plan → CBOM). Copy `skill/post-quantum-readiness` from the [repository](https://github.com/dmoney25632/pqe) into
+plan → CBOM). Copy `skills/post-quantum-readiness` from the [repository](https://github.com/dmoney25632/pqe) into
 `~/.claude/skills/` (or your project's `.claude/skills/`). For Claude.ai, zip that folder and upload it under
 Customize → Skills.
 
@@ -291,7 +271,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dmoney25632/pqe@main  # this repository's action.yml
+      - uses: dmoney25632/pqe@v0
         with:
           fail-on: high        # optional; omit to report without failing
           # baseline: .pqe-baseline.json   # the default; used only if the file exists ('' to disable)
@@ -305,6 +285,64 @@ Findings show up in the repository's **Security → Code scanning** tab and as P
 npx -y pqe scan --sarif -o pqe.sarif --fail-on high   # uses .pqe-baseline.json if committed
 npx -y pqe scan --cbom -o cbom.json --no-tests    # keep a crypto inventory per release
 ```
+
+## Use as a library
+
+`npm i pqe` also gives you a typed ESM API (Node.js 20+; TypeScript types included). Importing it never runs the CLI.
+
+```ts
+import { writeFile } from "node:fs/promises";
+import { scan, scanFiles, toSARIF, checkDomain, getAlgorithm } from "pqe";
+
+// Scan a directory on disk (honours .gitignore and .pqeignore, like `pqe scan`)
+const result = await scan({ root: "./src", includeTests: false, minSeverity: "medium" });
+console.log(result.summary.grade, result.summary.headline);
+for (const f of result.findings) {
+  console.log(`${f.file}:${f.line}  ${f.severity}  ${f.title}  -> ${f.remediation.summary}`);
+}
+
+// Or scan code you already have in memory (no filesystem access)
+const snippet = scanFiles([
+  { path: "keys.js", content: `crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });` },
+]);
+console.log(snippet.findings[0]?.algorithmId); // "rsa"
+
+// SARIF 2.1.0 for code scanning (toCBOM and toMarkdown work the same way)
+await writeFile("pqe.sarif", JSON.stringify(toSARIF(result), null, 2));
+
+// Does a website negotiate post-quantum TLS? (public hosts only; errors are in the result, not thrown)
+const site = await checkDomain("example.com");
+console.log(site.grade, site.pq.x25519mlkem768, site.pq.negotiatedGroup, site.headline);
+
+console.log(getAlgorithm("rsa")?.whyAtRisk);
+```
+
+What's exported:
+
+| Area | Exports |
+|---|---|
+| Scanning | `scan(options)`, `scanFiles(files, options?)` |
+| Reports | `toSARIF`, `toCBOM` (CycloneDX 1.6), `toMarkdown`, `allFindings`, `suppressedLine` |
+| Suppressions | `createBaseline`, `parseBaseline`, `BaselineError`, `BASELINE_FILE`, `IGNORE_FILE` |
+| Network checks | `checkDomain(host, { port, timeoutMs })`, `checkSsh(host, { port, timeoutMs, allowPrivate })`, `parseSshTarget`, `HostInputError`, `RECOMMENDED_KEX`, `SSHD_KEX_LINE` |
+| Knowledge base | `ALGORITHMS`, `getAlgorithm`, `MIGRATION_GUIDES`, `getMigrationGuide`, `findMigrationGuides` |
+| MCP | `registerPqeTools(server, options)`: add pqe's tools, resources and prompt to your own `McpServer` |
+| Other | `VERSION`, and types such as `ScanResult`, `Finding`, `ScanOptions`, `DomainCheckResult`, `SshCheckResult`, `Algorithm`, `MigrationGuide` |
+
+Embedding the MCP tools in your own server:
+
+```ts
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { registerPqeTools, VERSION } from "pqe";
+
+const server = new McpServer({ name: "my-server", version: VERSION });
+registerPqeTools(server, { allowFilesystem: true }); // false: only tools that take code/hosts as input
+await server.connect(new StdioServerTransport());
+```
+
+The CLI's exit codes and output formats are stable; the library API follows semver from 1.0, and may still change
+in 0.x minor releases.
 
 ## Privacy
 

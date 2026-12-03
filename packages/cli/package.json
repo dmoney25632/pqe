@@ -1,17 +1,53 @@
 {
   "name": "pqe",
   "version": "0.1.0",
-  "description": "Find quantum-vulnerable cryptography in your code and check any website for post-quantum TLS. CLI + MCP server for AI agents.",
+  "description": "Find quantum-vulnerable cryptography in your code and check any website for post-quantum TLS. CLI, library and MCP server for AI agents.",
   "type": "module",
   "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dmoney25632/pqe.git",
+    "directory": "packages/cli"
+  },
+  "homepage": "https://pqe-indol.vercel.app",
+  "bugs": { "url": "https://github.com/dmoney25632/pqe/issues" },
+  "mcpName": "io.github.dmoney25632/pqe",
   "bin": { "pqe": "./dist/index.js" },
-  "files": ["dist", "README.md"],
-  "keywords": ["post-quantum", "pqc", "ml-kem", "cryptography", "security", "mcp", "cbom", "scanner"],
+  "main": "./dist/lib.js",
+  "types": "./dist/lib.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/lib.d.ts",
+      "import": "./dist/lib.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": ["dist", "README.md", "LICENSE"],
+  "engines": { "node": ">=20" },
+  "publishConfig": { "access": "public" },
+  "keywords": [
+    "post-quantum",
+    "post-quantum-cryptography",
+    "pqc",
+    "quantum-safe",
+    "ml-kem",
+    "cryptography",
+    "security",
+    "scanner",
+    "tls",
+    "ssh",
+    "sarif",
+    "cbom",
+    "mcp",
+    "mcp-server",
+    "model-context-protocol"
+  ],
   "scripts": {
     "build": "tsup",
     "dev": "tsx src/index.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "prepack": "npm run build && node -e \"require('node:fs').copyFileSync('../../LICENSE', 'LICENSE')\""
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.0",

@@ -40,7 +40,7 @@ export const CURSOR_REMOTE_DEEPLINK = `cursor://anysphere.cursor-deeplink/mcp/in
 const VSCODE_REMOTE = { name: "pqe", type: "http", url: REMOTE_MCP_URL } as const;
 export const VSCODE_REMOTE_DEEPLINK = `vscode:mcp/install?${encodeURIComponent(JSON.stringify(VSCODE_REMOTE))}`;
 
-/** One-click download of the Agent Skill, built from skill/ at build time. */
+/** One-click download of the Agent Skill, built from skills/ at build time. */
 export const SKILL_ZIP_PATH = "/downloads/post-quantum-readiness.zip";
 
 /** vscode:mcp/install?<url-encoded JSON that includes the name> */
@@ -232,7 +232,7 @@ export function buildClients(npmLive: boolean): Client[] {
           kind: "text",
           text: "The `post-quantum-readiness` skill gives Claude (and other agents that support Agent Skills) a step-by-step playbook: inventory, prioritise by harvest-now risk, migrate, verify. It works best alongside the MCP server.",
         },
-        { kind: "button", href: SKILL_ZIP_PATH, label: "Download the skill (.zip)", download: true, secondary: { href: `${GITHUB_URL}/tree/main/skill/post-quantum-readiness`, label: "View source" } },
+        { kind: "button", href: SKILL_ZIP_PATH, label: "Download the skill (.zip)", download: true, secondary: { href: `${GITHUB_URL}/tree/main/skills/post-quantum-readiness`, label: "View source" } },
         { kind: "text", text: "Claude.ai and Claude Desktop: Customize → Skills → + → Upload a skill, and choose the zip. Code execution must be on." },
         {
           kind: "command",
@@ -240,6 +240,11 @@ export function buildClients(npmLive: boolean): Client[] {
           command: `curl -fsSL ${SITE_URL}${SKILL_ZIP_PATH} -o /tmp/pqe-skill.zip && mkdir -p ~/.claude/skills && unzip -oq /tmp/pqe-skill.zip -d ~/.claude/skills`,
         },
         { kind: "text", text: "Use `.claude/skills` instead of `~/.claude/skills` to commit it to one project for your whole team." },
+        {
+          kind: "command",
+          label: "Any agent with the skills CLI (Claude Code, Cursor, Codex, Gemini CLI and more)",
+          command: "npx skills add dmoney25632/pqe",
+        },
       ],
     },
     {
@@ -281,7 +286,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dmoney25632/pqe@main
+      - uses: dmoney25632/pqe@v0
         with:
           fail-on: high
 `,

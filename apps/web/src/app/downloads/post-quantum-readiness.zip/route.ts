@@ -2,13 +2,13 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { createZip, type ZipEntry } from "@/lib/zip";
 
-// Built once at build time from skill/post-quantum-readiness and served as a static file.
+// Built once at build time from skills/post-quantum-readiness and served as a static file.
 export const dynamic = "force-static";
 
 const SKILL = "post-quantum-readiness";
 
 function skillDir(): string {
-  const candidates = [path.resolve(process.cwd(), "../../skill", SKILL), path.resolve(process.cwd(), "skill", SKILL)];
+  const candidates = [path.resolve(process.cwd(), "../../skills", SKILL), path.resolve(process.cwd(), "skills", SKILL)];
   return process.env.PQE_SKILL_DIR ?? candidates[0]!;
 }
 

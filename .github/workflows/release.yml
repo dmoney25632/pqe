@@ -1,0 +1,87 @@
+# Publishes the `pqe` npm package when a GitHub release is published (tag vX.Y.Z), and moves the
+# major-version tag (v0, v1, ...) so `uses: dmoney25632/pqe@v0` gets the latest Action.
+#
+# npm auth, either:
+#   - Trusted publishing (recommended, no secret): on npmjs.com → pqe → Settings → Trusted publishing,
+#     add GitHub Actions with this repo and workflow file `release.yml`, then set the repository
+#     variable NPM_TRUSTED_PUBLISHING=true.
+#   - A token: add an npm "Automation"/granular token as the repository secret NPM_TOKEN.
+# With neither, the build and tests still run and the publish step is skipped with a notice.
+name: Release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to publish, e.g. v0.1.0"
+        required: true
+
+permissions:
+  contents: write # move the major-version tag
+  id-token: write # npm provenance / trusted publishing
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag }}
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+          cache: npm
+
+      # Trusted publishing needs npm 11.5+.
+      - run: npm install -g npm@latest
+
+      - name: Check the tag matches the package version
+        run: |
+          pkg="v$(node -p "require('./packages/cli/package.json').version")"
+          action="v$(sed -n 's/^    default: "\([0-9][^"]*\)"$/\1/p' action.yml | tail -1)"
+          echo "tag=$TAG package=$pkg action-default=$action"
+          if [ "$TAG" != "$pkg" ]; then echo "::error::Tag $TAG doesn't match packages/cli/package.json ($pkg)"; exit 1; fi
+          if [ "$TAG" != "$action" ]; then echo "::error::Tag $TAG doesn't match the version default in action.yml ($action)"; exit 1; fi
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+      - name: Pack
+        run: npm pack -w pqe --dry-run
+
+      - name: Publish to npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          TRUSTED: ${{ vars.NPM_TRUSTED_PUBLISHING }}
+        run: |
+          version="${TAG#v}"
+          if npm view "pqe@$version" version >/dev/null 2>&1; then
+            echo "::notice::pqe@$version is already on npm; nothing to publish."
+            exit 0
+          fi
+          if [ -z "$NODE_AUTH_TOKEN" ] && [ "$TRUSTED" != "true" ]; then
+            echo "::warning::No NPM_TOKEN secret and NPM_TRUSTED_PUBLISHING isn't 'true': skipping npm publish. See docs/RELEASING.md."
+            exit 0
+          fi
+          tag=latest
+          case "$version" in *-*) tag=next ;; esac
+          npm publish -w pqe --access public --provenance --tag "$tag"
+
+      - name: Move the major-version tag for the Action
+        run: |
+          major="${TAG%%.*}"
+          git tag -f "$major" "$TAG^{commit}"
+          git push -f origin "refs/tags/$major"

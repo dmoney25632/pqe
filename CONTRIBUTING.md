@@ -54,7 +54,7 @@ packages/core            Scanner engine, TLS and SSH checkers, knowledge base, s
   src/report/            JSON, SARIF, CycloneDX CBOM and Markdown output
 packages/cli             The `pqe` npm package: CLI and local MCP server (stdio)
 apps/web                 Next.js website: checker, paste-code scanner, Install, Learn, hosted MCP (/api/mcp)
-skill/                   Agent Skill (post-quantum-readiness)
+skills/                  Agent Skill (post-quantum-readiness)
 content/learn            Learn articles (Markdown), shared by the website, CLI and MCP servers
 fixtures/                Labelled vulnerable and clean sample projects for scanner accuracy tests
 action.yml               Composite GitHub Action
@@ -197,7 +197,7 @@ Write for a smart reader who is new to cryptography: plain English first, detail
 - Write commit messages in the imperative ("Add Kotlin BouncyCastle ECDH rule"), with a body explaining *why*
   when it isn't obvious.
 - Update docs that describe behaviour you changed: `README.md`, `packages/cli/README.md`, the Install page
-  (`apps/web`), the Agent Skill (`skill/`) and `CHANGELOG.md` (under **Unreleased**).
+  (`apps/web`), the Agent Skill (`skills/`) and `CHANGELOG.md` (under **Unreleased**).
 - Fill in the pull request template, including sources for factual claims.
 
 By contributing you agree that your contributions are licensed under the [Apache License 2.0](LICENSE), and that
