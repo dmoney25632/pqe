@@ -5,8 +5,23 @@
   "buildCommand": "next build",
   "routes": [
     {
+      "src": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "(?:pqe-indol|postqc)\\.vercel\\.app"
+        }
+      ],
+      "status": 308,
+      "headers": {
+        "Location": "https://www.postqc.dev/$1"
+      }
+    },
+    {
       "src": "/(?:.*\\.(?:php\\d?|asp|aspx|jsp|cgi|env|ini|sql|bak|old|swp)|\\.(?:env|git|svn|hg|aws|ssh|docker|vscode|idea|DS_Store)|wp-(?:admin|login|content|includes|json)|xmlrpc|phpmyadmin|pma|cgi-bin|vendor/phpunit|server-status|actuator|admin/config)(?:[/.].*)?",
-      "mitigate": { "action": "deny" }
+      "mitigate": {
+        "action": "deny"
+      }
     }
   ]
 }

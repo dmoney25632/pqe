@@ -18,7 +18,7 @@ to post-quantum algorithms (ML-KEM, ML-DSA) now. `pqe` shows you where you stand
 - **SARIF, CycloneDX CBOM, Markdown and JSON** outputs, and a GitHub Action for CI.
 - **A typed library**: `import { scanFiles, checkDomain } from "pqe-cli"` (see [Use as a library](#use-as-a-library)).
 
-Open source (Apache-2.0). Local scans never leave your machine. Website: **https://pqe-indol.vercel.app** ·
+Open source (Apache-2.0). Local scans never leave your machine. Website: **https://www.postqc.dev** ·
 source, docs and Learn articles: **https://github.com/dmoney25632/pqe**. Requires Node.js 20+.
 
 ## 30-second quick start
@@ -125,8 +125,8 @@ args = ["-y", "pqe-cli", "mcp"]
 
 ### ChatGPT, Claude.ai and other remote connectors
 
-Use the hosted server at `https://pqe-indol.vercel.app/api/mcp` (Streamable HTTP, no sign-in); the
-[Install page](https://pqe-indol.vercel.app/install) has copy-paste steps. You can also [deploy your own copy](https://github.com/dmoney25632/pqe#deploy-the-website-to-vercel).
+Use the hosted server at `https://www.postqc.dev/api/mcp` (Streamable HTTP, no sign-in); the
+[Install page](https://www.postqc.dev/install) has copy-paste steps. You can also [deploy your own copy](https://github.com/dmoney25632/pqe#deploy-the-website-to-vercel).
 
 - **Claude.ai**: Customize → Connectors → Add custom connector → paste the URL.
 - **ChatGPT**: Settings → Apps → Advanced settings → turn on Developer mode (beta), then Create app → paste the URL, no authentication.

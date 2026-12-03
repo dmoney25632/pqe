@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight, BookOpen, Code2, Compass, Globe, Lock, Sparkles, Terminal } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BookOpen, Code2, Compass, Globe, Download, GitBranch, Lock, Sparkles, Terminal } from "lucide-react";
 import Link from "next/link";
 import { DomainForm } from "@/components/check/domain-form";
 import { CommandLine } from "@/components/copy-button";
@@ -6,7 +6,7 @@ import { HndlVisual } from "@/components/home/hndl-visual";
 import { GitHubIcon } from "@/components/icons";
 import { Pebbles } from "@/components/motion/pebbles";
 import { Reveal, SplitWords } from "@/components/motion/primitives";
-import { GITHUB_URL } from "@/lib/site";
+import { GITHUB_URL, REMOTE_MCP_URL, SITE_URL } from "@/lib/site";
 
 const WAYS = [
   {
@@ -40,6 +40,46 @@ const WAYS = [
     title: "Learn what to do",
     body: "Short, honest guides: what breaks, what doesn't, and what to switch to — no physics degree needed.",
     cta: "Start reading",
+  },
+] as const;
+
+/** The four ways to install pqe, shown in "Get pqe where you work". */
+const GET = [
+  {
+    Icon: Terminal,
+    kicker: "Command line · Node.js 20+",
+    title: "In your terminal",
+    body: "Grade your project and see the top issues in seconds. Nothing leaves your machine. Works on macOS, Linux and Windows.",
+    commands: [{ c: "npx -y pqe-cli scan ." }, { c: "npm install -g pqe-cli" }],
+    href: "/start#developer",
+    cta: "Step-by-step guide",
+  },
+  {
+    Icon: Sparkles,
+    kicker: "MCP server · hosted or local",
+    title: "In your AI assistant",
+    body: "Claude, Cursor, VS Code, Codex, Gemini, Windsurf and ChatGPT can find vulnerable crypto and write the fix. Add this URL as a connector, or run it locally.",
+    commands: [{ c: REMOTE_MCP_URL, p: "URL" }, { c: "claude mcp add pqe -- npx -y pqe-cli mcp" }],
+    href: "/install",
+    cta: "Setup for every assistant",
+  },
+  {
+    Icon: GitBranch,
+    kicker: "GitHub Action · SARIF",
+    title: "In your CI",
+    body: "Findings show up in GitHub code scanning on every pull request, and builds fail only on new problems.",
+    commands: [{ c: "uses: dmoney25632/pqe@v0", p: "yml" }],
+    href: "/install#github-action",
+    cta: "Full workflow file",
+  },
+  {
+    Icon: Download,
+    kicker: "Agent Skill · zip",
+    title: "As a Claude skill",
+    body: "Teach Claude a post-quantum migration playbook: upload the zip in Claude.ai, or unzip it into ~/.claude/skills.",
+    commands: [{ c: `curl -fsSLO ${SITE_URL}/downloads/post-quantum-readiness.zip` }],
+    href: "/install#skill",
+    cta: "Install the skill",
   },
 ] as const;
 
@@ -113,6 +153,13 @@ export default function Home() {
             </p>
             <DomainForm />
           </Reveal>
+
+          <Reveal delay={1.1} className="mt-6 w-full max-w-2xl text-left">
+            <p className="mb-2.5 px-1 text-center font-mono text-[12px] tracking-[0.12em] text-ink/60 uppercase">
+              Or scan your code, on your machine
+            </p>
+            <CommandLine command="npx -y pqe-cli scan ." />
+          </Reveal>
         </div>
       </section>
 
@@ -168,6 +215,44 @@ export default function Home() {
             <ArrowUpRight className="ml-auto hidden size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 sm:block" />
           </Link>
         </Reveal>
+      </section>
+
+      {/* ---------- Get pqe ---------- */}
+      <section id="get" aria-labelledby="get-h" className="mx-auto mt-28 max-w-6xl scroll-mt-24 px-5 sm:px-8">
+        <Reveal inView className="max-w-2xl">
+          <p className="font-mono text-[12px] tracking-[0.12em] text-ink/55 uppercase">Free · open source · no account</p>
+          <h2 id="get-h" className="display mt-3 text-[clamp(2.4rem,6vw,4rem)] text-ink">
+            Get pqe <span className="italic">where you work.</span>
+          </h2>
+          <p className="mt-4 text-[16.5px] leading-relaxed text-ink/75">
+            The same scanner and checker in four forms. Pick one, copy the line, and you&apos;re running.
+          </p>
+        </Reveal>
+        <div className="mt-10 grid gap-4 md:grid-cols-2">
+          {GET.map((g, i) => (
+            <Reveal key={g.title} inView delay={i * 0.06} className="sheet flex flex-col rounded-3xl p-6 sm:p-7">
+              <div className="flex items-center justify-between">
+                <span className="grid size-11 place-items-center rounded-2xl bg-paper-2 text-ink">
+                  <g.Icon className="size-5" />
+                </span>
+                <span className="font-mono text-[11px] tracking-[0.12em] text-ink/50 uppercase">{g.kicker}</span>
+              </div>
+              <h3 className="display mt-5 text-[1.9rem] text-ink">{g.title}</h3>
+              <p className="mt-1.5 text-[14.5px] leading-relaxed text-ink/75">{g.body}</p>
+              <div className="mt-auto space-y-2.5 pt-5">
+                {g.commands.map((cmd) => (
+                  <CommandLine key={cmd.c} command={cmd.c} prompt={"p" in cmd ? cmd.p : "$"} />
+                ))}
+                <Link
+                  href={g.href}
+                  className="inline-flex items-center gap-1.5 pt-1 text-[14.5px] font-medium text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
+                >
+                  {g.cta} <ArrowRight className="size-4" />
+                </Link>
+              </div>
+            </Reveal>
+          ))}
+        </div>
       </section>
 
       {/* ---------- HNDL ---------- */}

@@ -170,7 +170,7 @@ describe("explain_algorithm", () => {
     const out = textOf(await c.callTool({ name: "explain_algorithm", arguments: { algorithm: "rsa" } }));
     expect(out).toMatch(/harvest now, decrypt later/i);
     expect(out).toContain("Bigger RSA/ECC/DH keys do not help");
-    expect(out).toContain("https://pqe-indol.vercel.app/learn/why-rsa-breaks");
+    expect(out).toContain("https://www.postqc.dev/learn/why-rsa-breaks");
   });
   it("unknown names are an error with suggestions", async () => {
     const c = await connect(false);
@@ -287,7 +287,7 @@ describe("resources and prompts", () => {
     const r = await c.readResource({ uri: "pqe://learn/hndl" });
     const body = (r.contents[0] as { text: string }).text;
     expect(body).toContain("# Harvest now, decrypt later");
-    expect(body).toContain("https://pqe-indol.vercel.app/learn/hndl");
+    expect(body).toContain("https://www.postqc.dev/learn/hndl");
   });
   it("pq-audit prompt walks through the audit", async () => {
     const c = await connect(true);

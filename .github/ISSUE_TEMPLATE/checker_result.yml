@@ -21,7 +21,7 @@ body:
     attributes:
       label: Where did you run the check?
       options:
-        - Website (pqe-indol.vercel.app)
+        - Website (www.postqc.dev)
         - CLI pqe check
         - CLI pqe ssh
         - MCP tool (check_domain / check_ssh)

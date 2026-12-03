@@ -58,7 +58,7 @@ describe.skipIf(!existsSync(dist))("MCP server (built dist, stdio)", () => {
     const t = textOf(r);
     if (!(r as Text).isError) {
       expect(t).toMatch(/RSA/);
-      expect(t).toMatch(/https:\/\/pqe-indol\.vercel\.app\/learn/);
+      expect(t).toMatch(/https:\/\/www\.postqc\.dev\/learn/);
     } else {
       expect(t).toMatch(/No algorithm matching/);
     }

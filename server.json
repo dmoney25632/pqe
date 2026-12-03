@@ -8,10 +8,10 @@
     "source": "github",
     "subfolder": "packages/cli"
   },
-  "websiteUrl": "https://pqe-indol.vercel.app",
+  "websiteUrl": "https://www.postqc.dev",
   "icons": [
     {
-      "src": "https://pqe-indol.vercel.app/icon.svg",
+      "src": "https://www.postqc.dev/icon.svg",
       "mimeType": "image/svg+xml",
       "sizes": ["any"]
     }
@@ -44,7 +44,7 @@
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://pqe-indol.vercel.app/api/mcp"
+      "url": "https://www.postqc.dev/api/mcp"
     }
   ]
 }

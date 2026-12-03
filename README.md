@@ -1,16 +1,16 @@
 <div align="center">
 
-<a href="https://pqe-indol.vercel.app"><img src=".github/assets/og-home.png" alt="pqe: get ready for post-quantum" width="820"></a>
+<a href="https://www.postqc.dev"><img src=".github/assets/og-home.png" alt="pqe: get ready for post-quantum" width="820"></a>
 
 <h3>Find the cryptography quantum computers will break, and fix it.</h3>
 
 <p>A website checker, an AI connector, a code scanner and a plain-English guide to post-quantum cryptography.<br>Free, open source, no sign-up.</p>
 
 <p>
-  <a href="https://pqe-indol.vercel.app"><b>Website</b></a> ·
-  <a href="https://pqe-indol.vercel.app/check"><b>Check a site</b></a> ·
-  <a href="https://pqe-indol.vercel.app/install"><b>Add to your AI</b></a> ·
-  <a href="https://pqe-indol.vercel.app/learn"><b>Learn</b></a> ·
+  <a href="https://www.postqc.dev"><b>Website</b></a> ·
+  <a href="https://www.postqc.dev/check"><b>Check a site</b></a> ·
+  <a href="https://www.postqc.dev/install"><b>Add to your AI</b></a> ·
+  <a href="https://www.postqc.dev/learn"><b>Learn</b></a> ·
   <a href="CONTRIBUTING.md"><b>Contribute</b></a>
 </p>
 
@@ -18,8 +18,8 @@
   <a href="https://www.npmjs.com/package/pqe-cli"><img alt="npm: pqe-cli" src="https://img.shields.io/npm/v/pqe-cli?color=c0392b&label=npm%20pqe-cli"></a>
   <a href="https://github.com/dmoney25632/pqe/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/dmoney25632/pqe/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-3b4ba8"></a>
-  <a href="https://pqe-indol.vercel.app/install"><img alt="MCP server: hosted and local" src="https://img.shields.io/badge/MCP-hosted%20%2B%20local-1f7a4d"></a>
-  <a href="https://pqe-indol.vercel.app/learn/the-new-standards"><img alt="NIST FIPS 203, 204, 205" src="https://img.shields.io/badge/NIST-FIPS%20203%20%C2%B7%20204%20%C2%B7%20205-6b5b3e"></a>
+  <a href="https://www.postqc.dev/install"><img alt="MCP server: hosted and local" src="https://img.shields.io/badge/MCP-hosted%20%2B%20local-1f7a4d"></a>
+  <a href="https://www.postqc.dev/learn/the-new-standards"><img alt="NIST FIPS 203, 204, 205" src="https://img.shields.io/badge/NIST-FIPS%20203%20%C2%B7%20204%20%C2%B7%20205-6b5b3e"></a>
   <a href="CONTRIBUTING.md"><img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-b4446c"></a>
 </p>
 
@@ -49,7 +49,7 @@ already use the hybrid key exchange X25519MLKEM768. NIST IR 8547 deprecates quan
 Type a domain and see in seconds whether it uses post-quantum key exchange, with a grade, a plain-English verdict
 and copy-paste fixes for nginx, Apache, Caddy, HAProxy, Node, Go, Java, Cloudflare, AWS, Google Cloud and Azure.
 
-**[Check a site →](https://pqe-indol.vercel.app/check)**
+**[Check a site →](https://www.postqc.dev/check)**
 
 </td>
 <td width="50%" valign="top">
@@ -58,7 +58,7 @@ and copy-paste fixes for nginx, Apache, Caddy, HAProxy, Node, Go, Java, Cloudfla
 An MCP server and an Agent Skill, so Claude, ChatGPT, Cursor, VS Code, Codex, Gemini CLI and Devin can scan your
 code, explain each finding and write the migration. The hosted connector needs nothing installed.
 
-**[Add it in one step →](https://pqe-indol.vercel.app/install)**
+**[Add it in one step →](https://www.postqc.dev/install)**
 
 </td>
 </tr>
@@ -69,7 +69,7 @@ code, explain each finding and write the migration. The hosted connector needs n
 Finds quantum-vulnerable and already-weak crypto across 13 languages, configs, keys, certificates and dependencies.
 Exports SARIF and a CycloneDX 1.6 crypto bill of materials. Also checks websites and SSH servers in bulk.
 
-**[Try it on a snippet →](https://pqe-indol.vercel.app/scan)**
+**[Try it on a snippet →](https://www.postqc.dev/scan)**
 
 </td>
 <td width="50%" valign="top">
@@ -78,7 +78,7 @@ Exports SARIF and a CycloneDX 1.6 crypto bill of materials. Also checks websites
 Nine short, honest guides: what encryption actually does, what quantum computers change (and what they don't),
 the new standards, hybrids, deadlines and a step-by-step migration playbook. Plus a guide to 68 algorithms.
 
-**[Start reading →](https://pqe-indol.vercel.app/learn)**
+**[Start reading →](https://www.postqc.dev/learn)**
 
 </td>
 </tr>
@@ -93,18 +93,18 @@ the new standards, hybrids, deadlines and a step-by-step migration playbook. Plu
 The fastest way works in any app that supports MCP connectors, with no install, account or key:
 
 ```text
-https://pqe-indol.vercel.app/api/mcp
+https://www.postqc.dev/api/mcp
 ```
 
 | App | How |
 |---|---|
 | **Claude** (web & desktop) | Customize → Connectors → Add custom connector → paste the URL |
 | **ChatGPT** | Settings → Apps → Advanced settings → Developer mode → Create app → paste the URL, no authentication |
-| **Claude Code** | `claude mcp add --transport http pqe https://pqe-indol.vercel.app/api/mcp` |
-| **Cursor** · **VS Code** | One-click buttons on the [Install page](https://pqe-indol.vercel.app/install#cursor) |
-| **Codex CLI** | `codex mcp add pqe --url https://pqe-indol.vercel.app/api/mcp` |
-| **Gemini CLI** | `gemini mcp add --transport http pqe https://pqe-indol.vercel.app/api/mcp` |
-| **Devin Desktop** (Windsurf) | Add `"pqe": { "serverUrl": "https://pqe-indol.vercel.app/api/mcp" }` to `mcpServers` in `mcp_config.json` |
+| **Claude Code** | `claude mcp add --transport http pqe https://www.postqc.dev/api/mcp` |
+| **Cursor** · **VS Code** | One-click buttons on the [Install page](https://www.postqc.dev/install#cursor) |
+| **Codex CLI** | `codex mcp add pqe --url https://www.postqc.dev/api/mcp` |
+| **Gemini CLI** | `gemini mcp add --transport http pqe https://www.postqc.dev/api/mcp` |
+| **Devin Desktop** (Windsurf) | Add `"pqe": { "serverUrl": "https://www.postqc.dev/api/mcp" }` to `mcpServers` in `mcp_config.json` |
 
 Then just ask: *"Scan this repo for quantum-vulnerable crypto and propose fixes"*, *"Is our API domain using
 post-quantum key exchange?"* or *"Make a migration plan for our Go services, most urgent first."*
@@ -139,11 +139,11 @@ The [`post-quantum-readiness`](skills/post-quantum-readiness) skill teaches an a
 prioritise by harvest-now risk, migrate with staged rollouts, verify. It never claims something is quantum-safe
 without evidence, and never "fixes" quantum risk by enlarging RSA keys.
 
-- **Claude.ai / Desktop:** [download the zip](https://pqe-indol.vercel.app/downloads/post-quantum-readiness.zip),
+- **Claude.ai / Desktop:** [download the zip](https://www.postqc.dev/downloads/post-quantum-readiness.zip),
   then Customize → Skills → Upload a skill.
 - **Claude Code:**
   ```bash
-  curl -fsSL https://pqe-indol.vercel.app/downloads/post-quantum-readiness.zip -o /tmp/pqe-skill.zip \
+  curl -fsSL https://www.postqc.dev/downloads/post-quantum-readiness.zip -o /tmp/pqe-skill.zip \
     && mkdir -p ~/.claude/skills && unzip -oq /tmp/pqe-skill.zip -d ~/.claude/skills
   ```
 - **Other agents** (Cursor, Codex, Gemini CLI and more, via the [skills CLI](https://skills.sh)):
@@ -231,15 +231,15 @@ stay in SARIF, the CBOM and the grade. More in [Using pqe in CI](packages/cli/RE
 
 | # | Article | Level |
 |:-:|---|---|
-| 1 | [What encryption actually does](https://pqe-indol.vercel.app/learn/what-is-encryption) | Beginner |
-| 2 | [How public-key cryptography works](https://pqe-indol.vercel.app/learn/how-public-key-crypto-works) | Beginner |
-| 3 | [What quantum computers change (and what they don't)](https://pqe-indol.vercel.app/learn/what-quantum-computers-change) | Beginner |
-| 4 | [Harvest now, decrypt later](https://pqe-indol.vercel.app/learn/harvest-now-decrypt-later) | Intermediate |
-| 5 | [The new standards: ML-KEM, ML-DSA, SLH-DSA and friends](https://pqe-indol.vercel.app/learn/the-new-standards) | Intermediate |
-| 6 | [Hybrid cryptography: belt and braces](https://pqe-indol.vercel.app/learn/hybrid-cryptography) | Intermediate |
-| 7 | [Deadlines and regulations](https://pqe-indol.vercel.app/learn/deadlines-and-regulations) | Intermediate |
-| 8 | [Migration playbook](https://pqe-indol.vercel.app/learn/migration-playbook) | Advanced |
-| 9 | [FAQ and myths](https://pqe-indol.vercel.app/learn/faq-and-myths) | Beginner |
+| 1 | [What encryption actually does](https://www.postqc.dev/learn/what-is-encryption) | Beginner |
+| 2 | [How public-key cryptography works](https://www.postqc.dev/learn/how-public-key-crypto-works) | Beginner |
+| 3 | [What quantum computers change (and what they don't)](https://www.postqc.dev/learn/what-quantum-computers-change) | Beginner |
+| 4 | [Harvest now, decrypt later](https://www.postqc.dev/learn/harvest-now-decrypt-later) | Intermediate |
+| 5 | [The new standards: ML-KEM, ML-DSA, SLH-DSA and friends](https://www.postqc.dev/learn/the-new-standards) | Intermediate |
+| 6 | [Hybrid cryptography: belt and braces](https://www.postqc.dev/learn/hybrid-cryptography) | Intermediate |
+| 7 | [Deadlines and regulations](https://www.postqc.dev/learn/deadlines-and-regulations) | Intermediate |
+| 8 | [Migration playbook](https://www.postqc.dev/learn/migration-playbook) | Advanced |
+| 9 | [FAQ and myths](https://www.postqc.dev/learn/faq-and-myths) | Beginner |
 
 The articles live in [`content/learn`](content/learn) as Markdown, shared by the website, the CLI (`pqe learn`) and
 the MCP server.

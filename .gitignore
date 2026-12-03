@@ -10,3 +10,4 @@ coverage
 
 # Local editor/agent config
 .claude/
+!apps/web/.env.production

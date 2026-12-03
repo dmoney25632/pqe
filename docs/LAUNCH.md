@@ -9,13 +9,13 @@ Copy used everywhere:
 |---|---|
 | Name | pqe |
 | One-liner (≤ 100 chars) | Find quantum-vulnerable crypto (RSA, ECC, DH) in code and check sites for post-quantum TLS. |
-| Website | https://pqe-indol.vercel.app |
-| Hosted MCP (no auth) | https://pqe-indol.vercel.app/api/mcp |
+| Website | https://www.postqc.dev |
+| Hosted MCP (no auth) | https://www.postqc.dev/api/mcp |
 | Local MCP | `npx -y pqe-cli mcp` |
 | Repo | https://github.com/dmoney25632/pqe |
 | Registry name | `io.github.dmoney25632/pqe` |
-| Privacy | https://pqe-indol.vercel.app/privacy |
-| Docs / setup | https://pqe-indol.vercel.app/install |
+| Privacy | https://www.postqc.dev/privacy |
+| Docs / setup | https://www.postqc.dev/install |
 | License | Apache-2.0 |
 
 **Short description (≈ 400 chars):**
@@ -42,7 +42,7 @@ Copy used everywhere:
 - [ ] Versions match: `packages/cli/package.json`, `action.yml` default, `server.json` (`version` **and**
       `packages[0].version`).
 - [ ] `npm pack -w pqe-cli --dry-run` shows `dist/`, `dist/learn/`, `README.md`, `LICENSE`.
-- [ ] Hosted endpoint answers: `curl -s -X POST https://pqe-indol.vercel.app/api/mcp -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"smoke","version":"0"}}}'`
+- [ ] Hosted endpoint answers: `curl -s -X POST https://www.postqc.dev/api/mcp -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"smoke","version":"0"}}}'`
 
 ### Step 1: npm
 
@@ -128,7 +128,7 @@ Legend: ✅ verified on 2026-12-03 · ⚠️ partly verified · ❓ unverified
 - Line to paste (fix the Glama slug if it differs):
 
 ```markdown
-- [dmoney25632/pqe](https://github.com/dmoney25632/pqe) [![dmoney25632/pqe MCP server](https://glama.ai/mcp/servers/dmoney25632/pqe/badges/score.svg)](https://glama.ai/mcp/servers/dmoney25632/pqe) 📇 ☁️ 🏠 🍎 🪟 🐧 - Find quantum-vulnerable crypto (RSA, ECC, DH) in code across 13 languages, check any site's TLS for post-quantum key exchange (X25519MLKEM768) and get before/after migration code. Hosted at `https://pqe-indol.vercel.app/api/mcp` or local via `npx -y pqe-cli mcp`.
+- [dmoney25632/pqe](https://github.com/dmoney25632/pqe) [![dmoney25632/pqe MCP server](https://glama.ai/mcp/servers/dmoney25632/pqe/badges/score.svg)](https://glama.ai/mcp/servers/dmoney25632/pqe) 📇 ☁️ 🏠 🍎 🪟 🐧 - Find quantum-vulnerable crypto (RSA, ECC, DH) in code across 13 languages, check any site's TLS for post-quantum key exchange (X25519MLKEM768) and get before/after migration code. Hosted at `https://www.postqc.dev/api/mcp` or local via `npx -y pqe-cli mcp`.
 ```
 
 PR title: `Add pqe (post-quantum crypto scanner and TLS checker)`. PR body: one sentence + "Glama listing: <url>, linked from README badge".
@@ -141,7 +141,7 @@ PR title: `Add pqe (post-quantum crypto scanner and TLS checker)`. PR body: one 
 - Category: **🔒 Security**, alphabetical. Entry (3 lines, description ≤ 120 chars):
 
 ```markdown
-- [pqe](https://pqe-indol.vercel.app) `https://pqe-indol.vercel.app/api/mcp`
+- [pqe](https://www.postqc.dev) `https://www.postqc.dev/api/mcp`
   [![pqe MCP connector](https://glama.ai/mcp/connectors/io.github.dmoney25632/pqe/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.dmoney25632/pqe)
   🔓 - Check sites for post-quantum TLS, scan pasted code for RSA/ECC/DH and get migration plans.
 ```
@@ -174,7 +174,7 @@ PR title: `Add pqe (post-quantum crypto scanner and TLS checker)`. PR body: one 
 - pqe has no root `.mcp.json`, so nothing would be detected today. To list it, add one:
 
   ```json
-  { "mcpServers": { "pqe": { "url": "https://pqe-indol.vercel.app/api/mcp" } } }
+  { "mcpServers": { "pqe": { "url": "https://www.postqc.dev/api/mcp" } } }
   ```
 - Meanwhile the Install page's one-click Cursor button already covers Cursor users.
 
@@ -183,7 +183,7 @@ PR title: `Add pqe (post-quantum crypto scanner and TLS checker)`. PR body: one 
 Portal: https://claude.ai/directory/manage → **Submit new**. Needs a paid Claude plan (Pro/Max/Team/Enterprise).
 
 - **MCP connector** (the hosted server) — best fit, ready now:
-  - URL `https://pqe-indol.vercel.app/api/mcp`, authentication: none (public data).
+  - URL `https://www.postqc.dev/api/mcp`, authentication: none (public data).
   - Every tool needs a `title` and `readOnlyHint`/`destructiveHint` annotation: pqe's tools already have them.
   - Listing fields: name (≤ 100), one-liner (≤ 200), description (≤ 2,000), 1–5 categories, docs URL
     (`/install`), privacy URL (`/privacy`), support contact (GitHub issues), icon (`/icon.svg`), permanent slug (`pqe`).
@@ -230,7 +230,7 @@ and you need to be around to answer. Don't ask anyone to upvote. Post Tue–Thu 
 Show HN: Pqe – Check if a site uses post-quantum TLS, and scan code for RSA/ECC
 ```
 
-**URL:** `https://pqe-indol.vercel.app/check`
+**URL:** `https://www.postqc.dev/check`
 
 **First comment:**
 
@@ -273,7 +273,7 @@ Recommended: post the tool in the monthly tool thread, and save a standalone lin
 pqe — open-source post-quantum readiness checks (Apache-2.0).
 
 - TLS: sends a TLS 1.3 ClientHello with an X25519MLKEM768 key share and reports the group the server picks
-  (web: https://pqe-indol.vercel.app/check, CLI: `npx pqe-cli check host`, bulk via --file).
+  (web: https://www.postqc.dev/check, CLI: `npx pqe-cli check host`, bulk via --file).
 - SSH: reads the KEXINIT offer to see if mlkem768x25519-sha256 / sntrup761x25519 are offered, no login.
 - Code: static scan for RSA/ECC/DH and weak primitives in 13 languages, configs, PEM keys and deps;
   SARIF + CycloneDX 1.6 CBOM; GitHub Action with baseline support.
@@ -291,7 +291,7 @@ Probing TLS servers for hybrid ML-KEM key exchange: how the check works and what
 
 ```
 Does your site use post-quantum TLS? Type the domain and find out in about 5 seconds:
-https://pqe-indol.vercel.app/check
+https://www.postqc.dev/check
 
 pqe also scans code for RSA/ECC that quantum computers will break, and plugs into Claude/Cursor as an MCP server. Free, open source.
 ```
@@ -303,7 +303,7 @@ pqe also scans code for RSA/ECC that quantum computers will break, and plugs int
 post-quantum key exchange (ML-KEM), is already in every major browser, but many servers don't use it yet.
 
 I built pqe, a free open-source tool to check where you stand:
-• Check any website in about 5 seconds: https://pqe-indol.vercel.app/check
+• Check any website in about 5 seconds: https://www.postqc.dev/check
 • Scan code, configs and keys for RSA, ECC and Diffie-Hellman, with before/after fixes
 • Add it to Claude, ChatGPT or Cursor as an MCP connector so your AI can plan the migration
 

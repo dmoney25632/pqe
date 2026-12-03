@@ -4,8 +4,8 @@ contact_links:
     url: https://github.com/dmoney25632/pqe/security/advisories/new
     about: Please report vulnerabilities in pqe privately, not as public issues. See SECURITY.md.
   - name: Learn about post-quantum cryptography
-    url: https://pqe-indol.vercel.app/learn
+    url: https://www.postqc.dev/learn
     about: Plain-English guides on encryption, quantum computers, the new standards and how to migrate.
   - name: Install and setup help
-    url: https://pqe-indol.vercel.app/install
+    url: https://www.postqc.dev/install
     about: Step-by-step setup for the hosted connector, the local MCP server, the CLI and the Agent Skill.
