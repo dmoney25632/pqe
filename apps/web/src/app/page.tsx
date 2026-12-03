@@ -35,6 +35,25 @@ const WAYS = [
   },
 ] as const;
 
+/** From docs/ACCURACY.md (v0.1.2). Keep in step with it. */
+const ACCURACY = [
+  {
+    stat: "99%",
+    title: "of serious findings were real",
+    body: "About 200 critical, high and medium findings read line by line: one false alarm.",
+  },
+  {
+    stat: "30 / 35",
+    title: "hand-found misses now caught",
+    body: "We searched each project ourselves for crypto pqe missed, then taught it those patterns. The rest are listed openly.",
+  },
+  {
+    stat: "0",
+    title: "findings on clean code",
+    body: "On a web framework with no cryptography of its own, pqe stayed quiet. A clean scan means nothing was found, not proof.",
+  },
+];
+
 const TIMELINE = [
   { year: "2024", title: "The new standards are final", body: "NIST publishes ML-KEM, ML-DSA and SLH-DSA (FIPS 203, 204, 205).", done: true },
   { year: "Now", title: "Browsers switch on hybrid keys", body: "Chrome, Edge, Firefox and Safari already use X25519MLKEM768 with sites that support it.", done: true },
@@ -201,6 +220,37 @@ export default function Home() {
           <p className="mt-5 font-mono text-[11.5px] text-ink/50">
             Sources: NIST FIPS 203–205, NIST IR 8547 (draft), UK NCSC PQC migration timelines, EU PQC roadmap.
           </p>
+        </Reveal>
+      </section>
+
+      {/* ---------- Accuracy ---------- */}
+      <section aria-labelledby="accuracy-h" className="mx-auto mt-28 max-w-6xl px-5 sm:px-8">
+        <Reveal inView className="max-w-2xl">
+          <p className="font-mono text-[12px] tracking-[0.12em] text-ink/55 uppercase">Tested on real code</p>
+          <h2 id="accuracy-h" className="display mt-3 text-[clamp(2.4rem,6vw,4rem)] text-ink">
+            When pqe flags it, <span className="italic">it&apos;s real.</span>
+          </h2>
+          <p className="mt-4 text-[16.5px] leading-relaxed text-ink/75">
+            We ran it on 13 open-source projects, from JWT libraries and SSH clients to TLS stacks and nginx configs, and checked
+            every serious finding by hand.
+          </p>
+        </Reveal>
+        <div className="mt-10 grid gap-4 md:grid-cols-3">
+          {ACCURACY.map((a, i) => (
+            <Reveal key={a.stat} inView delay={i * 0.08} className="sheet rounded-2xl p-6">
+              <p className="display text-[2.6rem] leading-none text-ink">{a.stat}</p>
+              <h3 className="mt-3 text-[15.5px] font-medium text-ink">{a.title}</h3>
+              <p className="mt-1.5 text-[14px] leading-relaxed text-ink/70">{a.body}</p>
+            </Reveal>
+          ))}
+        </div>
+        <Reveal inView>
+          <a
+            href={`${GITHUB_URL}/blob/main/docs/ACCURACY.md`}
+            className="mt-6 inline-flex items-center gap-1.5 text-[15px] font-medium text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
+          >
+            See every project, result and known gap <ArrowUpRight className="size-4" />
+          </a>
         </Reveal>
       </section>
 

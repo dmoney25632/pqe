@@ -162,7 +162,8 @@ language-specific migration guide with before/after code. Key exchange is ranked
 risk, then signatures, then symmetric crypto and hashes.
 
 ```bash
-npx pqe-cli scan .                                   # graded report for the current folder
+npx pqe-cli scan .                                   # grade, what was found, top issues
+npx pqe-cli scan . --details                         # every finding, with why and how to fix
 npx pqe-cli scan --sarif -o pqe.sarif --fail-on high
 npx pqe-cli scan --cbom -o cbom.json                 # CycloneDX 1.6 crypto bill of materials
 npx pqe-cli explain rsa                              # what it is, why it's at risk, what replaces it
@@ -170,6 +171,10 @@ npx pqe-cli guide rsa --lang python                  # before/after migration co
 ```
 
 Nothing leaves your machine. `.gitignore` is respected, and snippets never include key material.
+
+**How accurate is it?** On 13 real open-source projects, about 99% of serious findings were real uses of the
+flagged algorithm. It can still miss crypto that's built at runtime; see [docs/ACCURACY.md](docs/ACCURACY.md) for
+every project, result and known gap.
 
 <details>
 <summary><b>Languages and formats</b></summary>
