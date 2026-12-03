@@ -1,0 +1,5 @@
+# Deliberately vulnerable sample code used by the accuracy tests: keep it out of GitHub's language stats.
+fixtures/** linguist-vendored
+packages/core/test/** linguist-vendored
+# Screenshots
+.github/assets/** linguist-generated

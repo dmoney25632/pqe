@@ -7,3 +7,6 @@ dist
 !.env.example
 .DS_Store
 coverage
+
+# Local editor/agent config
+.claude/
