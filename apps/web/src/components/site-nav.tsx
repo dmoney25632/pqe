@@ -11,6 +11,7 @@ import { GITHUB_URL } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 export const NAV = [
+  { href: "/start", label: "Get started" },
   { href: "/check", label: "Check a site" },
   { href: "/scan", label: "Scan code" },
   { href: "/install", label: "Add to your AI" },

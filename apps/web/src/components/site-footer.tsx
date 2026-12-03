@@ -7,6 +7,7 @@ const COLS = [
   {
     title: "Tools",
     links: [
+      { href: "/start", label: "Get started" },
       { href: "/check", label: "Website checker" },
       { href: "/scan", label: "Code scanner" },
       { href: "/install", label: "MCP server & skill" },

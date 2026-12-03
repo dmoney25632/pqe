@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight, BookOpen, Code2, Globe, Lock, Sparkles } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BookOpen, Code2, Compass, Globe, Lock, Sparkles, Terminal } from "lucide-react";
 import Link from "next/link";
 import { DomainForm } from "@/components/check/domain-form";
 import { CommandLine } from "@/components/copy-button";
@@ -16,6 +16,14 @@ const WAYS = [
     title: "Check a website",
     body: "See if a site already uses post-quantum encryption, with a grade you can share.",
     cta: "Check a site",
+  },
+  {
+    href: "/start#developer",
+    Icon: Terminal,
+    kicker: "5 minutes",
+    title: "Scan your project",
+    body: "One command grades your whole codebase and shows the top issues, how to fix them, and where they are. Runs on your machine.",
+    cta: "See the steps",
   },
   {
     href: "/install",
@@ -108,14 +116,14 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ---------- Three ways in ---------- */}
+      {/* ---------- Four ways in ---------- */}
       <section aria-labelledby="ways-h" className="mx-auto max-w-6xl px-5 sm:px-8">
         <Reveal inView>
           <h2 id="ways-h" className="display text-center text-[clamp(2.3rem,6vw,3.6rem)] text-ink">
-            Three ways <span className="italic">in</span>
+            Four ways <span className="italic">in</span>
           </h2>
         </Reveal>
-        <div className="mt-10 grid gap-4 md:grid-cols-3">
+        <div className="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {WAYS.map((w, i) => (
             <Reveal key={w.href} inView delay={i * 0.08}>
               <Link
@@ -138,7 +146,17 @@ export default function Home() {
             </Reveal>
           ))}
         </div>
-        <Reveal inView className="mt-4">
+        <Reveal inView className="mt-4 grid gap-3 md:grid-cols-2">
+          <Link
+            href="/start"
+            className="group flex flex-col gap-1 rounded-2xl border border-dashed border-ink/20 px-5 py-4 text-[14.5px] text-ink/75 transition-colors hover:bg-paper-2 sm:flex-row sm:items-center sm:gap-3"
+          >
+            <span className="flex items-center gap-2 text-ink">
+              <Compass className="size-4" /> Not sure where to start?
+            </span>
+            <span>Pick your situation and follow the steps.</span>
+            <ArrowRight className="ml-auto hidden size-4 transition-transform group-hover:translate-x-0.5 sm:block" />
+          </Link>
           <Link
             href="/scan"
             className="group flex flex-col gap-1 rounded-2xl border border-dashed border-ink/20 px-5 py-4 text-[14.5px] text-ink/75 transition-colors hover:bg-paper-2 sm:flex-row sm:items-center sm:gap-3"

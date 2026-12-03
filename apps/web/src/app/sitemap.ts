@@ -13,6 +13,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   });
   return [
     page("", 1),
+    page("/start", 0.9),
     page("/check", 0.9),
     page("/scan", 0.8),
     page("/install", 0.9),

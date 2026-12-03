@@ -49,7 +49,13 @@ export default function ScanPage() {
             </div>
             <div className="space-y-3">
               <CommandLine command="npx -y pqe-cli scan ." />
-              <CommandLine command="npx -y pqe-cli scan --sarif -o pqe.sarif" />
+              <CommandLine command="npx -y pqe-cli scan . --details" />
+              <p className="px-1 text-[13.5px] text-ink/60">
+                The first gives a grade and the top issues; the second lists every finding.{" "}
+                <Link href="/start#developer" className="underline decoration-ink/30 underline-offset-4 hover:text-ink">
+                  Step-by-step guide
+                </Link>
+              </p>
               <Link
                 href="/install"
                 className="group flex items-center gap-3 rounded-2xl border border-ink/10 bg-card p-4 transition-all hover:-translate-y-0.5"
