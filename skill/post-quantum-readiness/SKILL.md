@@ -2,7 +2,7 @@
 name: post-quantum-readiness
 description: Audits code and infrastructure for cryptography that quantum computers will break (RSA, ECDSA, ECDH, Diffie-Hellman, DSA) or that is already weak (MD5, SHA-1, DES, RC4), explains the risk in plain English, and proposes concrete migrations to post-quantum algorithms (ML-KEM, ML-DSA, SLH-DSA, hybrid X25519MLKEM768). Use when the user asks about post-quantum or quantum-safe cryptography, PQC migration or readiness, harvest-now-decrypt-later, Kyber/ML-KEM or Dilithium/ML-DSA, a crypto inventory or CBOM, CNSA 2.0 / NIST IR 8547 deadlines, or whether a site's TLS is quantum-safe; also when reviewing code that generates keys, signs, encrypts or configures TLS.
 license: Apache-2.0
-compatibility: Works best with the pqe MCP server (npx -y pqe mcp). Falls back to the pqe CLI via npx (Node.js 20+). Network is only needed for npx and domain checks.
+compatibility: Works best with the pqe MCP server (local: npx -y pqe mcp; hosted, no install: https://pqe-indol.vercel.app/api/mcp). Falls back to the pqe CLI via npx (Node.js 20+). Network is only needed for npx, the hosted server and domain checks.
 metadata:
   homepage: https://github.com/dmoney25632/pqe
   version: "0.1.0"
@@ -49,7 +49,7 @@ Prefer the pqe MCP tools when they are available (tool names like `scan_path`, `
 | Check a site's TLS | `check_domain {host}` | `npx -y pqe check <host> --json` (several hosts: `npx -y pqe check a.com b.com --json`) |
 | Check an SSH server | `check_ssh {host}` (local server only) | `npx -y pqe ssh <host> --json` |
 
-If neither MCP nor `npx` is available, fall back to a manual search (see `references/manual-search.md`) and say
+With only the hosted server (no `scan_path`), read the relevant files yourself and pass them to `scan_code` in batches (largest crypto-heavy files first), and tell the user a local install scans the whole repo. If neither MCP nor `npx` is available, fall back to a manual search (see `references/manual-search.md`) and say
 the results are best-effort.
 
 For a large repo, start with `minSeverity: "high"` (CLI: `--min-severity high`), then widen. The CLI JSON can be

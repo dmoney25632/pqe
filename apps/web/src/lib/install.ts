@@ -1,4 +1,4 @@
-import { GITHUB_URL, REMOTE_MCP_URL } from "./site";
+import { GITHUB_URL, REMOTE_MCP_URL, SITE_URL } from "./site";
 
 /** How every client runs the local server. One place, so instructions can't drift apart. */
 export const LOCAL_SERVER = { command: "npx", args: ["-y", "pqe", "mcp"] } as const;
@@ -33,6 +33,16 @@ export const CURSOR_DEEPLINK = `cursor://anysphere.cursor-deeplink/mcp/install?n
   base64(JSON.stringify(LOCAL_SERVER)),
 )}`;
 
+/** Hosted server: works today in every client that speaks streamable HTTP, nothing to install. */
+export const CURSOR_REMOTE_DEEPLINK = `cursor://anysphere.cursor-deeplink/mcp/install?name=pqe&config=${encodeURIComponent(
+  base64(JSON.stringify({ url: REMOTE_MCP_URL })),
+)}`;
+const VSCODE_REMOTE = { name: "pqe", type: "http", url: REMOTE_MCP_URL } as const;
+export const VSCODE_REMOTE_DEEPLINK = `vscode:mcp/install?${encodeURIComponent(JSON.stringify(VSCODE_REMOTE))}`;
+
+/** One-click download of the Agent Skill, built from skill/ at build time. */
+export const SKILL_ZIP_PATH = "/downloads/post-quantum-readiness.zip";
+
 /** vscode:mcp/install?<url-encoded JSON that includes the name> */
 /** VS Code requires "type" for stdio servers. */
 const VSCODE_SERVER = { name: "pqe", type: "stdio", ...LOCAL_SERVER } as const;
@@ -40,10 +50,11 @@ export const VSCODE_DEEPLINK = `vscode:mcp/install?${encodeURIComponent(JSON.str
 export const VSCODE_INSIDERS_DEEPLINK = VSCODE_DEEPLINK.replace(/^vscode:/, "vscode-insiders:");
 
 export type Block =
+  | { kind: "heading"; text: string; tone?: "hosted" | "local" }
   | { kind: "text"; text: string }
   | { kind: "command"; command: string; label?: string }
   | { kind: "file"; path: string; lang: "json" | "toml" | "yaml" | "bash"; code: string; note?: string }
-  | { kind: "button"; href: string; label: string; external?: boolean; secondary?: { href: string; label: string } };
+  | { kind: "button"; href: string; label: string; external?: boolean; download?: boolean; secondary?: { href: string; label: string } };
 
 export type Client = {
   id: string;
@@ -51,180 +62,214 @@ export type Client = {
   group: "Coding assistants" | "Chat apps" | "Other ways";
   tagline: string;
   blocks: Block[];
+  /** Has a hosted, nothing-to-install option. */
   remote?: boolean;
 };
 
 const mcpServersJson = json({ mcpServers: { pqe: LOCAL_SERVER } });
 
-export const CLIENTS: Client[] = [
-  {
-    id: "claude-code",
-    name: "Claude Code",
-    group: "Coding assistants",
-    tagline: "One command in your terminal.",
-    blocks: [
-      { kind: "command", command: "claude mcp add pqe -- npx -y pqe mcp" },
-      { kind: "text", text: "Add `--scope project` to share it with your team through a checked-in `.mcp.json`. Then run `/mcp` in Claude Code to confirm pqe is connected." },
-      { kind: "command", label: "Prefer the hosted server? (no local folder scanning)", command: `claude mcp add --transport http pqe ${REMOTE_MCP_URL}` },
-    ],
-  },
-  {
-    id: "claude-desktop",
-    name: "Claude Desktop",
-    group: "Chat apps",
-    tagline: "Edit one config file, then restart.",
-    blocks: [
-      { kind: "text", text: "In Claude Desktop open Settings → Developer → Edit Config, and add pqe to `mcpServers`:" },
-      {
-        kind: "file",
-        path: "claude_desktop_config.json",
-        lang: "json",
-        code: mcpServersJson,
-        note: "macOS: ~/Library/Application Support/Claude/claude_desktop_config.json · Windows: %APPDATA%\\Claude\\claude_desktop_config.json",
-      },
-      { kind: "text", text: "Quit and reopen Claude Desktop. pqe's tools then appear in the chat box's tools menu. Requires Node.js 20+." },
-    ],
-  },
-  {
-    id: "cursor",
-    name: "Cursor",
-    group: "Coding assistants",
-    tagline: "One click, or a project file.",
-    blocks: [
-      { kind: "button", href: CURSOR_DEEPLINK, label: "Add to Cursor" },
-      { kind: "text", text: "Or add it by hand, for this project (`.cursor/mcp.json`) or for every project (`~/.cursor/mcp.json`):" },
-      { kind: "file", path: ".cursor/mcp.json", lang: "json", code: mcpServersJson },
-    ],
-  },
-  {
-    id: "vscode",
-    name: "VS Code",
-    group: "Coding assistants",
-    tagline: "GitHub Copilot agent mode.",
-    blocks: [
-      { kind: "button", href: VSCODE_DEEPLINK, label: "Install in VS Code", secondary: { href: VSCODE_INSIDERS_DEEPLINK, label: "Insiders" } },
-      { kind: "command", label: "Or from a terminal", command: `code --add-mcp '${JSON.stringify(VSCODE_SERVER)}'` },
-      {
-        kind: "file",
-        path: ".vscode/mcp.json",
-        lang: "json",
-        code: json({ servers: { pqe: { type: "stdio", ...LOCAL_SERVER } } }),
-        note: "Note the top-level key is \"servers\" here, not \"mcpServers\".",
-      },
-    ],
-  },
-  {
-    id: "windsurf",
-    name: "Devin Desktop (Windsurf)",
-    group: "Coding assistants",
-    tagline: "Formerly Windsurf. Add it to the MCP config.",
-    blocks: [
-      { kind: "text", text: "Open Customize → MCPs and open the config file, or edit it directly (for one project use `.devin/mcp_config.json`):" },
-      {
-        kind: "file",
-        path: "~/.config/devin/mcp_config.json",
-        lang: "json",
-        code: mcpServersJson,
-        note: "Windows: %APPDATA%\\devin\\mcp_config.json. Older Windsurf releases use ~/.codeium/windsurf/mcp_config.json with the same format.",
-      },
-      { kind: "text", text: "Reload the MCP list to load pqe." },
-    ],
-  },
-  {
-    id: "codex",
-    name: "Codex CLI",
-    group: "Coding assistants",
-    tagline: "OpenAI's coding agent.",
-    blocks: [
-      { kind: "command", command: "codex mcp add pqe -- npx -y pqe mcp" },
-      { kind: "text", text: "Or add it to your config file by hand:" },
-      {
-        kind: "file",
-        path: "~/.codex/config.toml",
-        lang: "toml",
-        code: `[mcp_servers.pqe]\ncommand = "npx"\nargs = ["-y", "pqe", "mcp"]\n`,
-      },
-    ],
-  },
-  {
-    id: "gemini",
-    name: "Gemini CLI",
-    group: "Coding assistants",
-    tagline: "Google's terminal agent.",
-    blocks: [
-      { kind: "command", command: "gemini mcp add --scope user pqe npx -- -y pqe mcp" },
-      { kind: "text", text: "Drop `--scope user` to add it only to the current project (`.gemini/settings.json`). Or add it to your settings file by hand:" },
-      { kind: "file", path: "~/.gemini/settings.json", lang: "json", code: mcpServersJson },
-    ],
-  },
-  {
-    id: "remote",
-    name: "ChatGPT & Claude.ai",
-    group: "Chat apps",
-    tagline: "Hosted server, nothing to install.",
-    remote: true,
-    blocks: [
-      { kind: "command", label: "Server URL", command: REMOTE_MCP_URL, },
-      {
-        kind: "text",
-        text: "Claude.ai: Customize → Connectors → Add custom connector, paste the URL. ChatGPT: Settings → Apps → Advanced settings → turn on Developer mode, then Create app with the URL and no authentication. Developer mode is a beta; on Business and Enterprise plans an admin may need to enable it.",
-      },
-      {
-        kind: "text",
-        text: "The hosted server can check websites, scan code you paste into the chat, and explain algorithms. It can't read folders on your computer — for scanning a whole repository, use the local server in Claude Code, Cursor or VS Code.",
-      },
-    ],
-  },
-  {
-    id: "skill",
-    name: "Agent Skill",
-    group: "Other ways",
-    tagline: "Teach any agent the migration playbook.",
-    blocks: [
-      {
-        kind: "text",
-        text: "The `post-quantum-readiness` skill gives Claude (and other agents that support Agent Skills) a step-by-step playbook: inventory, prioritise by harvest-now risk, migrate, verify. It works best alongside the MCP server.",
-      },
-      {
-        kind: "command",
-        label: "Install for Claude Code (all projects)",
-        command: `git clone --depth 1 ${GITHUB_URL} /tmp/pqe-skill && mkdir -p ~/.claude/skills && cp -r /tmp/pqe-skill/skill/post-quantum-readiness ~/.claude/skills/`,
-      },
-      {
-        kind: "button",
-        href: `${GITHUB_URL}/tree/main/skill/post-quantum-readiness`,
-        label: "View the skill on GitHub",
-        external: true,
-      },
-      { kind: "text", text: "For Claude.ai, zip the `post-quantum-readiness` folder (the folder itself, not just its contents) and upload it in Customize → Skills → + → Create skill → Upload a skill. Code execution must be enabled." },
-    ],
-  },
-  {
-    id: "cli",
-    name: "CLI",
-    group: "Other ways",
-    tagline: "No AI needed.",
-    blocks: [
-      { kind: "command", command: "npx -y pqe scan ." },
-      { kind: "text", text: "Scans the current folder and prints a graded report. Nothing leaves your machine." },
-      { kind: "command", label: "Machine-readable output", command: "npx -y pqe scan --json -o pqe.json" },
-      { kind: "command", label: "Accept today's findings, then fail only on new ones (commit .pqe-baseline.json)", command: "npx -y pqe scan --write-baseline && npx -y pqe scan --fail-on high" },
-      { kind: "command", label: "Check a website", command: "npx -y pqe check example.com" },
-      { kind: "command", label: "Explain an algorithm", command: "npx -y pqe explain rsa" },
-    ],
-  },
-  {
-    id: "github-action",
-    name: "GitHub Action",
-    group: "Other ways",
-    tagline: "Catch new vulnerable crypto in every PR.",
-    blocks: [
-      { kind: "text", text: "Run pqe on every push and pull request. Findings show up inline in GitHub code scanning (SARIF upload is on by default)." },
-      {
-        kind: "file",
-        path: ".github/workflows/pqe.yml",
-        lang: "yaml",
-        code: `name: Post-quantum readiness
+const HOSTED = (what = "Works right now, nothing to install."): Block => ({ kind: "heading", tone: "hosted", text: `Hosted · ${what}` });
+const LOCAL: Block = { kind: "heading", tone: "local", text: "Local · scans your whole repository" };
+const LOCAL_PENDING: Block = {
+  kind: "text",
+  text: "The local server reads folders on your machine, so your AI can scan a whole repository. It installs with `npx` once the `pqe` package is on npm; until then, run it from source (below on this page). The hosted server above already checks sites, scans code you paste and explains every algorithm.",
+};
+const HOSTED_LIMITS: Block = {
+  kind: "text",
+  text: "The hosted server checks websites, scans code you paste or your AI reads, explains algorithms and gives migration guides. It never sees your files unless your AI sends them.",
+};
+
+/**
+ * Install instructions for every client. `npmLive` is whether `pqe` is on npm: until it is, the
+ * `npx -y pqe` commands can't work, so the hosted server leads and local setup points at the source build.
+ */
+export function buildClients(npmLive: boolean): Client[] {
+  const local = (...blocks: Block[]): Block[] => [LOCAL, ...(npmLive ? blocks : [LOCAL_PENDING])];
+  const npxNote = npmLive ? [] : [{ kind: "text", text: "Available once the `pqe` package is published to npm. Until then, see Run it from source below." } as Block];
+
+  return [
+    {
+      id: "claude-code",
+      name: "Claude Code",
+      group: "Coding assistants",
+      tagline: "One command in your terminal.",
+      remote: true,
+      blocks: [
+        ...(npmLive ? [LOCAL, { kind: "command", command: "claude mcp add pqe -- npx -y pqe mcp" } as Block,
+          { kind: "text", text: "Add `--scope project` to share it with your team through a checked-in `.mcp.json`. Run `/mcp` in Claude Code to confirm pqe is connected." } as Block] : []),
+        HOSTED(npmLive ? "no Node.js needed." : undefined),
+        { kind: "command", command: `claude mcp add --transport http pqe ${REMOTE_MCP_URL}` },
+        ...(npmLive ? [] : [{ kind: "text", text: "Run `/mcp` in Claude Code to confirm pqe is connected, then ask it to check your code." } as Block, ...local()]),
+        { kind: "text", text: "Pair it with the Agent Skill (Other ways → Agent Skill) for a step-by-step migration playbook." },
+      ],
+    },
+    {
+      id: "cursor",
+      name: "Cursor",
+      group: "Coding assistants",
+      tagline: "One click.",
+      remote: true,
+      blocks: [
+        HOSTED(),
+        { kind: "button", href: CURSOR_REMOTE_DEEPLINK, label: "Add to Cursor" },
+        { kind: "file", path: "~/.cursor/mcp.json (or .cursor/mcp.json for one project)", lang: "json", code: json({ mcpServers: { pqe: { url: REMOTE_MCP_URL } } }) },
+        ...local(
+          { kind: "button", href: CURSOR_DEEPLINK, label: "Add local server to Cursor" },
+          { kind: "file", path: ".cursor/mcp.json", lang: "json", code: mcpServersJson },
+        ),
+      ],
+    },
+    {
+      id: "vscode",
+      name: "VS Code",
+      group: "Coding assistants",
+      tagline: "GitHub Copilot agent mode.",
+      remote: true,
+      blocks: [
+        HOSTED(),
+        { kind: "button", href: VSCODE_REMOTE_DEEPLINK, label: "Install in VS Code", secondary: { href: VSCODE_REMOTE_DEEPLINK.replace(/^vscode:/, "vscode-insiders:"), label: "Insiders" } },
+        { kind: "command", label: "Or from a terminal", command: `code --add-mcp '${JSON.stringify(VSCODE_REMOTE)}'` },
+        ...local(
+          { kind: "button", href: VSCODE_DEEPLINK, label: "Install local server", secondary: { href: VSCODE_INSIDERS_DEEPLINK, label: "Insiders" } },
+          {
+            kind: "file",
+            path: ".vscode/mcp.json",
+            lang: "json",
+            code: json({ servers: { pqe: { type: "stdio", ...LOCAL_SERVER } } }),
+            note: "Note the top-level key is \"servers\" here, not \"mcpServers\".",
+          },
+        ),
+      ],
+    },
+    {
+      id: "codex",
+      name: "Codex CLI",
+      group: "Coding assistants",
+      tagline: "OpenAI's coding agent.",
+      remote: true,
+      blocks: [
+        HOSTED(),
+        { kind: "command", command: `codex mcp add pqe --url ${REMOTE_MCP_URL}` },
+        { kind: "file", path: "~/.codex/config.toml", lang: "toml", code: `[mcp_servers.pqe]\nurl = "${REMOTE_MCP_URL}"\n` },
+        ...local(
+          { kind: "command", command: "codex mcp add pqe -- npx -y pqe mcp" },
+          { kind: "file", path: "~/.codex/config.toml", lang: "toml", code: `[mcp_servers.pqe]\ncommand = "npx"\nargs = ["-y", "pqe", "mcp"]\n` },
+        ),
+      ],
+    },
+    {
+      id: "gemini",
+      name: "Gemini CLI",
+      group: "Coding assistants",
+      tagline: "Google's terminal agent.",
+      remote: true,
+      blocks: [
+        HOSTED(),
+        { kind: "command", command: `gemini mcp add --scope user --transport http pqe ${REMOTE_MCP_URL}` },
+        { kind: "file", path: "~/.gemini/settings.json", lang: "json", code: json({ mcpServers: { pqe: { httpUrl: REMOTE_MCP_URL } } }) },
+        ...local(
+          { kind: "command", command: "gemini mcp add --scope user pqe npx -- -y pqe mcp" },
+          { kind: "text", text: "Drop `--scope user` to add it only to the current project (`.gemini/settings.json`)." },
+        ),
+      ],
+    },
+    {
+      id: "windsurf",
+      name: "Devin Desktop (Windsurf)",
+      group: "Coding assistants",
+      tagline: "Formerly Windsurf.",
+      remote: true,
+      blocks: [
+        HOSTED(),
+        { kind: "text", text: "Open Customize → MCPs → open the config file (for one project use `.devin/mcp_config.json`), add pqe, then reload the MCP list:" },
+        {
+          kind: "file",
+          path: "~/.config/devin/mcp_config.json",
+          lang: "json",
+          code: json({ mcpServers: { pqe: { serverUrl: REMOTE_MCP_URL } } }),
+          note: "Windows: %APPDATA%\\devin\\mcp_config.json. Older Windsurf releases use ~/.codeium/windsurf/mcp_config.json with the same format.",
+        },
+        ...local({ kind: "file", path: "~/.config/devin/mcp_config.json", lang: "json", code: mcpServersJson }),
+      ],
+    },
+    {
+      id: "claude",
+      name: "Claude (web & desktop)",
+      group: "Chat apps",
+      tagline: "Add a custom connector. No install.",
+      remote: true,
+      blocks: [
+        HOSTED(),
+        { kind: "command", label: "Connector URL", command: REMOTE_MCP_URL },
+        { kind: "text", text: "On claude.ai or in Claude Desktop: Customize → Connectors → + → Add custom connector. Name it `pqe`, paste the URL and click Add. Then turn pqe on from the tools menu in a chat. On Team and Enterprise plans an owner adds it once for everyone in Organization settings → Connectors." },
+        HOSTED_LIMITS,
+        ...local(
+          { kind: "text", text: "Claude Desktop can also run pqe locally so it can read folders: Settings → Developer → Edit Config, add pqe to `mcpServers`, then quit and reopen Claude. Requires Node.js 20+." },
+          { kind: "file", path: "claude_desktop_config.json", lang: "json", code: mcpServersJson, note: "macOS: ~/Library/Application Support/Claude/claude_desktop_config.json · Windows: %APPDATA%\\Claude\\claude_desktop_config.json" },
+        ),
+      ],
+    },
+    {
+      id: "chatgpt",
+      name: "ChatGPT",
+      group: "Chat apps",
+      tagline: "Add pqe as an app. No install.",
+      remote: true,
+      blocks: [
+        HOSTED(),
+        { kind: "command", label: "Server URL", command: REMOTE_MCP_URL },
+        { kind: "text", text: "Settings → Apps → Advanced settings → turn on Developer mode. Then Create app: name it `pqe`, paste the URL, choose No authentication and save. In a chat, pick pqe from the + menu. Developer mode is a beta; on Business and Enterprise plans an admin may need to enable it." },
+        HOSTED_LIMITS,
+      ],
+    },
+    {
+      id: "skill",
+      name: "Agent Skill",
+      group: "Other ways",
+      tagline: "Teach your agent the migration playbook.",
+      blocks: [
+        {
+          kind: "text",
+          text: "The `post-quantum-readiness` skill gives Claude (and other agents that support Agent Skills) a step-by-step playbook: inventory, prioritise by harvest-now risk, migrate, verify. It works best alongside the MCP server.",
+        },
+        { kind: "button", href: SKILL_ZIP_PATH, label: "Download the skill (.zip)", download: true, secondary: { href: `${GITHUB_URL}/tree/main/skill/post-quantum-readiness`, label: "View source" } },
+        { kind: "text", text: "Claude.ai and Claude Desktop: Customize → Skills → + → Upload a skill, and choose the zip. Code execution must be on." },
+        {
+          kind: "command",
+          label: "Claude Code (all projects)",
+          command: `curl -fsSL ${SITE_URL}${SKILL_ZIP_PATH} -o /tmp/pqe-skill.zip && mkdir -p ~/.claude/skills && unzip -oq /tmp/pqe-skill.zip -d ~/.claude/skills`,
+        },
+        { kind: "text", text: "Use `.claude/skills` instead of `~/.claude/skills` to commit it to one project for your whole team." },
+      ],
+    },
+    {
+      id: "cli",
+      name: "CLI",
+      group: "Other ways",
+      tagline: "No AI needed.",
+      blocks: [
+        ...npxNote,
+        { kind: "command", command: "npx -y pqe scan ." },
+        { kind: "text", text: "Scans the current folder and prints a graded report. Nothing leaves your machine." },
+        { kind: "command", label: "Accept today's findings, then fail only on new ones (commit .pqe-baseline.json)", command: "npx -y pqe scan --write-baseline && npx -y pqe scan --fail-on high" },
+        { kind: "command", label: "Check websites (one or many) and SSH servers", command: "npx -y pqe check example.com api.example.com && npx -y pqe ssh git.example.com" },
+        { kind: "command", label: "Machine-readable output", command: "npx -y pqe scan --json -o pqe.json" },
+        { kind: "command", label: "Explain an algorithm", command: "npx -y pqe explain rsa" },
+      ],
+    },
+    {
+      id: "github-action",
+      name: "GitHub Action",
+      group: "Other ways",
+      tagline: "Catch new vulnerable crypto in every PR.",
+      blocks: [
+        ...npxNote,
+        { kind: "text", text: "Run pqe on every push and pull request. Findings show up inline in GitHub code scanning (SARIF upload is on by default)." },
+        {
+          kind: "file",
+          path: ".github/workflows/pqe.yml",
+          lang: "yaml",
+          code: `name: Post-quantum readiness
 on: [push, pull_request]
 
 permissions:
@@ -240,12 +285,27 @@ jobs:
         with:
           fail-on: high
 `,
-      },
-      { kind: "text", text: "Legacy crypto you can't change yet? Run this once and commit the file: the job then fails only on new findings, and accepted ones show as suppressed in code scanning. The action uses `.pqe-baseline.json` automatically when it exists." },
-      { kind: "command", label: "Create the baseline", command: "npx -y pqe scan --write-baseline" },
-    ],
-  },
-];
+        },
+        { kind: "text", text: "Legacy crypto you can't change yet? Run this once and commit the file: the job then fails only on new findings, and accepted ones show as suppressed in code scanning. The action uses `.pqe-baseline.json` automatically when it exists." },
+        { kind: "command", label: "Create the baseline", command: "npx -y pqe scan --write-baseline" },
+      ],
+    },
+  ];
+}
+
+/** Whether `pqe` is published on npm, checked at most once an hour. Never throws. */
+export async function isOnNpm(): Promise<boolean> {
+  try {
+    const res = await fetch("https://registry.npmjs.org/pqe", {
+      headers: { accept: "application/vnd.npm.install-v1+json" },
+      signal: AbortSignal.timeout(3000),
+      next: { revalidate: 3600 },
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
 
 export const EXAMPLE_PROMPTS = [
   "Scan this repo for quantum-vulnerable crypto and propose fixes.",

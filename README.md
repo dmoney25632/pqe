@@ -13,6 +13,16 @@ Quantum computers will break RSA and elliptic-curve cryptography, which protect 
 
 ## Quick start
 
+**Add pqe to your AI in one step, nothing to install:** add `https://pqe-indol.vercel.app/api/mcp` as a connector
+(Claude, ChatGPT) or remote MCP server (Claude Code, Cursor, VS Code, Codex, Gemini CLI, Devin). Exact steps for each
+app, plus one-click buttons, are on the [Install page](https://pqe-indol.vercel.app/install).
+
+```bash
+claude mcp add --transport http pqe https://pqe-indol.vercel.app/api/mcp
+```
+
+The local server and CLI below also read whole folders on your machine:
+
 ```bash
 # Scan a codebase (runs locally, nothing leaves your machine)
 npx pqe scan .

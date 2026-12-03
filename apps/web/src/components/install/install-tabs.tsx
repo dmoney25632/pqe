@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, Cloud, Laptop } from "lucide-react";
+import { ArrowUpRight, Cloud, Download, Laptop } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { Tabs } from "radix-ui";
 import { useEffect, useState } from "react";
@@ -82,7 +82,7 @@ export function InstallTabs({ clients, highlighted }: { clients: Client[]; highl
                   )}
                 >
                   {c.remote ? <Cloud className="size-3.5" /> : <Laptop className="size-3.5" />}
-                  {c.remote ? "Hosted server" : c.group === "Other ways" ? "Runs locally" : "Local server"}
+                  {c.remote ? "No install needed" : c.group === "Other ways" ? "Runs locally" : "Local server"}
                 </span>
               </div>
               <div className="mt-6 space-y-4">
@@ -100,6 +100,18 @@ export function InstallTabs({ clients, highlighted }: { clients: Client[]; highl
 
 function BlockView({ b, html }: { b: Client["blocks"][number]; html?: string }) {
   switch (b.kind) {
+    case "heading":
+      return (
+        <p
+          className={cn(
+            "flex items-center gap-2 pt-2 font-mono text-[12px] tracking-[0.1em] uppercase first:pt-0",
+            b.tone === "local" ? "text-mint-ink" : "text-qubit",
+          )}
+        >
+          {b.tone === "local" ? <Laptop className="size-3.5" /> : <Cloud className="size-3.5" />}
+          {b.text}
+        </p>
+      );
     case "text":
       return <p className="max-w-2xl text-[15px] leading-relaxed text-ink/80">{withCode(b.text)}</p>;
     case "command":
@@ -115,9 +127,10 @@ function BlockView({ b, html }: { b: Client["blocks"][number]; html?: string }) 
           <a
             href={b.href}
             {...(b.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+            {...(b.download ? { download: "" } : {})}
             className="inline-flex h-12 items-center gap-2 rounded-xl bg-ink-2 px-5 text-[15px] font-medium text-paper shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] transition-transform active:scale-95"
           >
-            {b.label} <ArrowUpRight className="size-4" />
+            {b.label} {b.download ? <Download className="size-4" /> : <ArrowUpRight className="size-4" />}
           </a>
           {b.secondary && (
             <a
@@ -127,7 +140,7 @@ function BlockView({ b, html }: { b: Client["blocks"][number]; html?: string }) 
               {b.secondary.label}
             </a>
           )}
-          {!b.external && (
+          {!b.external && !b.download && (
             <span className="text-[12.5px] text-ink/55">Opens the app and asks you to confirm.</span>
           )}
         </div>

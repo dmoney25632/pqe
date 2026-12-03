@@ -5,7 +5,7 @@ import { InstallTabs } from "@/components/install/install-tabs";
 import { Reveal } from "@/components/motion/primitives";
 import { PageHero } from "@/components/page-hero";
 import { highlight } from "@/lib/highlight";
-import { CLIENTS, EXAMPLE_PROMPTS, FROM_SOURCE } from "@/lib/install";
+import { buildClients, EXAMPLE_PROMPTS, FROM_SOURCE, isOnNpm } from "@/lib/install";
 import { getToolList } from "@/lib/mcp-tools";
 import { GITHUB_URL, REMOTE_MCP_URL, VERCEL_DEPLOY_URL } from "@/lib/site";
 import { cn } from "@/lib/utils";
@@ -17,7 +17,12 @@ export const metadata: Metadata = {
   alternates: { canonical: "/install" },
 };
 
+// Re-checked hourly, so local (npx) instructions switch on by themselves once pqe is on npm.
+export const revalidate = 3600;
+
 export default async function InstallPage() {
+  const npmLive = await isOnNpm();
+  const CLIENTS = buildClients(npmLive);
   const highlighted: Record<string, string> = {};
   await Promise.all(
     CLIENTS.flatMap((c) =>
@@ -41,6 +46,18 @@ export default async function InstallPage() {
         lede="Your coding assistant already reads your code. Give it pqe and it can find quantum-vulnerable cryptography, explain the risk, and write the fix — with the same rules as our scanner."
       />
 
+      <Reveal delay={0.2} className="sheet mb-8 flex flex-col gap-4 rounded-3xl p-5 sm:flex-row sm:items-center sm:p-6">
+        <div className="min-w-0 flex-1">
+          <p className="font-mono text-[12px] tracking-[0.12em] text-ink/55 uppercase">Fastest way · works in any MCP client</p>
+          <p className="mt-1.5 text-[15px] leading-relaxed text-ink/80">
+            Add this URL as a connector or remote MCP server. Nothing to install, no account, no key.
+          </p>
+        </div>
+        <div className="min-w-0 sm:w-[min(100%,30rem)]">
+          <CommandLine command={REMOTE_MCP_URL} />
+        </div>
+      </Reveal>
+
       <Reveal delay={0.3}>
         <InstallTabs clients={CLIENTS} highlighted={highlighted} />
       </Reveal>
@@ -52,10 +69,8 @@ export default async function InstallPage() {
             What your AI <span className="italic">gets</span>
           </h2>
           <p className="mt-3 max-w-md text-[16px] leading-relaxed text-ink/75">
-            The local server runs on your machine with <code className="font-mono text-[14px]">npx</code> and can read your project. The
-            hosted server at <span className="font-mono text-[14px] break-all">{REMOTE_MCP_URL}</span> works anywhere, without file
-            access.
-          </p>
+            The hosted server at <span className="font-mono text-[14px] break-all">{REMOTE_MCP_URL}</span> works in any app, with
+            nothing to install. The local server runs on your machine and can also read whole folders.</p>
           <div className="mt-5 flex flex-wrap gap-2 text-[12.5px]">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-mint px-3 py-1 font-mono text-mint-ink">
               <Laptop className="size-3.5" /> local
@@ -104,18 +119,17 @@ export default async function InstallPage() {
         </ul>
       </section>
 
-      <section aria-labelledby="source-h" className="mt-24 grid grid-cols-1 gap-10 lg:grid-cols-[1fr_1.3fr]">
+      {!npmLive && (
+      <section id="source" aria-labelledby="source-h" className="mt-24 grid scroll-mt-24 grid-cols-1 gap-10 lg:grid-cols-[1fr_1.3fr]">
         <Reveal inView className="min-w-0">
           <GitBranch className="size-7 text-ink" />
           <h2 id="source-h" className="display mt-4 text-[clamp(2.2rem,5vw,3.2rem)] text-ink">
             Run it from <span className="italic">source</span>
           </h2>
           <p className="mt-3 max-w-md text-[16px] leading-relaxed text-ink/75">
-            The <code className="font-mono text-[14px]">pqe</code> package isn&rsquo;t on npm yet, so until the first release{" "}
-            <code className="font-mono text-[14px]">npx -y pqe</code> won&rsquo;t resolve. Build it from a clone instead (Node.js 20+), then
-            use <code className="font-mono text-[14px] [overflow-wrap:anywhere]">node /absolute/path/to/pqe/packages/cli/dist/index.js mcp</code> wherever the
-            instructions above say <code className="font-mono text-[14px]">npx -y pqe mcp</code>.
-          </p>
+            The hosted server needs no setup. To let your AI scan whole folders before the{" "}
+            <code className="font-mono text-[14px]">pqe</code> package is on npm, build it from a clone (Node.js 20+) and add it
+            with the commands here. This section disappears once the npm release is out.</p>
         </Reveal>
         <Reveal inView delay={0.08} className="grid min-w-0 grid-cols-1 gap-3">
           <CommandLine command={FROM_SOURCE.build} />
@@ -130,6 +144,7 @@ export default async function InstallPage() {
           <p className="text-[13.5px] text-ink/65">Replace the path with where you cloned the repo. Learn articles are bundled into dist/learn by the build.</p>
         </Reveal>
       </section>
+      )}
 
       <section aria-labelledby="deploy-h" className="mt-24 mb-8">
         <Reveal inView className="sheet flex flex-col gap-5 rounded-3xl p-6 sm:flex-row sm:items-center sm:p-8">
