@@ -230,7 +230,7 @@ export default function Home() {
         </Reveal>
         <div className="mt-10 grid gap-4 md:grid-cols-2">
           {GET.map((g, i) => (
-            <Reveal key={g.title} inView delay={i * 0.06} className="sheet flex flex-col rounded-3xl p-6 sm:p-7">
+            <Reveal key={g.title} inView delay={i * 0.06} className="sheet flex min-w-0 flex-col rounded-3xl p-6 sm:p-7">
               <div className="flex items-center justify-between">
                 <span className="grid size-11 place-items-center rounded-2xl bg-paper-2 text-ink">
                   <g.Icon className="size-5" />
@@ -239,7 +239,7 @@ export default function Home() {
               </div>
               <h3 className="display mt-5 text-[1.9rem] text-ink">{g.title}</h3>
               <p className="mt-1.5 text-[14.5px] leading-relaxed text-ink/75">{g.body}</p>
-              <div className="mt-auto space-y-2.5 pt-5">
+              <div className="mt-auto min-w-0 space-y-2.5 pt-5">
                 {g.commands.map((cmd) => (
                   <CommandLine key={cmd.c} command={cmd.c} prompt={"p" in cmd ? cmd.p : "$"} />
                 ))}

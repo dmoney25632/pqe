@@ -243,8 +243,8 @@ export default function StartPage() {
           </Reveal>
           <ol className="mt-8 grid gap-4 md:grid-cols-2">
             {p.steps.map((s, i) => (
-              <Reveal key={s.title} inView delay={i * 0.06} className="sheet flex flex-col rounded-2xl p-6">
-                <li className="flex h-full flex-col">
+              <Reveal key={s.title} inView delay={i * 0.06} className="sheet flex min-w-0 flex-col rounded-2xl p-6">
+                <li className="flex h-full min-w-0 flex-col">
                   <div className="flex items-baseline gap-3">
                     <span className="display text-[1.9rem] leading-none text-qubit">{i + 1}</span>
                     <h3 className="text-[16px] font-medium text-ink">{s.title}</h3>

@@ -35,7 +35,7 @@ export default function ScanPage() {
       <section aria-labelledby="repo-h" className="mt-20">
         <Reveal inView className="relative overflow-hidden rounded-[2rem] border border-ink/10 bg-paper-2/70 p-7 sm:p-10">
           <div aria-hidden className="lattice-soft pointer-events-none absolute inset-0 opacity-60 [mask-image:linear-gradient(to_left,black,transparent_70%)]" />
-          <div className="relative grid gap-8 lg:grid-cols-2 lg:items-center">
+          <div className="relative grid gap-8 lg:grid-cols-2 lg:items-center [&>*]:min-w-0">
             <div>
               <FolderGit2 className="size-7 text-ink" />
               <h2 id="repo-h" className="display mt-4 text-[clamp(2.2rem,5vw,3.2rem)] text-ink">
