@@ -30,11 +30,10 @@ npx pqe ssh github.com
 claude mcp add pqe -- npx -y pqe mcp
 ```
 
-Setup for every other AI client is in [packages/cli/README.md](packages/cli/README.md) and on the website's Install page.
+**Website: https://pqe-indol.vercel.app.** Setup for every other AI client is on its [Install page](https://pqe-indol.vercel.app/install) and in [packages/cli/README.md](packages/cli/README.md).
 Accepting known findings (`pqe-ignore: <reason>` comments, `.pqeignore`, baselines) is covered in
 [Using pqe in CI](packages/cli/README.md#using-pqe-in-ci).
-The hosted MCP server's URL (`<website>/api/mcp`, for ChatGPT and Claude.ai) is shown on the website's Install page; the
-website's domain is still to be decided.
+The hosted MCP server (for ChatGPT, Claude.ai and other clients that take a URL) is `https://pqe-indol.vercel.app/api/mcp`.
 
 ### Before the npm release: run from source
 

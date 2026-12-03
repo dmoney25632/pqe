@@ -4,10 +4,10 @@
  * Set PQE_SITE_URL to override it. The website sets it to its own origin at build time (see
  * apps/web/src/lib/site-url.ts), so the hosted MCP server always links to the deployment it runs on.
  *
- * DEFAULT_SITE_URL is a placeholder: the website's final domain is not decided yet. Change this one
- * constant before publishing the CLI to npm, once the site is live.
+ * DEFAULT_SITE_URL is the live Vercel deployment. If the site moves to a custom domain, change this
+ * one constant (and keep the old URL redirecting) before the next npm release.
  */
-export const DEFAULT_SITE_URL = "https://pqe.dev";
+export const DEFAULT_SITE_URL = "https://pqe-indol.vercel.app";
 
 /** The site origin, read on every call so PQE_SITE_URL can be set after this module loads. */
 export function siteOrigin(): string {
