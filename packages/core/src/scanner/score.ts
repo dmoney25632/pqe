@@ -44,12 +44,13 @@ export function grade(score: number): ScanSummary["grade"] {
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
-export function headline(findings: Finding[], filesScanned: number): string {
+export function headline(findings: Finding[], filesScanned: number, suppressed = 0): string {
   const real = findings.filter((f) => !f.ruleId.startsWith("dep."));
   const broken = real.filter((f) => f.quantumRisk === "broken");
   const urgent = broken.filter((f) => (f.primitive === "key-exchange" || f.primitive === "public-key-encryption") && f.severity === "critical").length;
   const classic = real.filter((f) => f.quantumRisk === "classically-broken").length;
   const pq = findings.filter((f) => f.quantumRisk === "pq-safe").length;
+  if (findings.length === 0 && suppressed > 0) return `No open findings in ${filesScanned} ${plural(filesScanned, "file", "files")}; ${suppressed} accepted ${plural(suppressed, "finding is", "findings are")} suppressed (pqe-ignore or baseline).`;
   if (findings.length === 0) return `No cryptography found in ${filesScanned} ${plural(filesScanned, "file", "files")}.`;
   if (broken.length > 0) {
     let s = `${broken.length} ${plural(broken.length, "place uses", "places use")} public-key crypto (RSA, elliptic curves or Diffie-Hellman) that a quantum computer could break`;

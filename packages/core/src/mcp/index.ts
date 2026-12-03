@@ -14,6 +14,8 @@ import { ALGORITHMS, findMigrationGuides, getAlgorithm, getMigrationGuide, MIGRA
 import { toCBOM, toSARIF } from "../report";
 import { scan, scanFiles } from "../scanner";
 import { checkDomain } from "../tls";
+import { checkSsh, parseSshTarget } from "../ssh";
+import { formatSsh, sshNextSteps } from "./ssh";
 import { blockedReason, HostInputError, isPublicTlsPort, normalizeHost, PUBLIC_TLS_PORTS } from "../tls/validate";
 import type { Algorithm, DomainCheckResult, Language, MigrationGuide, ScanOptions, ScanResult, Severity } from "../types";
 import { codeSpan, formatAlgorithm, formatDomain, formatGuide, formatScanSummary, nextSteps, oneLineUntrusted, toolCall } from "./format";
@@ -24,6 +26,7 @@ import { learnUrl, SITE_URL } from "./site";
 
 export * from "./site";
 export * from "./format";
+export { formatSsh, sshNextSteps } from "./ssh";
 export { PUBLIC_TLS_PORTS, isPublicTlsPort } from "../tls/validate";
 export { buildReadinessPlan, type PlanInput } from "./plan";
 export { resolveAlgorithm, resolveLanguage, norm, type AlgorithmMatch } from "./lookup";
@@ -45,6 +48,12 @@ export interface PqeToolOptions {
    * the SSRF protection of @pqe/core's checkDomain (never connect to non-public addresses).
    */
   checkDomain?: (host: string, port: number) => Promise<DomainCheckResult>;
+  /**
+   * Register check_ssh, which opens raw TCP connections to any port. Defaults to allowFilesystem
+   * (local stdio server only). The hosted server must never enable it: unlike check_domain it has
+   * no port allowlist, so it would be a port scanner.
+   */
+  allowNetworkProbe?: boolean;
 }
 
 const SEVERITY = z.enum(["critical", "high", "medium", "low", "info"]);
@@ -415,6 +424,31 @@ export function registerPqeTools(server: McpServer, opts: PqeToolOptions): void 
       return text(formatDomain(r) + "\n" + domainNextSteps(r, fsOk));
     }),
   );
+
+  // ---------------------------------------------------------------- check_ssh (local only)
+  if (opts.allowNetworkProbe ?? fsOk) {
+    server.registerTool(
+      "check_ssh",
+      {
+        title: "Check an SSH server for post-quantum key exchange",
+        description:
+          "Connect to an SSH server, read its key exchange offer (no login, no key exchange completed) and report whether it offers " +
+          "post-quantum key exchange (mlkem768x25519-sha256, sntrup761x25519-sha512), weak algorithms (SHA-1 DH, ssh-rsa, CBC, MD5), " +
+          "Terrapin exposure, a grade, and the sshd_config change plus commands to verify it. Use when the user asks if their SSH, " +
+          "git host, bastion or servers are quantum-safe. Public hosts only. Runs from this machine and makes live network connections.",
+        inputSchema: {
+          host: z.string().describe("Host name, host:port, user@host or ssh:// address, e.g. 'github.com' or 'ssh://git.example.com:2222'."),
+          port: z.number().int().min(1).max(65535).optional().describe("SSH port. Default 22, or the port in `host`."),
+        },
+        annotations: { title: "Check an SSH server for post-quantum key exchange", readOnlyHint: true, openWorldHint: true },
+      },
+      safe(async (a) => {
+        const t = parseSshTarget(a.host);
+        const r = await checkSsh(t.host, { port: a.port ?? t.port ?? 22 });
+        return text(formatSsh(r) + "\n" + sshNextSteps(r));
+      }),
+    );
+  }
 
   // ---------------------------------------------------------------- explain_algorithm
   server.registerTool(

@@ -197,7 +197,8 @@ export function buildReadinessPlan(input: PlanInput): string {
         "SSH signatures are checked live, so recorded sessions don't expose them; the recorded-traffic risk is the key exchange. " +
           "Now: enable " +
           "mlkem768x25519-sha256 (OpenSSH 9.9+, default in 10.0) or sntrup761x25519-sha512 KexAlgorithms, keep Ed25519 keys " +
-          "(replace RSA/ECDSA keys with Ed25519). Later: the hybrid ssh-mldsa44-ed25519 key type (OpenSSH 10.6+) once every client and server you use supports it.",
+          "(replace RSA/ECDSA keys with Ed25519). Later: the hybrid ssh-mldsa44-ed25519 key type (OpenSSH 10.6+) once every client and server you use supports it." +
+          (fsOk ? ` Verify each server with ${toolCall("check_ssh", { host: "<your ssh host>" })}.` : " Verify each server with `npx -y pqe ssh <host>`."),
       );
       out.push(...ssh.map((i) => line(i, false)));
     }

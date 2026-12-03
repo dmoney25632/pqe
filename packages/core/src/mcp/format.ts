@@ -248,6 +248,18 @@ function scanHeader(r: ScanResult): string[] {
       (s.filesSkipped ? ` (${s.filesSkipped} skipped)` : "") +
       ` in ${r.durationMs} ms under ${codeSpan(r.root, 300)}. Findings: ${s.findings} (${countsLine(r)})` +
       (tests ? `; ${tests} in tests/fixtures/vendored code.` : "."),
+    ...suppressedNote(r),
+  ];
+}
+
+/** One line when findings were accepted with `pqe-ignore` comments or a baseline, so nothing is hidden silently. */
+function suppressedNote(r: ScanResult): string[] {
+  const s = r.suppressed;
+  const n = (s?.inline ?? 0) + (s?.baseline ?? 0);
+  if (!s || n === 0) return [];
+  return [
+    `${n} more finding${n === 1 ? " was" : "s were"} suppressed (${s.inline} inline \`pqe-ignore\`, ${s.baseline} baseline) and are not counted above. ` +
+      "Only add a `pqe-ignore: <reason>` comment when the user has agreed to accept the risk.",
   ];
 }
 
@@ -266,7 +278,10 @@ export function formatScanSummary(r: ScanResult, opts: SummaryOptions = {}): str
   if (r.findings.length === 0) {
     out.push("");
     out.push(
-      "No quantum-vulnerable cryptography was detected by pqe's rules. This is not proof the code is quantum-safe: " +
+      ((r.suppressed?.inline ?? 0) + (r.suppressed?.baseline ?? 0) > 0
+        ? "No open findings: everything pqe detected was accepted (see the suppressed count above). "
+        : "No quantum-vulnerable cryptography was detected by pqe's rules. ") +
+        "This is not proof the code is quantum-safe: " +
         "crypto can hide in dependencies, config, infrastructure (TLS terminators, KMS, HSMs) and protocols pqe cannot see.",
     );
     out.push(nextSteps([`${toolCall("check_domain", { host: "<your public host>" })} to check live TLS endpoints.`, `Read ${learnUrl()} for what else to inventory.`]));

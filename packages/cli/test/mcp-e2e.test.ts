@@ -48,7 +48,7 @@ describe.skipIf(!existsSync(dist))("MCP server (built dist, stdio)", () => {
     expect(client.getServerVersion()?.name).toBe("pqe");
     expect(client.getInstructions()).toContain("scan_path");
     const names = (await client.listTools()).tools.map((t) => t.name).sort();
-    expect(names).toEqual(["check_domain", "explain_algorithm", "generate_cbom", "get_migration_guide", "pq_readiness_plan", "scan_code", "scan_path"]);
+    expect(names).toEqual(["check_domain", "check_ssh", "explain_algorithm", "generate_cbom", "get_migration_guide", "pq_readiness_plan", "scan_code", "scan_path"]);
     expect((await client.listPrompts()).prompts.map((p) => p.name)).toContain("pq-audit");
     expect(stderr).toContain("running on stdio");
   });

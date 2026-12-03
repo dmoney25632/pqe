@@ -1,7 +1,18 @@
 export * from "./types";
-export { scan, scanFiles } from "./scanner";
-export { toCBOM, toSARIF, toMarkdown } from "./report";
+export {
+  scan,
+  scanFiles,
+  BASELINE_FILE,
+  IGNORE_FILE,
+  BaselineError,
+  createBaseline,
+  parseBaseline,
+  type Baseline,
+  type BaselineEntry,
+} from "./scanner";
+export { toCBOM, toSARIF, toMarkdown, allFindings, suppressedLine } from "./report";
 export { checkDomain } from "./tls";
+export { checkSsh } from "./ssh";
 export {
   ALGORITHMS,
   getAlgorithm,

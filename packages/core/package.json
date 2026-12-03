@@ -9,7 +9,9 @@
   "exports": {
     ".": "./src/index.ts",
     "./knowledge": "./src/knowledge/index.ts",
-    "./tls": "./src/tls/index.ts", "./mcp": "./src/mcp/index.ts"
+    "./tls": "./src/tls/index.ts",
+    "./ssh": "./src/ssh/index.ts",
+    "./mcp": "./src/mcp/index.ts"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json --noEmit",

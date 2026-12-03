@@ -9,7 +9,10 @@ to post-quantum algorithms (ML-KEM, ML-DSA) now. `pqe` shows you where you stand
 - **`pqe scan`**: finds RSA/ECC/DH and already-weak crypto (MD5, SHA-1, DES, RC4) across JS/TS, Python,
   Go, Java, Kotlin, C#, Rust, C/C++, PHP, Ruby, Swift, configs, dependencies and PEM files. Grades your
   readiness, explains every finding, and suggests the replacement.
-- **`pqe check <domain>`**: does a server support hybrid post-quantum TLS (X25519MLKEM768)?
+- **`pqe check <domain>...`**: does a server support hybrid post-quantum TLS (X25519MLKEM768)? Check one host
+  in detail, or a whole list with a summary table.
+- **`pqe ssh <host>...`**: does an SSH server offer post-quantum key exchange (mlkem768x25519-sha256)? Prints the
+  `sshd_config` fix.
 - **`pqe mcp`**: an MCP server so Claude, Cursor, VS Code, Codex, Gemini and others can scan, explain,
   plan and propose fixes.
 - **SARIF, CycloneDX CBOM, Markdown and JSON** outputs, and a GitHub Action for CI.
@@ -21,6 +24,7 @@ Open source (Apache-2.0). Local scans never leave your machine. Source, docs and
 ```bash
 npx -y pqe scan                  # scan the current directory
 npx -y pqe check example.com     # check a website's TLS
+npx -y pqe ssh github.com        # check an SSH server's key exchange
 npx -y pqe explain rsa           # why RSA is at risk, and what replaces it
 ```
 
@@ -167,6 +171,7 @@ Customize → Skills.
 | `scan_path` | Scan a folder; compact summary with file:line, why and fix (or full JSON / CBOM / SARIF) |
 | `scan_code` | Scan code passed as text |
 | `check_domain` | Post-quantum TLS check of a host |
+| `check_ssh` | Post-quantum SSH key exchange check of a server, with the `sshd_config` fix (local server only) |
 | `explain_algorithm` | Plain-English explanation of any algorithm ("RSA-2048", "Kyber", "ECDSA P-256") |
 | `get_migration_guide` | Before/after code for a language and library |
 | `pq_readiness_plan` | Prioritised plan: key exchange first, with the reasoning |
@@ -182,11 +187,25 @@ pqe scan [path]          Scan code (default: .)
   -o, --output <file>    Write to a file (format inferred from .sarif / .cdx.json / .md / .json)
   --min-severity <sev>   critical | high | medium | low | info
   --no-tests             Skip tests, fixtures, examples, vendored code
-  --exclude <glob>       Extra patterns to skip (repeatable); .gitignore is always honoured
-  --fail-on <sev>        Exit 1 if any finding is at least this severity
+  --exclude <glob>       Extra patterns to skip (repeatable); .gitignore and .pqeignore are always honoured
+  --fail-on <sev>        Exit 1 if any unsuppressed finding is at least this severity
+  --write-baseline[=file]  Accept all current findings into a baseline (default .pqe-baseline.json); exits 0
+  --baseline[=file]      Hide findings listed in a baseline (.pqe-baseline.json is used automatically)
+  --no-baseline          Ignore baseline files
+  --show-suppressed      Also list suppressed findings, marked as suppressed
   --all                  Show every finding in the terminal
 
-pqe check <domain|url> [--port 443] [--json]
+pqe check <domain|url>... [options]   TLS check; several hosts print a summary table
+  --port <n>             TLS port (default 443, or the port in the URL)
+  --timeout <ms>         Per-connection timeout (default 8000)
+  -f, --file <path>      Hosts file: one host or URL per line, # comments ok ("-" = stdin)
+  --concurrency <n>      Hosts checked at once (default 4, max 16)
+  --fail-on-no-pq        Exit 1 if any host doesn't use PQ key exchange with a browser-like client
+  --json                 JSON (an array when checking several hosts)
+
+pqe ssh <host[:port]>... [options]   SSH key exchange check; same --file, --concurrency,
+  --port 22, --timeout, --fail-on-no-pq and --json options, plus:
+  --allow-private        Also check private/loopback addresses (internal servers, bastions)
 pqe explain <algorithm> | --list
 pqe guide <algorithm> [--lang python]
 pqe learn [slug]
@@ -194,10 +213,70 @@ pqe mcp
 pqe --version | --help
 ```
 
-Exit codes: `0` success, `1` findings matched `--fail-on` (or `check` couldn't connect), `2` usage or runtime error.
+Exit codes: `0` success, `1` findings matched `--fail-on` (or `check`/`ssh` couldn't connect to a host, or a host
+lacks post-quantum key exchange with `--fail-on-no-pq`), `2` usage or runtime error.
 Colours turn off automatically when output isn't a terminal, or with `NO_COLOR=1` / `--no-color`.
 
-## CI
+### Checking many hosts, and SSH
+
+```bash
+pqe check example.com api.example.com cdn.example.com
+pqe check --file hosts.txt --fail-on-no-pq      # CI: fail if any endpoint lacks PQ key exchange
+pqe ssh github.com git.example.com:2222
+pqe ssh --file servers.txt --json
+```
+
+With more than one host (or `--file`) you get one row per host (grade, PQ yes/partial/no, negotiated group, TLS
+version, certificate key, days left) and a verdict such as "3 of 5 hosts use post-quantum key exchange". "partial"
+means the server supports X25519MLKEM768 but picks a classical group for a browser-like client, so it doesn't count
+as PQ for `--fail-on-no-pq`.
+
+`pqe ssh` reads the server's identification string and its key exchange offer (SSH_MSG_KEXINIT), then hangs up: it
+never logs in or completes a key exchange. It reports whether the server offers `mlkem768x25519-sha256` (OpenSSH 9.9+,
+the default in 10.0) or `sntrup761x25519-sha512`, weak algorithms (SHA-1 Diffie-Hellman, `ssh-rsa`, DSA, CBC, MD5),
+Terrapin exposure, and the `sshd_config` change that fixes it, usually just upgrading OpenSSH. Like `check`, it refuses
+private, loopback and link-local addresses unless you pass `--allow-private`. To confirm a fix by hand:
+`ssh -Q kex` (what your client supports) and `ssh -vv <host> 2>&1 | grep 'kex: algorithm'` (what a connection uses).
+
+### Suppressing findings
+
+Sometimes a finding is known and accepted for now (a partner API that only speaks RSA, a vendor SDK you can't change).
+pqe gives you three ways to say so, and never hides anything silently: suppressed findings are left out of `--fail-on`
+and the findings list, but still count in the grade (accepting a risk doesn't remove it), and every report says "N findings suppressed (M inline, K baseline)", SARIF keeps them as
+suppressed results, and the CBOM still lists all crypto.
+
+- **Inline comment.** Put `pqe-ignore` in a comment on the finding's line, or alone on the line directly above it.
+  Any comment style works (`//`, `#`, `/* */`, `--`, `;`, `<!-- -->`). Add a reason, and optionally limit it to a
+  rule or algorithm:
+
+  ```js
+  const key = generateKeyPairSync("rsa", opts); // pqe-ignore: legacy partner API, tracked in JIRA-12
+  // pqe-ignore[rsa] partner API only accepts RSA-OAEP until 2027
+  const wrapped = publicEncrypt(partnerKey, sessionKey);
+  ```
+
+  The filter in `[...]` (comma-separated) matches an algorithm id (`rsa`, `ecdh`), an algorithm family, a rule id
+  (`js.crypto.generateKeyPair.rsa`) or a rule-id prefix (`js.crypto`). A filter that doesn't match leaves the finding open.
+- **`.pqeignore`** at the scan root: gitignore-syntax paths pqe never scans (generated code, third-party copies).
+  Merged with `--exclude`.
+- **Baseline file** (`.pqe-baseline.json`): accept everything that exists today, fail only on what's new. See below.
+
+## Using pqe in CI
+
+`--fail-on <severity>` makes `pqe scan` exit 1 when any open finding is at least that severity, so a CI job fails.
+On an existing codebase that usually fails on day one, and keeps failing on legacy crypto you can't change yet.
+The fix is a baseline:
+
+1. Run once, locally: `npx -y pqe scan --write-baseline`. This writes `.pqe-baseline.json` with a fingerprint of
+   every current finding (rule, file and the normalised line of code, but no line numbers, so it survives code
+   moving around in the file). Optionally add a `"reason"` to entries.
+2. Commit `.pqe-baseline.json`.
+3. In CI run `npx -y pqe scan --fail-on high`. The baseline is picked up automatically (or pass `--baseline <file>`),
+   so the build fails only on **new** findings. Baselined ones are counted and shown as suppressed in code scanning.
+4. As you migrate, re-run `--write-baseline` to drop fixed entries (reasons for remaining entries are kept).
+
+For a one-off acceptance in new code, prefer an inline `pqe-ignore: <reason>` comment next to the code, so the
+decision is reviewed with it. `--show-suppressed` lists everything that was accepted, with its reason.
 
 ### GitHub Action
 
@@ -215,6 +294,7 @@ jobs:
       - uses: dmoney25632/pqe@main  # this repository's action.yml
         with:
           fail-on: high        # optional; omit to report without failing
+          # baseline: .pqe-baseline.json   # the default; used only if the file exists ('' to disable)
 ```
 
 Findings show up in the repository's **Security → Code scanning** tab and as PR annotations.
@@ -222,7 +302,7 @@ Findings show up in the repository's **Security → Code scanning** tab and as P
 ### Any CI
 
 ```bash
-npx -y pqe scan --sarif -o pqe.sarif --fail-on high
+npx -y pqe scan --sarif -o pqe.sarif --fail-on high   # uses .pqe-baseline.json if committed
 npx -y pqe scan --cbom -o cbom.json --no-tests    # keep a crypto inventory per release
 ```
 

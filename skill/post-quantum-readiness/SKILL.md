@@ -24,6 +24,13 @@ concrete, reviewable changes. Teach as you go: one or two sentences of "why" per
 - **Prefer hybrids** (X25519MLKEM768 for TLS, ML-KEM + X25519 for custom protocols) during the transition.
 - **Don't break compatibility silently.** Flag wire formats, stored ciphertext, key files, peers and HSM support.
   Propose staged rollouts (dual-support → migrate → remove) when data or other parties are involved.
+- **Accepting a risk is the user's call, not yours.** When the user decides to live with a finding for now (legacy
+  partner, vendor SDK, scheduled migration), don't delete or obfuscate the code: add a comment with
+  `pqe-ignore: <their reason>` on that line (or alone on the line above), optionally scoped like
+  `pqe-ignore[rsa]: <reason>`. For "accept everything that exists today, fail CI only on new findings", suggest
+  `npx -y pqe scan --write-baseline` and committing `.pqe-baseline.json`. Never add ignores, `.pqeignore` entries or
+  baseline entries to make findings disappear without the user's explicit agreement, and always report how many
+  findings are suppressed (scan output says "N findings suppressed").
 - **Don't roll your own crypto.** Use the platform's or a well-maintained library's PQ APIs; note when support is
   experimental.
 
@@ -39,7 +46,8 @@ Prefer the pqe MCP tools when they are available (tool names like `scan_path`, `
 | Code migration guide | `get_migration_guide {algorithmId, language}` | `npx -y pqe guide <alg> --lang <lang>` |
 | Prioritised plan | `pq_readiness_plan {path}` | build it yourself from the JSON with `references/severity-policy.md` |
 | CBOM | `generate_cbom {path, outPath}` | `npx -y pqe scan <path> --cbom -o cbom.json` |
-| Check a site's TLS | `check_domain {host}` | `npx -y pqe check <host> --json` |
+| Check a site's TLS | `check_domain {host}` | `npx -y pqe check <host> --json` (several hosts: `npx -y pqe check a.com b.com --json`) |
+| Check an SSH server | `check_ssh {host}` (local server only) | `npx -y pqe ssh <host> --json` |
 
 If neither MCP nor `npx` is available, fall back to a manual search (see `references/manual-search.md`) and say
 the results are best-effort.
@@ -92,8 +100,11 @@ background, and link the Learn article it returns. Tone and phrasing: `reference
 - Use `pq_readiness_plan` (or the policy reference) to give the user an ordered plan with reasoning:
   key exchange → already-broken crypto → signatures/certificates → symmetric/hash → inventory & CI.
 - Offer a CBOM (`generate_cbom` with `outPath: "cbom.json"`) and a CI gate:
-  `npx -y pqe scan --sarif -o pqe.sarif --fail-on high` or the pqe GitHub Action.
-- For public endpoints, offer `check_domain` and explain the result.
+  `npx -y pqe scan --sarif -o pqe.sarif --fail-on high` or the pqe GitHub Action. On a codebase with legacy crypto,
+  pair it with a committed baseline (`npx -y pqe scan --write-baseline`) so CI fails only on new findings.
+- For public endpoints, offer `check_domain` and explain the result. For SSH servers (bastions, git hosts, deploy
+  targets), offer `check_ssh` (or `npx -y pqe ssh <host>`): it reports whether `mlkem768x25519-sha256` is offered and
+  gives the `sshd_config` fix.
 
 ## Reporting format
 

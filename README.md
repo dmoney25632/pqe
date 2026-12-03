@@ -17,14 +17,22 @@ Quantum computers will break RSA and elliptic-curve cryptography, which protect 
 # Scan a codebase (runs locally, nothing leaves your machine)
 npx pqe scan .
 
-# Check a website
+# Gate CI on new findings only: accept today's once, commit .pqe-baseline.json
+npx pqe scan --write-baseline && npx pqe scan --fail-on high
+
+# Check a website (or several: npx pqe check a.com b.com, or --file hosts.txt)
 npx pqe check example.com
+
+# Check an SSH server's key exchange
+npx pqe ssh github.com
 
 # Add to Claude Code
 claude mcp add pqe -- npx -y pqe mcp
 ```
 
 Setup for every other AI client is in [packages/cli/README.md](packages/cli/README.md) and on the website's Install page.
+Accepting known findings (`pqe-ignore: <reason>` comments, `.pqeignore`, baselines) is covered in
+[Using pqe in CI](packages/cli/README.md#using-pqe-in-ci).
 The hosted MCP server's URL (`<website>/api/mcp`, for ChatGPT and Claude.ai) is shown on the website's Install page; the
 website's domain is still to be decided.
 
@@ -45,7 +53,7 @@ In JSON configs use `"command": "node", "args": ["/absolute/path/to/pqe/packages
 ## Repository layout
 
 ```
-packages/core     Scanner engine, TLS checker, knowledge base, shared MCP tools
+packages/core     Scanner engine, TLS and SSH checkers, knowledge base, shared MCP tools
 packages/cli      The `pqe` npm package: CLI and local MCP server
 apps/web          The website (Next.js): checker, paste-code scanner, install guides, Learn, remote MCP
 skill/            Agent Skill (post-quantum-readiness) for Claude and other skill-aware agents

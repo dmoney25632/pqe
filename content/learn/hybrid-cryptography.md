@@ -107,6 +107,8 @@ openssl s_client -connect example.com:443 -groups X25519MLKEM768 </dev/null 2>&1
 
 OpenSSH has led here. Version 9.0 (2022) made the hybrid `sntrup761x25519-sha512` (Streamlined NTRU Prime + X25519) the default. OpenSSH 9.9 added **`mlkem768x25519-sha256`**, and 10.0 (April 2025) made it the default. It's specified in RFC 10042. Since 10.1, the client warns when a connection falls back to a non-post-quantum key exchange.
 
+To see what one of your servers offers, run `npx -y pqe ssh your.server` (it reads the server's algorithm list without logging in); `ssh -Q kex` lists what your own client supports.
+
 ## Hybrid KEMs outside protocols: X-Wing and friends
 
 When you encrypt data to someone's public key in your own application (envelope encryption, sealed boxes, HPKE), there's no TLS key schedule to do the combining for you. A naive "hash the two secrets together" can be subtly wrong if it doesn't bind the ciphertexts and public keys.

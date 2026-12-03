@@ -59,7 +59,7 @@ Code scanning won't see your load balancer's TLS policy. Check what each public 
 npx -y pqe check api.example.com
 ```
 
-Do the same for internal endpoints you can reach, and for SSH (`ssh -v host exit 2>&1 | grep "kex: algorithm"`).
+Do the same for internal endpoints you can reach (`npx -y pqe check --file hosts.txt` checks a whole list), and for SSH: `npx -y pqe ssh host` shows which post-quantum key exchange a server offers and the `sshd_config` fix, and `ssh -v host exit 2>&1 | grep "kex: algorithm"` shows what a real connection negotiates.
 
 ### Record ownership and context
 

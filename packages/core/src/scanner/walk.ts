@@ -6,6 +6,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import ignoreFactory, { type Ignore } from "ignore";
 import { detectFileType, type FileType } from "./lang";
+import { IGNORE_FILE } from "./suppress";
 
 export const SKIP_DIRS = new Set([
   "node_modules", ".git", ".hg", ".svn", "dist", "build", ".next", ".nuxt", ".svelte-kit", ".output", "out",
@@ -39,7 +40,14 @@ export async function walk(root: string, opts: { exclude?: string[]; maxFiles: n
   const files: WalkedFile[] = [];
   const warnings: string[] = [];
   let skipped = 0;
-  const extra = opts.exclude?.length ? ignore().add(opts.exclude) : undefined;
+  // `.pqeignore` at the scan root: gitignore syntax, merged with --exclude. Paths pqe should never scan.
+  let patterns = [...(opts.exclude ?? [])];
+  try {
+    const p = path.join(root, IGNORE_FILE);
+    const st = await fs.lstat(p);
+    if (st.isFile() && st.size <= 1_000_000) patterns = patterns.concat((await fs.readFile(p, "utf8")).split(/\r?\n/));
+  } catch { /* none (or root is a file) */ }
+  const extra = patterns.length ? ignore().add(patterns) : undefined;
   const visited = new Set<string>();
   let rootReal = root;
   try { rootReal = await fs.realpath(root); } catch { /* stat below reports it */ }

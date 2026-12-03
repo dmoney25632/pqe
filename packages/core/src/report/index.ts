@@ -13,6 +13,23 @@ function keyBits(f: Finding): number | undefined {
   return m ? Number(m[1]) : undefined;
 }
 
+/**
+ * Every finding in a result, accepted ones included: `findings` plus `suppressed.findings`.
+ * Reports that inventory crypto (CBOM) or carry native suppression (SARIF) use this.
+ */
+export function allFindings(r: ScanResult): Finding[] {
+  const extra = r.suppressed?.findings ?? [];
+  return extra.length ? [...r.findings, ...extra] : r.findings;
+}
+
+/** "3 findings suppressed (2 inline, 1 baseline)", or "" when nothing was suppressed. */
+export function suppressedLine(r: ScanResult): string {
+  const s = r.suppressed;
+  const n = (s?.inline ?? 0) + (s?.baseline ?? 0);
+  if (!s || n === 0) return "";
+  return `${n} finding${n === 1 ? "" : "s"} suppressed (${s.inline} inline, ${s.baseline} baseline)`;
+}
+
 /** Library/dependency inventory entries make no claim about quantum safety. */
 export function isInventoryOnly(algorithmId: string): boolean {
   return algorithmId === "crypto-library";
@@ -98,11 +115,15 @@ function uuidFrom(s: string): string {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-${((parseInt(h[16]!, 16) & 0x3) | 0x8).toString(16)}${h.slice(17, 20)}-${h.slice(20, 32)}`;
 }
 
-/** CycloneDX 1.6 CBOM (cryptographic bill of materials) as a plain JSON object. */
+/**
+ * CycloneDX 1.6 CBOM (cryptographic bill of materials) as a plain JSON object.
+ * Inventories ALL crypto, including findings accepted with pqe-ignore or a baseline:
+ * suppression is risk acceptance, not removal, so the bill of materials stays complete.
+ */
 export function toCBOM(r: ScanResult): Record<string, unknown> {
   const groups = new Map<string, Finding[]>();
   const libs = new Map<string, Finding[]>();
-  for (const f of r.findings) {
+  for (const f of allFindings(r)) {
     if (f.algorithmId === "crypto-library" || f.algorithmId === "pq-library") {
       const name = f.message.match(/\bdependency \(([^):;]+)/)?.[1]?.trim() ?? f.snippet;
       const k = `${f.algorithmId}|${name}`;
@@ -131,6 +152,7 @@ export function toCBOM(r: ScanResult): Record<string, unknown> {
       { name: "pqe:quantumRisk", value: first.quantumRisk },
       { name: "pqe:maxSeverity", value: maxSeverity(fs) },
       { name: "pqe:occurrences", value: String(fs.length) },
+      ...(fs.some((f) => f.suppression) ? [{ name: "pqe:suppressedOccurrences", value: String(fs.filter((f) => f.suppression).length) }] : []),
       ...(a?.replaceWith.length ? [{ name: "pqe:replaceWith", value: a.replaceWith.join(",") }] : []),
     ];
     let cryptoProperties: Record<string, unknown>;
@@ -198,7 +220,7 @@ export function toCBOM(r: ScanResult): Record<string, unknown> {
   return {
     bomFormat: "CycloneDX",
     specVersion: "1.6",
-    serialNumber: `urn:uuid:${uuidFrom(`${r.root}|${r.startedAt}|${r.findings.length}`)}`,
+    serialNumber: `urn:uuid:${uuidFrom(`${r.root}|${r.startedAt}|${allFindings(r).length}`)}`,
     version: 1,
     metadata: {
       timestamp: r.startedAt,
@@ -226,10 +248,15 @@ function riskLabel(r: QuantumRisk, algorithmId?: string): string {
   return { broken: "broken by quantum computers", weakened: "weakened by quantum computers", "classically-broken": "insecure today", safe: "quantum-safe", "pq-safe": "post-quantum" }[r];
 }
 
-/** SARIF 2.1.0 for GitHub code scanning. */
+/**
+ * SARIF 2.1.0 for GitHub code scanning. Accepted findings are always included, with SARIF's native
+ * `suppressions` (kind "inSource" for pqe-ignore comments, "external" for a baseline file), so code-scanning
+ * tools show them as dismissed instead of open, and the audit trail is kept.
+ */
 export function toSARIF(r: ScanResult): Record<string, unknown> {
+  const every = allFindings(r);
   const byAlg = new Map<string, Finding[]>();
-  for (const f of r.findings) byAlg.set(f.algorithmId, [...(byAlg.get(f.algorithmId) ?? []), f]);
+  for (const f of every) byAlg.set(f.algorithmId, [...(byAlg.get(f.algorithmId) ?? []), f]);
   const ids = [...byAlg.keys()].sort();
   const index = new Map(ids.map((id, i) => [id, i]));
   const rules = ids.map((id) => {
@@ -255,7 +282,7 @@ export function toSARIF(r: ScanResult): Record<string, unknown> {
       properties: props,
     };
   });
-  const results = r.findings.map((f) => ({
+  const results = every.map((f) => ({
     ruleId: `pqe/${f.algorithmId}`,
     ruleIndex: index.get(f.algorithmId)!,
     level: SARIF_LEVEL[f.severity],
@@ -268,7 +295,18 @@ export function toSARIF(r: ScanResult): Record<string, unknown> {
         },
       },
     ],
-    partialFingerprints: { "pqeFindingId/v1": f.id },
+    partialFingerprints: { "pqeFindingId/v1": f.id, ...(f.fingerprint ? { "pqeFingerprint/v1": f.fingerprint } : {}) },
+    ...(f.suppression
+      ? {
+          suppressions: [
+            {
+              kind: f.suppression.kind === "inline" ? "inSource" : "external",
+              status: "accepted",
+              ...(f.suppression.reason ? { justification: f.suppression.reason } : {}),
+            },
+          ],
+        }
+      : {}),
     properties: {
       severity: f.severity,
       quantumRisk: f.quantumRisk,
@@ -284,7 +322,12 @@ export function toSARIF(r: ScanResult): Record<string, unknown> {
     tool: { driver: { name: "pqe", version: r.tool.version, semanticVersion: r.tool.version, rules } },
     results,
     invocations: [{ executionSuccessful: true, ...(r.warnings.length ? { toolExecutionNotifications: r.warnings.slice(0, 100).map((w) => ({ level: "warning", message: { text: w } })) } : {}) }],
-    properties: { score: r.summary.score, grade: r.summary.grade, headline: r.summary.headline },
+    properties: {
+      score: r.summary.score,
+      grade: r.summary.grade,
+      headline: r.summary.headline,
+      ...(r.suppressed ? { suppressed: { inline: r.suppressed.inline, baseline: r.suppressed.baseline } } : {}),
+    },
   };
   if (r.root !== "(memory)") {
     const uri = `file://${r.root.replace(/\\/g, "/").replace(/^([A-Za-z]):/, "/$1:")}${r.root.endsWith("/") ? "" : "/"}`;
@@ -322,6 +365,11 @@ export function toMarkdown(r: ScanResult): string {
   out.push("");
   out.push(`Scanned ${s.filesScanned} files${s.filesSkipped ? ` (${s.filesSkipped} skipped)` : ""} in ${inlineCode(r.root)} with pqe ${r.tool.version} in ${r.durationMs} ms.`);
   out.push("");
+  const sup = suppressedLine(r);
+  if (sup) {
+    out.push(`${sup[0]!.toUpperCase()}${sup.slice(1)}: accepted with \`pqe-ignore\` comments or a baseline file, and not counted in the grade.`);
+    out.push("");
+  }
   out.push("| Severity | Findings |");
   out.push("|---|---|");
   for (const sev of [...SEVERITY_ORDER].reverse()) out.push(`| ${SEV_LABEL[sev]} | ${s.bySeverity[sev]} |`);
@@ -339,7 +387,7 @@ export function toMarkdown(r: ScanResult): string {
     out.push("");
   }
 
-  const actionable = r.findings.filter((f) => f.severity !== "info");
+  const actionable = r.findings.filter((f) => f.severity !== "info" && !f.suppression);
   if (actionable.length) {
     out.push("## Findings to fix");
     out.push("");
@@ -358,7 +406,7 @@ export function toMarkdown(r: ScanResult): string {
     }
   }
 
-  const pq = r.findings.filter((f) => f.quantumRisk === "pq-safe");
+  const pq = r.findings.filter((f) => f.quantumRisk === "pq-safe" && !f.suppression);
   if (pq.length) {
     out.push("## Already post-quantum");
     out.push("");
@@ -366,7 +414,19 @@ export function toMarkdown(r: ScanResult): string {
     out.push("");
   }
 
-  const info = r.findings.filter((f) => f.severity === "info" && f.quantumRisk !== "pq-safe").length;
+  // With --show-suppressed the accepted findings are in r.findings: list them separately, with their reasons.
+  const accepted = r.findings.filter((f) => f.suppression);
+  if (accepted.length) {
+    out.push(`## Suppressed (${accepted.length})`);
+    out.push("");
+    for (const f of accepted) {
+      const why = f.suppression!.reason ? `: ${mdText(f.suppression!.reason)}` : "";
+      out.push(`- ${SEV_LABEL[f.severity]}: **${mdText(f.title).replace(/\*/g, "\\*")}** in ${inlineCode(`${f.file}:${f.line}`)} (${f.suppression!.kind}${why})`);
+    }
+    out.push("");
+  }
+
+  const info = r.findings.filter((f) => f.severity === "info" && f.quantumRisk !== "pq-safe" && !f.suppression).length;
   if (info) {
     out.push(`${info} more informational ${info === 1 ? "finding" : "findings"} (quantum-safe algorithms, plus crypto libraries recorded for inventory only) are listed in the JSON, SARIF and CBOM outputs.`);
     out.push("");

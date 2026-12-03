@@ -104,7 +104,7 @@ const NAMES: Record<string, FileType> = {
 const SKIP_NAMES = new Set([
   "package-lock.json", "yarn.lock", "pnpm-lock.yaml", "npm-shrinkwrap.json", "cargo.lock", "go.sum",
   "poetry.lock", "pipfile.lock", "composer.lock", "gemfile.lock", "bun.lockb", "tsconfig.json",
-  "jsconfig.json", ".eslintrc.json", "tsconfig.tsbuildinfo",
+  "jsconfig.json", ".eslintrc.json", "tsconfig.tsbuildinfo", ".pqe-baseline.json",
 ]);
 
 export function detectFileType(relPath: string): FileType | undefined {

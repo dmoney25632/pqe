@@ -10,6 +10,7 @@ const FALLBACK: ToolInfo[] = [
   { name: "scan_path", description: "Scan a folder or repository on your machine for quantum-vulnerable cryptography.", localOnly: true },
   { name: "scan_code", description: "Scan a snippet or file contents and explain every finding.", localOnly: false },
   { name: "check_domain", description: "Check a public website's TLS for post-quantum key exchange.", localOnly: false },
+  { name: "check_ssh", description: "Check an SSH server for post-quantum key exchange and weak algorithms.", localOnly: true },
   { name: "explain_algorithm", description: "Explain an algorithm's quantum risk and what to replace it with.", localOnly: false },
   { name: "get_migration_guide", description: "Get step-by-step migration guidance for a language and library.", localOnly: false },
   { name: "generate_cbom", description: "Write a CycloneDX cryptographic bill of materials (CBOM) for a folder.", localOnly: true },

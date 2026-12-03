@@ -1,9 +1,9 @@
 /** Colourful terminal renderers for scan and domain-check results. */
 import { join, relative } from "node:path";
-import type { DomainCheckResult, Finding, ScanResult, Severity } from "@pqe/core";
+import { suppressedLine, type DomainCheckResult, type Finding, type ScanResult, type Severity, type SshCheckResult } from "@pqe/core";
 import { algorithmName, learnUrl, PRIMITIVE_LABEL, RISK_LABEL, SEVERITIES, sortFindings } from "@pqe/core/mcp";
 import { getAlgorithm } from "@pqe/core/knowledge";
-import { box, type Colors, safe, termWidth, wrap } from "./ui";
+import { box, type Colors, padEnd, safe, termWidth, visibleLength, wrap } from "./ui";
 
 export function severityColor(s: Severity, c: Colors): (t: string) => string {
   switch (s) {
@@ -62,15 +62,20 @@ export function renderScan(r: ScanResult, c: Colors, o: RenderScanOptions = {}):
         "",
         c.dim(`${s.filesScanned} files scanned${s.filesSkipped ? `, ${s.filesSkipped} skipped` : ""} in ${secs}`),
         `${s.findings} finding${s.findings === 1 ? "" : "s"}${sev ? "  " + sev : ""}`,
+        ...(suppressedLine(r) ? [c.dim(`${suppressedLine(r)}${r.findings.some((f) => f.suppression) ? "" : "; --show-suppressed lists them"}`)] : []),
       ].flatMap((l) => l.split("\n")),
       c,
       gc,
     ),
   );
 
-  if (!r.findings.length) {
+  const open = r.findings.filter((f) => !f.suppression);
+  const accepted = r.findings.filter((f) => f.suppression);
+  if (!open.length) {
     out.push("");
-    out.push(c.green("  No quantum-vulnerable cryptography found by pqe's rules."));
+    if (suppressedLine(r)) out.push(c.green("  No open findings: everything pqe found has been accepted (pqe-ignore comments or the baseline)."));
+    else out.push(c.green("  No quantum-vulnerable cryptography found by pqe's rules."));
+    if (accepted.length) out.push(renderSuppressed(r, accepted, c, width, o.cwd));
     out.push(
       c.dim(
         "  " + wrap("That isn't proof of safety: crypto also lives in dependencies, TLS terminators, KMS/HSMs and protocols. Check your endpoints with `pqe check <domain>`.", width - 4, "  "),
@@ -80,7 +85,7 @@ export function renderScan(r: ScanResult, c: Colors, o: RenderScanOptions = {}):
     return out.join("\n");
   }
 
-  const sorted = sortFindings(r.findings);
+  const sorted = sortFindings(open);
   const seen = new Map<string, string>();
   for (const level of SEVERITIES) {
     const group = sorted.filter((f) => f.severity === level);
@@ -98,6 +103,8 @@ export function renderScan(r: ScanResult, c: Colors, o: RenderScanOptions = {}):
       out.push(c.dim(`    … ${group.length - perGroup} more ${level} finding${group.length - perGroup === 1 ? "" : "s"} (use --all, or --json / --md for the full list)`));
     }
   }
+
+  if (accepted.length) out.push(renderSuppressed(r, accepted, c, width, o.cwd));
 
   if (r.inventory.length) {
     out.push("");
@@ -130,6 +137,16 @@ export function renderScan(r: ScanResult, c: Colors, o: RenderScanOptions = {}):
   out.push(c.dim("  Tip: bigger RSA/ECC keys don't fix quantum risk. Migrate to ML-KEM / ML-DSA."));
   out.push("");
   return out.join("\n");
+}
+
+/** --show-suppressed: accepted findings, one line each, with the reason. */
+function renderSuppressed(r: ScanResult, accepted: Finding[], c: Colors, _width: number, cwd?: string): string {
+  const lines = ["", `  ${c.dim(c.inverse(" SUPPRESSED "))} ${c.dim(String(accepted.length))} ${c.dim("(not counted in the grade or --fail-on)")}`];
+  for (const f of sortFindings(accepted)) {
+    const why = f.suppression!.reason ? `: ${safe(f.suppression!.reason)}` : "";
+    lines.push(`    ${c.dim(`${displayPath(r, f, cwd)}:${f.line}:${f.column}`)}  ${f.title} ${c.dim(`· ${f.severity} · ${f.suppression!.kind}${why}`)}`);
+  }
+  return lines.join("\n");
 }
 
 function renderFinding(r: ScanResult, f: Finding, c: Colors, width: number, cwd?: string, sameAs?: string): string {
@@ -205,6 +222,138 @@ export function renderDomain(r: DomainCheckResult, c: Colors): string {
     out.push(c.dim("  " + wrap("Without hybrid PQ key exchange, traffic recorded today could be decrypted by a future quantum computer (harvest now, decrypt later). Turning on X25519MLKEM768 is usually a TLS library, CDN or load-balancer setting.", termWidth() - 4, "  ")));
   }
   out.push(c.dim(`  ${learnUrl()}`));
+  out.push("");
+  return out.join("\n");
+}
+
+/** Detailed output for one SSH server, in the style of renderDomain. */
+export function renderSsh(r: SshCheckResult, c: Colors): string {
+  const out: string[] = [""];
+  const target = `${r.host}${r.port === 22 ? "" : `:${r.port}`}`;
+  if (!r.reachable) {
+    out.push(box([`${c.bold(safe(target))}`, c.red("Unreachable"), r.error ? c.dim(safe(r.error)) : "", r.banner ? c.dim(`banner: ${safe(r.banner)}`) : ""].filter(Boolean), c, c.red));
+    out.push("");
+    return out.join("\n");
+  }
+  const gc = gradeColor(r.grade, c);
+  out.push(
+    box(
+      [
+        `${c.bold(safe(target))}  ${c.dim("post-quantum SSH check")}`,
+        "",
+        `${gc(c.bold(` Grade ${r.grade} `))}  ${c.bold(String(r.score))}${c.dim("/100")}`,
+        ...wrap(r.headline, 70).split("\n"),
+      ],
+      c,
+      gc,
+    ),
+  );
+  const w = termWidth();
+  const row = (label: string, value: string) => out.push(`  ${label.padEnd(20)} ${value}`);
+  const pq = [r.pq.mlkem768x25519 ? "mlkem768x25519-sha256" : "", r.pq.sntrup761x25519 ? "sntrup761x25519-sha512" : "", ...r.pq.otherPqKex].filter(Boolean);
+  out.push("");
+  row("PQ key exchange", r.pq.mlkem768x25519 ? c.green(`yes  ${pq.join(", ")}`) : pq.length ? c.yellow(`yes  ${safe(pq.join(", "))}`) : c.red("no"));
+  if (r.software) row("Server", safe(r.software));
+  row("Key exchange", c.dim(wrap(safe(r.kexAlgorithms.join(", ")), w - 26, " ".repeat(23))));
+  row("Host keys", c.dim(wrap(safe(r.hostKeyAlgorithms.join(", ")), w - 26, " ".repeat(23))));
+  row("Strict KEX", r.strictKex ? c.green("yes") : c.yellow("no"));
+  if (r.weak.length) {
+    const sev = { high: c.red, medium: c.yellow, low: c.dim } as const;
+    row("Weak / legacy", wrap(r.weak.map((x) => sev[x.severity](safe(x.algorithm))).join(", "), w - 26, " ".repeat(23)));
+  }
+  if (r.notes.length) {
+    out.push("");
+    const icon = { good: c.green("✓"), warn: c.yellow("!"), bad: c.red("✗"), info: c.blue("i") };
+    for (const n of r.notes) {
+      out.push(`  ${icon[n.level]} ${c.bold(safe(n.title))}`);
+      if (n.detail) out.push(`    ${c.dim(wrap(safe(n.detail), w - 6, "    "))}`);
+    }
+  }
+  if (r.fix) {
+    out.push("");
+    out.push(`  ${c.bold("Fix")}`);
+    out.push(`    ${wrap(safe(r.fix.summary), w - 6, "    ")}`);
+    if (r.fix.sshdConfig) {
+      out.push("");
+      out.push(`    ${c.dim("# /etc/ssh/sshd_config")}`);
+      for (const l of r.fix.sshdConfig.split("\n")) out.push(`    ${l.startsWith("#") ? c.dim(safe(l)) : c.cyan(safe(l))}`);
+    }
+    out.push("");
+    out.push(`    ${c.dim("# verify")}`);
+    for (const v of r.fix.verify) {
+      const [cmd, comment] = v.split(/\s{3}#\s/);
+      out.push(`    ${c.cyan(safe(cmd))}${comment ? c.dim(`   # ${safe(comment)}`) : ""}`);
+    }
+  }
+  out.push("");
+  out.push(c.dim(`  ${learnUrl()}`));
+  out.push("");
+  return out.join("\n");
+}
+
+/** Simple left-aligned table; cells may contain ANSI colour. */
+export function table(headers: string[], rows: string[][], c: Colors): string {
+  const widths = headers.map((h, i) => Math.max(visibleLength(h), ...rows.map((r) => visibleLength(r[i] ?? ""))));
+  const line = (cells: string[]) => "  " + cells.map((cell, i) => (i === cells.length - 1 ? cell : padEnd(cell, widths[i]!))).join("  ").trimEnd();
+  return [line(headers.map((h) => c.bold(h))), line(widths.map((n) => c.dim("─".repeat(n)))), ...rows.map(line)].join("\n");
+}
+
+const short = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
+
+/** "yes" when visitors get PQ, "partial" when supported but not preferred, else "no". */
+export function domainPqStatus(r: DomainCheckResult): "yes" | "partial" | "no" | "error" {
+  if (!r.reachable) return "error";
+  // `preferred` is always set by checkDomain; fall back to the negotiated group for older/cached results.
+  if (r.pq.preferred ?? /mlkem|kyber/i.test(r.pq.negotiatedGroup ?? "")) return "yes";
+  if (r.pq.x25519mlkem768 || r.pq.otherGroups.length) return "partial";
+  return "no";
+}
+
+export function renderDomainTable(results: DomainCheckResult[], c: Colors): string {
+  const pqc = { yes: c.green("yes"), partial: c.yellow("partial"), no: c.red("no"), error: c.dim("-") };
+  const rows = results.map((r) => {
+    const target = safe(short(`${r.host}${r.port === 443 ? "" : `:${r.port}`}`, 40));
+    if (!r.reachable) return [target, c.red("—"), pqc.error, c.red("unreachable"), "", "", ""];
+    const k = r.certificate;
+    const key = k ? (k.curve ? `${k.keyType} ${k.curve}` : `${k.keyType}${k.keyBits ? `-${k.keyBits}` : ""}`) : "";
+    const days = k ? (k.daysRemaining < 0 ? c.red(String(k.daysRemaining)) : k.daysRemaining <= 14 ? c.yellow(String(k.daysRemaining)) : String(k.daysRemaining)) : "";
+    return [target, gradeColor(r.grade, c)(r.grade), pqc[domainPqStatus(r)], safe(short(r.pq.negotiatedGroup ?? "?", 24)), safe(short((r.tls.version ?? "?").replace(/^TLSv/, ""), 8)), safe(short(key, 20)), days];
+  });
+  const out = ["", table(["Host", "Grade", "PQ", "Group", "TLS", "Cert key", "Days"], rows, c), ""];
+  const n = results.length;
+  const yes = results.filter((r) => domainPqStatus(r) === "yes").length;
+  const partial = results.filter((r) => domainPqStatus(r) === "partial").length;
+  const down = results.filter((r) => !r.reachable);
+  const extra = [partial ? `${partial} more support${partial === 1 ? "s" : ""} it but ${partial === 1 ? "doesn't" : "don't"} prefer it` : "", down.length ? `${down.length} unreachable` : ""].filter(Boolean);
+  out.push(`  ${c.bold(`${yes} of ${n} host${n === 1 ? "" : "s"} use${n === 1 ? "s" : ""} post-quantum key exchange`)}${extra.length ? c.dim(` (${extra.join(", ")})`) : ""}.`);
+  for (const r of down) out.push(c.dim(`  ${safe(r.host)}: ${safe(r.error ?? "unreachable")}`));
+  out.push(c.dim(`  Details for one host: pqe check <host>`));
+  out.push("");
+  return out.join("\n");
+}
+
+export function sshPqStatus(r: SshCheckResult): "mlkem" | "sntrup" | "other" | "no" | "error" {
+  if (!r.reachable) return "error";
+  return r.pq.mlkem768x25519 ? "mlkem" : r.pq.sntrup761x25519 ? "sntrup" : r.pq.otherPqKex.length ? "other" : "no";
+}
+
+export function renderSshTable(results: SshCheckResult[], c: Colors): string {
+  const pqc = { mlkem: c.green("yes (ML-KEM)"), sntrup: c.green("yes (sntrup)"), other: c.yellow("non-standard"), no: c.red("no"), error: c.dim("-") };
+  const rows = results.map((r) => {
+    const target = safe(short(`${r.host}${r.port === 22 ? "" : `:${r.port}`}`, 40));
+    if (!r.reachable) return [target, c.red("—"), pqc.error, c.red("unreachable"), ""];
+    const high = r.weak.filter((w) => w.severity === "high").length;
+    const med = r.weak.filter((w) => w.severity === "medium").length;
+    const weak = high ? c.red(`${high + med}`) : med ? c.yellow(String(med)) : c.green("0");
+    return [target, gradeColor(r.grade, c)(r.grade), pqc[sshPqStatus(r)], safe(short(r.software ?? "?", 32)), weak];
+  });
+  const out = ["", table(["Host", "Grade", "PQ kex", "Server", "Weak"], rows, c), ""];
+  const n = results.length;
+  const yes = results.filter((r) => r.reachable && r.pq.offered).length;
+  const down = results.filter((r) => !r.reachable);
+  out.push(`  ${c.bold(`${yes} of ${n} SSH server${n === 1 ? "" : "s"} offer${n === 1 ? "s" : ""} post-quantum key exchange`)}${down.length ? c.dim(` (${down.length} unreachable)`) : ""}.`);
+  for (const r of down) out.push(c.dim(`  ${safe(r.host)}: ${safe(r.error ?? "unreachable")}`));
+  out.push(c.dim(`  Details and fixes for one server: pqe ssh <host>`));
   out.push("");
   return out.join("\n");
 }

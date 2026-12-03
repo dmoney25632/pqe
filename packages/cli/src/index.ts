@@ -8,6 +8,7 @@ import { EXPLAIN_HELP, GUIDE_HELP, runExplain, runGuide } from "./commands/expla
 import { LEARN_HELP, runLearn } from "./commands/learn";
 import { MCP_HELP, runMcp } from "./commands/mcp";
 import { runScan, SCAN_HELP } from "./commands/scan";
+import { runSsh, SSH_HELP } from "./commands/ssh";
 import { colorEnabled, colors } from "./ui";
 
 export function mainHelp(): string {
@@ -19,7 +20,8 @@ ${c.bold("Usage")}
 
 ${c.bold("Commands")}
   ${c.cyan("scan [path]")}         Scan code for RSA/ECC/DH and weak crypto (default: .)
-  ${c.cyan("check <domain>")}      Check a website's TLS for post-quantum key exchange
+  ${c.cyan("check <domain>...")}   Check websites' TLS for post-quantum key exchange
+  ${c.cyan("ssh <host>...")}       Check SSH servers for post-quantum key exchange
   ${c.cyan("explain <algorithm>")} What an algorithm is, its quantum risk, what replaces it
   ${c.cyan("guide <algorithm>")}   Migration guides with before/after code (--lang)
   ${c.cyan("learn [slug]")}        Read the Learn articles in your terminal
@@ -34,6 +36,7 @@ ${c.bold("Examples")}
   npx -y pqe scan
   npx -y pqe scan --sarif -o pqe.sarif --fail-on high
   npx -y pqe check example.com
+  npx -y pqe ssh github.com
   claude mcp add pqe -- npx -y pqe mcp
 
 ${c.dim(SITE_URL)}`;
@@ -42,6 +45,7 @@ ${c.dim(SITE_URL)}`;
 const COMMANDS: Record<string, { run: (argv: string[]) => Promise<number>; help: string }> = {
   scan: { run: runScan, help: SCAN_HELP },
   check: { run: runCheck, help: CHECK_HELP },
+  ssh: { run: runSsh, help: SSH_HELP },
   explain: { run: runExplain, help: EXPLAIN_HELP },
   guide: { run: runGuide, help: GUIDE_HELP },
   learn: { run: runLearn, help: LEARN_HELP },

@@ -3,8 +3,12 @@
  * and positionals. Unknown flags are errors, so typos don't silently do nothing.
  */
 export interface FlagSpec {
-  /** "boolean" flags take no value; "string" take one; "list" is a repeatable/comma-separated string. */
-  type: "boolean" | "string" | "list";
+  /**
+   * "boolean" flags take no value; "string" take one; "list" is a repeatable/comma-separated string.
+   * "optional" takes a value only as `--x=v` or when the next argument ends in `.json` (so `--x src` keeps
+   * `src` as a positional); bare `--x` is `true`, `--no-x` is `false`.
+   */
+  type: "boolean" | "string" | "list" | "optional";
   short?: string;
 }
 
@@ -31,7 +35,8 @@ export function parseArgs(argv: string[], spec: Record<string, FlagSpec>): Parse
       const eq = arg.indexOf("=");
       name = eq >= 0 ? arg.slice(2, eq) : arg.slice(2);
       value = eq >= 0 ? arg.slice(eq + 1) : undefined;
-      if (!(name in spec) && name.startsWith("no-") && spec[name.slice(3)]?.type === "boolean") {
+      const negated = spec[name.slice(3)]?.type;
+      if (!(name in spec) && name.startsWith("no-") && (negated === "boolean" || negated === "optional")) {
         flags[name.slice(3)] = false;
         continue;
       }
@@ -47,6 +52,12 @@ export function parseArgs(argv: string[], spec: Record<string, FlagSpec>): Parse
     if (s.type === "boolean") {
       if (value !== undefined) flags[name] = !/^(false|0|no)$/i.test(value);
       else flags[name] = true;
+      continue;
+    }
+    if (s.type === "optional") {
+      if (value === undefined && argv[i + 1] !== undefined && /\.json$/i.test(argv[i + 1]!) && !argv[i + 1]!.startsWith("-")) value = argv[++i];
+      if (value === "") throw new UsageError(`Option --${name} needs a value after "="`);
+      flags[name] = value ?? true;
       continue;
     }
     if (value === undefined) {

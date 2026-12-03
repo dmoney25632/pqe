@@ -208,6 +208,7 @@ export const CLIENTS: Client[] = [
       { kind: "command", command: "npx -y pqe scan ." },
       { kind: "text", text: "Scans the current folder and prints a graded report. Nothing leaves your machine." },
       { kind: "command", label: "Machine-readable output", command: "npx -y pqe scan --json -o pqe.json" },
+      { kind: "command", label: "Accept today's findings, then fail only on new ones (commit .pqe-baseline.json)", command: "npx -y pqe scan --write-baseline && npx -y pqe scan --fail-on high" },
       { kind: "command", label: "Check a website", command: "npx -y pqe check example.com" },
       { kind: "command", label: "Explain an algorithm", command: "npx -y pqe explain rsa" },
     ],
@@ -240,6 +241,8 @@ jobs:
           fail-on: high
 `,
       },
+      { kind: "text", text: "Legacy crypto you can't change yet? Run this once and commit the file: the job then fails only on new findings, and accepted ones show as suppressed in code scanning. The action uses `.pqe-baseline.json` automatically when it exists." },
+      { kind: "command", label: "Create the baseline", command: "npx -y pqe scan --write-baseline" },
     ],
   },
 ];

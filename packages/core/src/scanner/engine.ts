@@ -11,6 +11,7 @@ import { detectDependencies } from "./rules/deps";
 import { detectPem, detectSshPublicKeys, type KeyHit } from "./rules/keys";
 import type { MatchCtx, Pick, Rule, RuleKind } from "./rules/types";
 import { adjustSeverity, baseSeverity, severityRank } from "./severity";
+import { assignFingerprints, markInlineSuppressions } from "./suppress";
 import { lex, rangeAt, lineStarts, lineText, position, sanitizeSnippet, stripControl } from "./text";
 
 interface Hit {
@@ -367,7 +368,10 @@ export function scanText(relPath: string, raw: string, type: FileType, warnings?
     });
   }
 
-  return dedupe(built).map(({ kind: _k, ...f }) => f);
+  const findings: Finding[] = dedupe(built).map(({ kind: _k, ...f }) => f);
+  assignFingerprints(findings);
+  if (raw.includes("pqe-ignore")) markInlineSuppressions(findings, (n) => lineText(raw, starts, n));
+  return findings;
 }
 
 const CONF_RANK: Record<Confidence, number> = { low: 0, medium: 1, high: 2 };

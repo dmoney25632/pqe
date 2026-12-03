@@ -64,7 +64,7 @@ describe("tool registration", () => {
   it("local server exposes filesystem tools", async () => {
     const c = await connect(true);
     const names = (await c.listTools()).tools.map((t) => t.name).sort();
-    expect(names).toEqual(["check_domain", "explain_algorithm", "generate_cbom", "get_migration_guide", "pq_readiness_plan", "scan_code", "scan_path"]);
+    expect(names).toEqual(["check_domain", "check_ssh", "explain_algorithm", "generate_cbom", "get_migration_guide", "pq_readiness_plan", "scan_code", "scan_path"]);
     const t = (await c.listTools()).tools.find((x) => x.name === "check_domain")!;
     expect(t.annotations?.openWorldHint).toBe(true);
     expect(t.annotations?.readOnlyHint).toBe(true);
@@ -76,6 +76,7 @@ describe("tool registration", () => {
     const tools = (await c.listTools()).tools;
     expect(tools.map((t) => t.name)).not.toContain("scan_path");
     expect(tools.map((t) => t.name)).not.toContain("generate_cbom");
+    expect(tools.map((t) => t.name)).not.toContain("check_ssh");
     const plan = tools.find((t) => t.name === "pq_readiness_plan")!;
     expect(Object.keys((plan.inputSchema as { properties: object }).properties)).not.toContain("path");
   });

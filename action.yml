@@ -38,6 +38,10 @@ inputs:
     description: "Set to 'true' to skip tests, fixtures, examples and vendored code."
     required: false
     default: "false"
+  baseline:
+    description: "Baseline file of accepted findings (create it once with `pqe scan --write-baseline`, then commit it). Findings listed in it don't fail the job and are reported to code scanning as suppressed. Used only if the file exists; set to '' to ignore baselines entirely."
+    required: false
+    default: ".pqe-baseline.json"
   upload-sarif:
     description: "Upload the SARIF report to GitHub code scanning (needs `permissions: security-events: write`)."
     required: false
@@ -76,6 +80,7 @@ runs:
         PQE_EXCLUDE: ${{ inputs.exclude }}
         PQE_NO_TESTS: ${{ inputs.no-tests }}
         PQE_SARIF: ${{ inputs.sarif-file }}
+        PQE_BASELINE: ${{ inputs.baseline }}
         PQE_VERSION: ${{ inputs.version }}
         FORCE_COLOR: "1"
       run: |
@@ -89,6 +94,14 @@ runs:
         [ -n "$PQE_MIN_SEVERITY" ] && args+=(--min-severity "$PQE_MIN_SEVERITY")
         [ -n "$PQE_EXCLUDE" ] && args+=(--exclude "$PQE_EXCLUDE")
         [ "$PQE_NO_TESTS" = "true" ] && args+=(--no-tests)
+        # Baseline: use it when the file exists; '' turns baselines off (including a .pqe-baseline.json in the scanned dir).
+        if [ -z "$PQE_BASELINE" ]; then
+          args+=(--no-baseline)
+        elif [ -f "$PQE_BASELINE" ]; then
+          args+=("--baseline=$PQE_BASELINE")
+        elif [ "$PQE_BASELINE" != ".pqe-baseline.json" ]; then
+          echo "::warning::Baseline file not found, scanning without it."
+        fi
         # `--` so a path starting with "-" is never parsed as an option.
         args+=(-- "$PQE_PATH")
         set +e

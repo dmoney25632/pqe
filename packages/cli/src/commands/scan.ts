@@ -1,6 +1,19 @@
-import { mkdirSync, statSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import { scan, toCBOM, toMarkdown, toSARIF, VERSION, type ScanResult, type Severity } from "@pqe/core";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import {
+  BASELINE_FILE,
+  BaselineError,
+  createBaseline,
+  parseBaseline,
+  scan,
+  toCBOM,
+  toMarkdown,
+  toSARIF,
+  VERSION,
+  type Baseline,
+  type ScanResult,
+  type Severity,
+} from "@pqe/core";
 import { atLeast, SEVERITIES } from "@pqe/core/mcp";
 import { parseArgs, UsageError } from "../args";
 import { renderScan } from "../render";
@@ -25,12 +38,28 @@ Filters
   --exclude <glob>       Extra gitignore-style pattern to skip (repeatable, comma-separated)
 
 CI
-  --fail-on <sev>        Exit 1 if any finding is at least this severity (critical|high|medium|low|info)
+  --fail-on <sev>        Exit 1 if any finding is at least this severity (critical|high|medium|low|info).
+                         Suppressed findings (pqe-ignore comments, baseline) never fail the build.
+  --write-baseline[=file]
+                         Accept every current finding: write their fingerprints to a baseline file
+                         (default: .pqe-baseline.json in the scanned directory). Exits 0.
+  --baseline[=file]      Hide findings listed in a baseline file. .pqe-baseline.json in the scanned
+                         directory is used automatically when it exists.
+  --no-baseline          Don't use any baseline file
+  --show-suppressed      List suppressed findings too, marked as suppressed (still not counted)
+
+Suppressing a finding in code
+  Add a comment containing pqe-ignore on the line, or on its own line directly above:
+    rsa.generate(2048) // pqe-ignore: legacy partner API, tracked in JIRA-12
+    # pqe-ignore[rsa] only accepts RSA findings on the next line
+  Skip whole paths with a .pqeignore file (gitignore syntax) in the scanned directory.
 
 Examples
   pqe scan
   pqe scan src --min-severity high
   pqe scan --sarif -o pqe.sarif --fail-on high
+  pqe scan --write-baseline            # once; commit .pqe-baseline.json
+  pqe scan --fail-on high              # then CI fails only on new findings
   pqe scan --cbom -o cbom.json --no-tests`;
 
 const SPEC = {
@@ -44,6 +73,9 @@ const SPEC = {
   tests: { type: "boolean" },
   exclude: { type: "list" },
   "fail-on": { type: "string" },
+  baseline: { type: "optional" },
+  "write-baseline": { type: "optional" },
+  "show-suppressed": { type: "boolean" },
   color: { type: "boolean" },
   quiet: { type: "boolean", short: "q" },
   help: { type: "boolean", short: "h" },
@@ -81,10 +113,34 @@ export function serialize(r: ScanResult, format: Exclude<ScanFormat, "pretty">):
   }
 }
 
-/** Count findings that should fail CI. */
+/** Count findings that should fail CI. Suppressed (accepted) findings never do. */
 export function failingCount(r: ScanResult, failOn: Severity | undefined): number {
   if (!failOn) return 0;
-  return r.findings.filter((f) => atLeast(f.severity, failOn)).length;
+  return r.findings.filter((f) => !f.suppression && atLeast(f.severity, failOn)).length;
+}
+
+function readBaseline(file: string): Baseline {
+  let text: string;
+  try {
+    text = readFileSync(file, "utf8");
+  } catch (e) {
+    throw new UsageError(`Cannot read baseline ${safe(file)}: ${(e as NodeJS.ErrnoException).code === "ENOENT" ? "no such file" : (e as Error).message}`);
+  }
+  try {
+    return parseBaseline(text);
+  } catch (e) {
+    if (e instanceof BaselineError) throw new UsageError(`Invalid baseline ${safe(file)}: ${e.message}`);
+    throw e;
+  }
+}
+
+/** The directory a default .pqe-baseline.json lives in: the scan root, or a scanned file's directory. */
+function baselineDir(root: string): string {
+  try {
+    return statSync(root).isDirectory() ? root : dirname(root);
+  } catch {
+    return root;
+  }
 }
 
 export async function runScan(argv: string[]): Promise<number> {
@@ -107,6 +163,19 @@ export async function runScan(argv: string[]): Promise<number> {
   const minSeverity = parseSeverity(flags["min-severity"], "--min-severity");
   const failOn = parseSeverity(flags["fail-on"], "--fail-on");
 
+  // Baselines: an explicit --baseline <file> must exist; the default file is used only when present.
+  const defaultBaseline = join(baselineDir(root), BASELINE_FILE);
+  const baselineFlag = flags.baseline as string | boolean | undefined;
+  const writeFlag = flags["write-baseline"] as string | boolean | undefined;
+  if (writeFlag === false) throw new UsageError("--no-write-baseline is not an option; just leave out --write-baseline.");
+  const writeTo = writeFlag === undefined ? undefined : typeof writeFlag === "string" ? resolve(writeFlag) : defaultBaseline;
+  let baselinePath: string | undefined;
+  if (typeof baselineFlag === "string") baselinePath = resolve(baselineFlag);
+  else if (baselineFlag === true) baselinePath = defaultBaseline;
+  // When rewriting, the default file is the one being replaced: don't fail on it if it is broken.
+  else if (baselineFlag === undefined && !writeTo && existsSync(defaultBaseline)) baselinePath = defaultBaseline;
+  const baseline = baselinePath ? readBaseline(baselinePath) : undefined;
+
   const stderrTTY = Boolean(process.stderr.isTTY) && !flags.quiet;
   if (stderrTTY) process.stderr.write(`Scanning ${safe(root)} …`);
   let result: ScanResult;
@@ -116,6 +185,9 @@ export async function runScan(argv: string[]): Promise<number> {
       exclude: flags.exclude as string[] | undefined,
       minSeverity,
       includeTests: flags.tests === false ? false : undefined,
+      // When writing a baseline, every current finding is reported (and recorded), old baseline or not.
+      baseline: writeTo ? undefined : baseline,
+      showSuppressed: Boolean(flags["show-suppressed"]),
     });
   } finally {
     if (stderrTTY) process.stderr.write("\r\x1b[2K");
@@ -139,6 +211,21 @@ export async function runScan(argv: string[]): Promise<number> {
     // terminal escape sequences when a person is looking at it.
     const body = serialize(result, format);
     process.stdout.write(format === "md" && process.stdout.isTTY ? safeMultiline(body) : body);
+  }
+
+  if (writeTo) {
+    // Keep reasons people wrote into the previous baseline (the one being replaced, or the one in use).
+    const previous = existsSync(writeTo) ? (() => { try { return parseBaseline(readFileSync(writeTo, "utf8")); } catch { return undefined; } })() : baseline;
+    const b = createBaseline(result, previous ?? baseline);
+    mkdirSync(dirname(writeTo), { recursive: true });
+    writeFileSync(writeTo, JSON.stringify(b, null, 2) + "\n");
+    if (!flags.quiet) {
+      process.stderr.write(
+        `Wrote baseline with ${b.fingerprints.length} finding${b.fingerprints.length === 1 ? "" : "s"} to ${safe(writeTo)}.\n` +
+          `Commit it: later scans hide these findings and --fail-on only fails on new ones.\n`,
+      );
+    }
+    return 0;
   }
 
   const failing = failingCount(result, failOn);

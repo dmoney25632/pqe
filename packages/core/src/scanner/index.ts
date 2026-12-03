@@ -8,9 +8,20 @@ import { scanText } from "./engine";
 import { detectFileType } from "./lang";
 import { summarize, computeScore, headline } from "./score";
 import { severityRank } from "./severity";
+import { IGNORE_FILE, markBaselineSuppressions } from "./suppress";
 import { unscannableReason, walk } from "./walk";
 
 export { scanText, setGuideLookup, findingId } from "./engine";
+export {
+  BASELINE_FILE,
+  IGNORE_FILE,
+  BaselineError,
+  createBaseline,
+  parseBaseline,
+  parseIgnoreDirective,
+  type Baseline,
+  type BaselineEntry,
+} from "./suppress";
 export { EXTRA_ALGORITHM_IDS } from "./algorithms";
 
 const ignore = (ignoreFactory as unknown as { default?: () => Ignore }).default ?? (ignoreFactory as unknown as () => Ignore);
@@ -30,16 +41,24 @@ function finish(
   const includeTests = opts.includeTests ?? true;
   const min: Severity = opts.minSeverity ?? "info";
   const kept = all.filter((f) => includeTests || !f.inTestOrVendor).sort(compareFindings);
-  const findings = kept.filter((f) => severityRank(f.severity) >= severityRank(min));
-  const summary = summarize(findings, meta.filesScanned, meta.filesSkipped);
+  markBaselineSuppressions(kept, opts.baseline);
+  // Suppressed (pqe-ignore / baseline) findings don't count towards the summary or CI gating, but the
+  // score and grade still include them: accepting a risk doesn't remove it, so the grade shows real exposure.
+  const active = kept.filter((f) => !f.suppression);
+  const acceptedAll = kept.length - active.length;
+  const shown = kept.filter((f) => severityRank(f.severity) >= severityRank(min));
+  const accepted = shown.filter((f) => f.suppression);
+  const findings = opts.showSuppressed ? shown : shown.filter((f) => !f.suppression);
+  const summary = summarize(findings.filter((f) => !f.suppression), meta.filesScanned, meta.filesSkipped);
   // Score, grade and headline describe the whole scan, not just what minSeverity displays.
   const { score, grade } = computeScore(kept);
   summary.score = score;
   summary.grade = grade;
-  summary.headline = headline(kept, meta.filesScanned);
+  summary.headline = headline(active, meta.filesScanned, acceptedAll);
 
+  // The inventory lists all crypto seen, accepted or not: suppression is risk acceptance, not removal.
   const inv = new Map<string, { count: number; files: Set<string> }>();
-  for (const f of findings) {
+  for (const f of shown) {
     const e = inv.get(f.algorithmId) ?? { count: 0, files: new Set<string>() };
     e.count++;
     e.files.add(f.file);
@@ -58,6 +77,11 @@ function finish(
     findings,
     inventory,
     warnings: meta.warnings,
+    suppressed: {
+      inline: accepted.filter((f) => f.suppression!.kind === "inline").length,
+      baseline: accepted.filter((f) => f.suppression!.kind === "baseline").length,
+      findings: opts.showSuppressed ? [] : accepted,
+    },
   };
 }
 
@@ -104,7 +128,10 @@ export function scanFiles(
   const warnings: string[] = [];
   const maxFileBytes = opts.maxFileBytes ?? DEFAULT_MAX_BYTES;
   const maxFiles = opts.maxFiles ?? DEFAULT_MAX_FILES;
-  const extra = opts.exclude?.length ? ignore().add(opts.exclude) : undefined;
+  // A `.pqeignore` among the supplied files works like the one at a scan root.
+  const pqeignore = files.find((f) => f.path.replace(/\\/g, "/").replace(/^\.?\/+/, "") === IGNORE_FILE)?.content;
+  const patterns = [...(opts.exclude ?? []), ...(pqeignore ? pqeignore.split(/\r?\n/) : [])];
+  const extra = patterns.length ? ignore().add(patterns) : undefined;
   let filesScanned = 0;
   let filesSkipped = 0;
   const all: Finding[] = [];
