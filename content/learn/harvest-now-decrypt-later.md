@@ -105,12 +105,12 @@ You can't change z. You can change the other two:
 
 ## What to do about it: a short checklist
 
-1. **Check your public endpoints.** Use pqe's website checker or `npx -y pqe check yourdomain.com` to see whether each hostname negotiates `X25519MLKEM768` (the hybrid that browsers send). If you're behind Cloudflare or another CDN, the browser-facing side is probably already done; check the **origin** connection too.
+1. **Check your public endpoints.** Use pqe's website checker or `npx -y pqe-cli check yourdomain.com` to see whether each hostname negotiates `X25519MLKEM768` (the hybrid that browsers send). If you're behind Cloudflare or another CDN, the browser-facing side is probably already done; check the **origin** connection too.
 2. **Check internal and service-to-service TLS.** Old runtimes are the usual blocker: Node.js 20 ships OpenSSL 3.0 and can't negotiate ML-KEM; Node.js 22.20+, 24 and 26 ship OpenSSL 3.5. Load balancers often need a specific post-quantum security policy (for example, AWS's `-PQ-` TLS policies).
 3. **Remove pinned classical-only settings.** A config like `ecdhCurve: 'P-256:P-384'` or an nginx `ssl_ecdh_curve prime256v1` line written years ago for "hardening" now *disables* post-quantum key exchange.
 4. **Upgrade SSH.** OpenSSH 10.0+ uses `mlkem768x25519-sha256` by default; 9.0–9.9 use `sntrup761x25519-sha512`, also post-quantum. Older servers and network appliances need upgrades.
 5. **Find envelope encryption with RSA or ECC.** Data keys wrapped with RSA-OAEP or ECIES for long-term storage need a plan: migrate to ML-KEM (often in a hybrid construction) or to symmetric key wrapping inside a KMS.
-6. **Scan the code.** `npx -y pqe scan .` finds the RSA, ECDH and X25519 usage, TLS configuration and SSH settings in your repositories, so the inventory isn't guesswork.
+6. **Scan the code.** `npx -y pqe-cli scan .` finds the RSA, ECDH and X25519 usage, TLS configuration and SSH settings in your repositories, so the inventory isn't guesswork.
 
 The [migration playbook](migration-playbook) turns this into a full plan.
 

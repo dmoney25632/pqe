@@ -1,6 +1,6 @@
 /**
  * End-to-end: start the BUILT CLI (`node dist/index.js mcp`) and talk to it with the real MCP SDK
- * client over stdio, like Claude Desktop / Cursor would. Run `npm run build -w pqe` first.
+ * client over stdio, like Claude Desktop / Cursor would. Run `npm run build -w pqe-cli` first.
  * Any stray output on stdout would corrupt the protocol and fail these tests.
  */
 import { existsSync, readdirSync, statSync } from "node:fs";

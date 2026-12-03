@@ -89,7 +89,7 @@ echo | openssl s_client -connect your-host:443 2>/dev/null | grep "Negotiated TL
 # Negotiated TLS1.3 group: X25519MLKEM768
 
 # Or use pqe's checker
-npx -y pqe check your-host.example
+npx -y pqe-cli check your-host.example
 \`\`\`
 `,
   },
@@ -178,7 +178,7 @@ assert.deepEqual(open(privateKey, seal(publicKey, msg)), msg);
 console.log(encapsulate(publicKey).ciphertext.length); // 1088
 \`\`\`
 
-Run \`npx -y pqe scan .\` afterwards: remaining \`publicEncrypt\`/RSA-OAEP call sites are listed as findings.
+Run \`npx -y pqe-cli scan .\` afterwards: remaining \`publicEncrypt\`/RSA-OAEP call sites are listed as findings.
 `,
   },
   {

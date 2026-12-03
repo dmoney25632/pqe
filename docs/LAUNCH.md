@@ -11,7 +11,7 @@ Copy used everywhere:
 | One-liner (≤ 100 chars) | Find quantum-vulnerable crypto (RSA, ECC, DH) in code and check sites for post-quantum TLS. |
 | Website | https://pqe-indol.vercel.app |
 | Hosted MCP (no auth) | https://pqe-indol.vercel.app/api/mcp |
-| Local MCP | `npx -y pqe mcp` |
+| Local MCP | `npx -y pqe-cli mcp` |
 | Repo | https://github.com/dmoney25632/pqe |
 | Registry name | `io.github.dmoney25632/pqe` |
 | Privacy | https://pqe-indol.vercel.app/privacy |
@@ -41,7 +41,7 @@ Copy used everywhere:
       and npm/directories use these for links.
 - [ ] Versions match: `packages/cli/package.json`, `action.yml` default, `server.json` (`version` **and**
       `packages[0].version`).
-- [ ] `npm pack -w pqe --dry-run` shows `dist/`, `dist/learn/`, `README.md`, `LICENSE`.
+- [ ] `npm pack -w pqe-cli --dry-run` shows `dist/`, `dist/learn/`, `README.md`, `LICENSE`.
 - [ ] Hosted endpoint answers: `curl -s -X POST https://pqe-indol.vercel.app/api/mcp -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"smoke","version":"0"}}}'`
 
 ### Step 1: npm
@@ -51,10 +51,10 @@ First publish is manual (see [RELEASING.md](RELEASING.md) for trusted publishing
 ```bash
 npm login
 npm ci && npm test && npm run build
-npm pack -w pqe --dry-run
-npm publish -w pqe --access public --provenance=false   # publishConfig sets provenance: true, which only works in CI
+npm pack -w pqe-cli --dry-run
+npm publish -w pqe-cli --access public --provenance=false   # publishConfig sets provenance: true, which only works in CI
 npm view pqe mcpName          # must print io.github.dmoney25632/pqe
-npx -y pqe@0.1.0 --version    # smoke test from a clean dir
+npx -y pqe-cli@0.1.0 --version    # smoke test from a clean dir
 ```
 
 ### Step 2: GitHub release (+ Action on Marketplace)
@@ -128,7 +128,7 @@ Legend: ✅ verified on 2026-12-03 · ⚠️ partly verified · ❓ unverified
 - Line to paste (fix the Glama slug if it differs):
 
 ```markdown
-- [dmoney25632/pqe](https://github.com/dmoney25632/pqe) [![dmoney25632/pqe MCP server](https://glama.ai/mcp/servers/dmoney25632/pqe/badges/score.svg)](https://glama.ai/mcp/servers/dmoney25632/pqe) 📇 ☁️ 🏠 🍎 🪟 🐧 - Find quantum-vulnerable crypto (RSA, ECC, DH) in code across 13 languages, check any site's TLS for post-quantum key exchange (X25519MLKEM768) and get before/after migration code. Hosted at `https://pqe-indol.vercel.app/api/mcp` or local via `npx -y pqe mcp`.
+- [dmoney25632/pqe](https://github.com/dmoney25632/pqe) [![dmoney25632/pqe MCP server](https://glama.ai/mcp/servers/dmoney25632/pqe/badges/score.svg)](https://glama.ai/mcp/servers/dmoney25632/pqe) 📇 ☁️ 🏠 🍎 🪟 🐧 - Find quantum-vulnerable crypto (RSA, ECC, DH) in code across 13 languages, check any site's TLS for post-quantum key exchange (X25519MLKEM768) and get before/after migration code. Hosted at `https://pqe-indol.vercel.app/api/mcp` or local via `npx -y pqe-cli mcp`.
 ```
 
 PR title: `Add pqe (post-quantum crypto scanner and TLS checker)`. PR body: one sentence + "Glama listing: <url>, linked from README badge".
@@ -273,7 +273,7 @@ Recommended: post the tool in the monthly tool thread, and save a standalone lin
 pqe — open-source post-quantum readiness checks (Apache-2.0).
 
 - TLS: sends a TLS 1.3 ClientHello with an X25519MLKEM768 key share and reports the group the server picks
-  (web: https://pqe-indol.vercel.app/check, CLI: `npx pqe check host`, bulk via --file).
+  (web: https://pqe-indol.vercel.app/check, CLI: `npx pqe-cli check host`, bulk via --file).
 - SSH: reads the KEXINIT offer to see if mlkem768x25519-sha256 / sntrup761x25519 are offered, no login.
 - Code: static scan for RSA/ECC/DH and weak primitives in 13 languages, configs, PEM keys and deps;
   SARIF + CycloneDX 1.6 CBOM; GitHub Action with baseline support.
@@ -319,7 +319,7 @@ No sign-up, no tracking. Feedback welcome: https://github.com/dmoney25632/pqe
 - [ ] Watch https://github.com/dmoney25632/pqe/issues (the `checker accuracy` and `scanner accuracy` labels come from the
       issue templates) and reply within a day.
 - [ ] Watch Vercel runtime errors and rate-limit hits on `/api/check` and `/api/mcp`; adjust limits if real users get blocked.
-- [ ] Smoke-test after any spike: website check, hosted MCP `initialize`, `npx -y pqe@latest --version`.
+- [ ] Smoke-test after any spike: website check, hosted MCP `initialize`, `npx -y pqe-cli@latest --version`.
 
 **First two weeks**
 - [ ] Turn every "result looks wrong" report into a test fixture before fixing.

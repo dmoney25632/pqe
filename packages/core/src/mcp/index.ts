@@ -1,7 +1,7 @@
 // OWNER: interfaces agent.
 /**
  * The pqe MCP tools, resources and prompts. One definition, used by:
- *  - the local stdio server (`npx -y pqe mcp`, allowFilesystem: true)
+ *  - the local stdio server (`npx -y pqe-cli mcp`, allowFilesystem: true)
  *  - the remote HTTP server on the website (allowFilesystem: false: only tools that take content/hosts)
  */
 import { closeSync, constants as fsConstants, lstatSync, mkdirSync, openSync, realpathSync, statSync, writeSync } from "node:fs";
@@ -35,7 +35,7 @@ export { loadLearnArticles, getLearnArticle, findLearnDir, learnDirCandidates, p
 
 export interface PqeToolOptions {
   /**
-   * true for the local stdio server (`npx pqe mcp`): enables scan_path, which reads the user's disk.
+   * true for the local stdio server (`npx pqe-cli mcp`): enables scan_path, which reads the user's disk.
    * false for the remote HTTP server on the website: only tools that take content/hosts as input.
    */
   allowFilesystem: boolean;
@@ -114,7 +114,7 @@ export function parseHostInput(input: string, port?: number): { host: string; po
   return { host: s, port: p ?? 443 };
 }
 
-const INTERNAL_HOST_MSG = "The hosted pqe server only checks public hosts. Run `npx -y pqe check` locally for internal ones.";
+const INTERNAL_HOST_MSG = "The hosted pqe server only checks public hosts. Run `npx -y pqe-cli check` locally for internal ones.";
 
 /**
  * On the remote server, refuse unusual ports and obviously internal names/IPs up front. The
@@ -123,7 +123,7 @@ const INTERNAL_HOST_MSG = "The hosted pqe server only checks public hosts. Run `
  */
 function guardRemoteHost(host: string, port: number): string {
   if (!isPublicTlsPort(port)) {
-    throw new Error(`The hosted pqe server only checks standard TLS ports (${PUBLIC_TLS_PORTS.join(", ")}). Run pqe locally (npx -y pqe check <host> --port ${port}) for others.`);
+    throw new Error(`The hosted pqe server only checks standard TLS ports (${PUBLIC_TLS_PORTS.join(", ")}). Run pqe locally (npx -y pqe-cli check <host> --port ${port}) for others.`);
   }
   let normalized: string;
   try {
@@ -593,7 +593,7 @@ export function registerPqeTools(server: McpServer, opts: PqeToolOptions): void 
             `Wrote CycloneDX CBOM to ${codeSpan(target, 1000)}${comps !== undefined ? ` (${comps} components)` : ""}.\n` +
               `${result.summary.headline}\n` +
               nextSteps([
-                `Add to CI so it stays current: \`npx -y pqe scan --cbom -o ${oneLineUntrusted(rel, 200)} --no-tests\``,
+                `Add to CI so it stays current: \`npx -y pqe-cli scan --cbom -o ${oneLineUntrusted(rel, 200)} --no-tests\``,
                 `${toolCall("pq_readiness_plan", { path: root })} for the order of work.`,
               ]),
           );

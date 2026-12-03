@@ -1,6 +1,6 @@
 {
-  "name": "pqe",
-  "version": "0.1.0",
+  "name": "pqe-cli",
+  "version": "0.1.1",
   "description": "Find quantum-vulnerable cryptography in your code and check any website for post-quantum TLS. CLI, library and MCP server for AI agents.",
   "type": "module",
   "license": "Apache-2.0",
@@ -10,9 +10,13 @@
     "directory": "packages/cli"
   },
   "homepage": "https://pqe-indol.vercel.app",
-  "bugs": { "url": "https://github.com/dmoney25632/pqe/issues" },
+  "bugs": {
+    "url": "https://github.com/dmoney25632/pqe/issues"
+  },
   "mcpName": "io.github.dmoney25632/pqe",
-  "bin": { "pqe": "./dist/index.js" },
+  "bin": {
+    "pqe": "dist/index.js"
+  },
   "main": "./dist/lib.js",
   "types": "./dist/lib.d.ts",
   "exports": {
@@ -22,9 +26,17 @@
     },
     "./package.json": "./package.json"
   },
-  "files": ["dist", "README.md", "LICENSE"],
-  "engines": { "node": ">=20" },
-  "publishConfig": { "access": "public" },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "keywords": [
     "post-quantum",
     "post-quantum-cryptography",
@@ -54,5 +66,7 @@
     "picocolors": "^1",
     "zod": "^4.6.7"
   },
-  "devDependencies": { "@pqe/core": "0.1.0" }
+  "devDependencies": {
+    "@pqe/core": "0.1.0"
+  }
 }

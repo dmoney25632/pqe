@@ -1,8 +1,8 @@
-# Publishes the `pqe` npm package when a GitHub release is published (tag vX.Y.Z), and moves the
+# Publishes the `pqe-cli` npm package when a GitHub release is published (tag vX.Y.Z), and moves the
 # major-version tag (v0, v1, ...) so `uses: dmoney25632/pqe@v0` gets the latest Action.
 #
 # npm auth, either:
-#   - Trusted publishing (recommended, no secret): on npmjs.com → pqe → Settings → Trusted publishing,
+#   - Trusted publishing (recommended, no secret): on npmjs.com → pqe-cli → Settings → Trusted publishing,
 #     add GitHub Actions with this repo and workflow file `release.yml`, then set the repository
 #     variable NPM_TRUSTED_PUBLISHING=true.
 #   - A token: add an npm "Automation"/granular token as the repository secret NPM_TOKEN.
@@ -60,7 +60,7 @@ jobs:
       - run: npm run build
 
       - name: Pack
-        run: npm pack -w pqe --dry-run
+        run: npm pack -w pqe-cli --dry-run
 
       - name: Publish to npm
         env:
@@ -68,8 +68,8 @@ jobs:
           TRUSTED: ${{ vars.NPM_TRUSTED_PUBLISHING }}
         run: |
           version="${TAG#v}"
-          if npm view "pqe@$version" version >/dev/null 2>&1; then
-            echo "::notice::pqe@$version is already on npm; nothing to publish."
+          if npm view "pqe-cli@$version" version >/dev/null 2>&1; then
+            echo "::notice::pqe-cli@$version is already on npm; nothing to publish."
             exit 0
           fi
           if [ -z "$NODE_AUTH_TOKEN" ] && [ "$TRUSTED" != "true" ]; then
@@ -78,7 +78,7 @@ jobs:
           fi
           tag=latest
           case "$version" in *-*) tag=next ;; esac
-          npm publish -w pqe --access public --provenance --tag "$tag"
+          npm publish -w pqe-cli --access public --provenance --tag "$tag"
 
       - name: Move the major-version tag for the Action
         run: |

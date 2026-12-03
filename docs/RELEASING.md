@@ -1,7 +1,7 @@
 # Releasing
 
-`pqe` ships as one npm package (`packages/cli`): the `pqe` command, the local MCP server
-(`pqe mcp`) and a library (`import { scanFiles } from "pqe"`). The GitHub Action runs it from npm.
+`pqe` ships as one npm package, `pqe-cli` (`packages/cli`): the `pqe` command, the local MCP server
+(`pqe mcp`) and a library (`import { scanFiles } from "pqe-cli"`). The GitHub Action runs it from npm.
 Publishing to npm is free for public packages; anyone with an npm account can do it.
 
 ## First release (once)
@@ -15,12 +15,12 @@ publishing for a package that already exists.
    ```bash
    npm login
    npm ci && npm test && npm run build
-   npm pack -w pqe --dry-run    # check: dist/, README.md, LICENSE, package.json
-   npm publish -w pqe --access public
+   npm pack -w pqe-cli --dry-run    # check: dist/, README.md, LICENSE, package.json
+   npm publish -w pqe-cli --access public
    ```
 
 3. Set up automated publishing so later releases need no token: on npmjs.com open
-   **pqe → Settings → Trusted publishing**, add **GitHub Actions** with repository
+   **pqe-cli → Settings → Trusted publishing**, add **GitHub Actions** with repository
    `dmoney25632/pqe` and workflow `release.yml`. Then in GitHub, **Settings → Secrets and
    variables → Actions → Variables**, add `NPM_TRUSTED_PUBLISHING` = `true`.
    (Alternative: add an npm granular access token as the secret `NPM_TOKEN`.)

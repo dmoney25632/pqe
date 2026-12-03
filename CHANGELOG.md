@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-03
+
+### Changed
+
+- The npm package is now **`pqe-cli`**: npm doesn't allow the name `pqe`. Installing it still gives you the
+  `pqe` command. Use `npx pqe-cli scan .`, `npx -y pqe-cli mcp` and `npm i pqe-cli`
+  (`import { scanFiles } from "pqe-cli"`). 0.1.1 is the first version on npm.
+
 ## [0.1.0] - 2026-12-03
 
 The first version. The website and hosted MCP server are live at <https://pqe-indol.vercel.app>.
@@ -85,5 +93,6 @@ The first version. The website and hosted MCP server are live at <https://pqe-in
 - Scanner-bait paths (`.php`, `wp-admin`, `.env`, `.git` and similar) are denied at Vercel's edge.
 - zod 4.x (fixes GHSA-mrhx-c7xc-m3w5, memory exhaustion while validating input).
 
-[Unreleased]: https://github.com/dmoney25632/pqe/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/dmoney25632/pqe/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/dmoney25632/pqe/releases/tag/v0.1.1
 [0.1.0]: https://github.com/dmoney25632/pqe/releases/tag/v0.1.0

@@ -16,7 +16,7 @@ to post-quantum algorithms (ML-KEM, ML-DSA) now. `pqe` shows you where you stand
 - **`pqe mcp`**: an MCP server so Claude, Cursor, VS Code, Codex, Gemini and others can scan, explain,
   plan and propose fixes.
 - **SARIF, CycloneDX CBOM, Markdown and JSON** outputs, and a GitHub Action for CI.
-- **A typed library**: `import { scanFiles, checkDomain } from "pqe"` (see [Use as a library](#use-as-a-library)).
+- **A typed library**: `import { scanFiles, checkDomain } from "pqe-cli"` (see [Use as a library](#use-as-a-library)).
 
 Open source (Apache-2.0). Local scans never leave your machine. Website: **https://pqe-indol.vercel.app** ·
 source, docs and Learn articles: **https://github.com/dmoney25632/pqe**. Requires Node.js 20+.
@@ -24,30 +24,30 @@ source, docs and Learn articles: **https://github.com/dmoney25632/pqe**. Require
 ## 30-second quick start
 
 ```bash
-npx -y pqe scan                  # scan the current directory
-npx -y pqe check example.com     # check a website's TLS
-npx -y pqe ssh github.com        # check an SSH server's key exchange
-npx -y pqe explain rsa           # why RSA is at risk, and what replaces it
+npx -y pqe-cli scan                  # scan the current directory
+npx -y pqe-cli check example.com     # check a website's TLS
+npx -y pqe-cli ssh github.com        # check an SSH server's key exchange
+npx -y pqe-cli explain rsa           # why RSA is at risk, and what replaces it
 ```
 
 Add it to your AI assistant (Claude Code shown; others below), then ask *"Is this repo ready for post-quantum crypto?"*
 
 ```bash
-claude mcp add pqe -- npx -y pqe mcp
+claude mcp add pqe -- npx -y pqe-cli mcp
 ```
 
-Or install it: `npm i -g pqe` (then `pqe scan`), or `npm i -D pqe` in a project (then `npx pqe scan`).
+Or install it: `npm i -g pqe-cli` (then `pqe scan`), or `npm i -D pqe-cli` in a project (then `npx pqe-cli scan`).
 
 ## Add pqe to your AI
 
-Every client runs the same local server: `npx -y pqe mcp` (Node.js 20+). It reads files on your machine
+Every client runs the same local server: `npx -y pqe-cli mcp` (Node.js 20+). It reads files on your machine
 only when the assistant calls `scan_path` or `generate_cbom`, and sends nothing anywhere.
 
 ### Claude Code
 
 ```bash
-claude mcp add pqe -- npx -y pqe mcp
-# for every project: claude mcp add --scope user pqe -- npx -y pqe mcp
+claude mcp add pqe -- npx -y pqe-cli mcp
+# for every project: claude mcp add --scope user pqe -- npx -y pqe-cli mcp
 ```
 
 ### Claude Desktop
@@ -57,7 +57,7 @@ Settings → Developer → Edit Config (`claude_desktop_config.json`):
 ```json
 {
   "mcpServers": {
-    "pqe": { "command": "npx", "args": ["-y", "pqe", "mcp"] }
+    "pqe": { "command": "npx", "args": ["-y", "pqe-cli", "mcp"] }
   }
 }
 ```
@@ -71,19 +71,19 @@ Claude Desktop doesn't start in your project folder, so give it absolute paths (
 ```json
 {
   "mcpServers": {
-    "pqe": { "command": "npx", "args": ["-y", "pqe", "mcp"] }
+    "pqe": { "command": "npx", "args": ["-y", "pqe-cli", "mcp"] }
   }
 }
 ```
 
 ### VS Code (GitHub Copilot agent mode)
 
-`code --add-mcp '{"name":"pqe","type":"stdio","command":"npx","args":["-y","pqe","mcp"]}'`, or `.vscode/mcp.json`. Note the `servers` key:
+`code --add-mcp '{"name":"pqe","type":"stdio","command":"npx","args":["-y","pqe-cli","mcp"]}'`, or `.vscode/mcp.json`. Note the `servers` key:
 
 ```json
 {
   "servers": {
-    "pqe": { "type": "stdio", "command": "npx", "args": ["-y", "pqe", "mcp"] }
+    "pqe": { "type": "stdio", "command": "npx", "args": ["-y", "pqe-cli", "mcp"] }
   }
 }
 ```
@@ -96,19 +96,19 @@ older Windsurf releases: `~/.codeium/windsurf/mcp_config.json`):
 ```json
 {
   "mcpServers": {
-    "pqe": { "command": "npx", "args": ["-y", "pqe", "mcp"] }
+    "pqe": { "command": "npx", "args": ["-y", "pqe-cli", "mcp"] }
   }
 }
 ```
 
 ### OpenAI Codex CLI
 
-`codex mcp add pqe -- npx -y pqe mcp`, or edit `~/.codex/config.toml`:
+`codex mcp add pqe -- npx -y pqe-cli mcp`, or edit `~/.codex/config.toml`:
 
 ```toml
 [mcp_servers.pqe]
 command = "npx"
-args = ["-y", "pqe", "mcp"]
+args = ["-y", "pqe-cli", "mcp"]
 ```
 
 ### Gemini CLI
@@ -118,7 +118,7 @@ args = ["-y", "pqe", "mcp"]
 ```json
 {
   "mcpServers": {
-    "pqe": { "command": "npx", "args": ["-y", "pqe", "mcp"] }
+    "pqe": { "command": "npx", "args": ["-y", "pqe-cli", "mcp"] }
   }
 }
 ```
@@ -134,7 +134,7 @@ Use the hosted server at `https://pqe-indol.vercel.app/api/mcp` (Streamable HTTP
 The hosted server can't see your disk: it offers `scan_code` (paste code), `check_domain`, `explain_algorithm`,
 `get_migration_guide` and `pq_readiness_plan`. Code you paste is scanned in memory and not stored.
 
-> **Windows:** if `npx` isn't found, use `"command": "cmd", "args": ["/c", "npx", "-y", "pqe", "mcp"]`.
+> **Windows:** if `npx` isn't found, use `"command": "cmd", "args": ["/c", "npx", "-y", "pqe-cli", "mcp"]`.
 
 ### Agent Skill
 
@@ -247,11 +247,11 @@ suppressed results, and the CBOM still lists all crypto.
 On an existing codebase that usually fails on day one, and keeps failing on legacy crypto you can't change yet.
 The fix is a baseline:
 
-1. Run once, locally: `npx -y pqe scan --write-baseline`. This writes `.pqe-baseline.json` with a fingerprint of
+1. Run once, locally: `npx -y pqe-cli scan --write-baseline`. This writes `.pqe-baseline.json` with a fingerprint of
    every current finding (rule, file and the normalised line of code, but no line numbers, so it survives code
    moving around in the file). Optionally add a `"reason"` to entries.
 2. Commit `.pqe-baseline.json`.
-3. In CI run `npx -y pqe scan --fail-on high`. The baseline is picked up automatically (or pass `--baseline <file>`),
+3. In CI run `npx -y pqe-cli scan --fail-on high`. The baseline is picked up automatically (or pass `--baseline <file>`),
    so the build fails only on **new** findings. Baselined ones are counted and shown as suppressed in code scanning.
 4. As you migrate, re-run `--write-baseline` to drop fixed entries (reasons for remaining entries are kept).
 
@@ -282,17 +282,17 @@ Findings show up in the repository's **Security → Code scanning** tab and as P
 ### Any CI
 
 ```bash
-npx -y pqe scan --sarif -o pqe.sarif --fail-on high   # uses .pqe-baseline.json if committed
-npx -y pqe scan --cbom -o cbom.json --no-tests    # keep a crypto inventory per release
+npx -y pqe-cli scan --sarif -o pqe.sarif --fail-on high   # uses .pqe-baseline.json if committed
+npx -y pqe-cli scan --cbom -o cbom.json --no-tests    # keep a crypto inventory per release
 ```
 
 ## Use as a library
 
-`npm i pqe` also gives you a typed ESM API (Node.js 20+; TypeScript types included). Importing it never runs the CLI.
+`npm i pqe-cli` also gives you a typed ESM API (Node.js 20+; TypeScript types included). Importing it never runs the CLI.
 
 ```ts
 import { writeFile } from "node:fs/promises";
-import { scan, scanFiles, toSARIF, checkDomain, getAlgorithm } from "pqe";
+import { scan, scanFiles, toSARIF, checkDomain, getAlgorithm } from "pqe-cli";
 
 // Scan a directory on disk (honours .gitignore and .pqeignore, like `pqe scan`)
 const result = await scan({ root: "./src", includeTests: false, minSeverity: "medium" });
@@ -334,7 +334,7 @@ Embedding the MCP tools in your own server:
 ```ts
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { registerPqeTools, VERSION } from "pqe";
+import { registerPqeTools, VERSION } from "pqe-cli";
 
 const server = new McpServer({ name: "my-server", version: VERSION });
 registerPqeTools(server, { allowFilesystem: true }); // false: only tools that take code/hosts as input

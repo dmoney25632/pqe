@@ -2,7 +2,7 @@
 name: post-quantum-readiness
 description: Audits code and infrastructure for cryptography that quantum computers will break (RSA, ECDSA, ECDH, Diffie-Hellman, DSA) or that is already weak (MD5, SHA-1, DES, RC4), explains the risk in plain English, and proposes concrete migrations to post-quantum algorithms (ML-KEM, ML-DSA, SLH-DSA, hybrid X25519MLKEM768). Use when the user asks about post-quantum or quantum-safe cryptography, PQC migration or readiness, harvest-now-decrypt-later, Kyber/ML-KEM or Dilithium/ML-DSA, a crypto inventory or CBOM, CNSA 2.0 / NIST IR 8547 deadlines, or whether a site's TLS is quantum-safe; also when reviewing code that generates keys, signs, encrypts or configures TLS.
 license: Apache-2.0
-compatibility: Works best with the pqe MCP server (local: npx -y pqe mcp; hosted, no install: https://pqe-indol.vercel.app/api/mcp). Falls back to the pqe CLI via npx (Node.js 20+). Network is only needed for npx, the hosted server and domain checks.
+compatibility: Works best with the pqe MCP server (local: npx -y pqe-cli mcp; hosted, no install: https://pqe-indol.vercel.app/api/mcp). Falls back to the pqe CLI via npx (Node.js 20+). Network is only needed for npx, the hosted server and domain checks.
 metadata:
   homepage: https://github.com/dmoney25632/pqe
   version: "0.1.0"
@@ -28,7 +28,7 @@ concrete, reviewable changes. Teach as you go: one or two sentences of "why" per
   partner, vendor SDK, scheduled migration), don't delete or obfuscate the code: add a comment with
   `pqe-ignore: <their reason>` on that line (or alone on the line above), optionally scoped like
   `pqe-ignore[rsa]: <reason>`. For "accept everything that exists today, fail CI only on new findings", suggest
-  `npx -y pqe scan --write-baseline` and committing `.pqe-baseline.json`. Never add ignores, `.pqeignore` entries or
+  `npx -y pqe-cli scan --write-baseline` and committing `.pqe-baseline.json`. Never add ignores, `.pqeignore` entries or
   baseline entries to make findings disappear without the user's explicit agreement, and always report how many
   findings are suppressed (scan output says "N findings suppressed").
 - **Don't roll your own crypto.** Use the platform's or a well-maintained library's PQ APIs; note when support is
@@ -40,14 +40,14 @@ Prefer the pqe MCP tools when they are available (tool names like `scan_path`, `
 
 | Goal | MCP tool | CLI fallback |
 |---|---|---|
-| Scan a folder | `scan_path {path}` | `npx -y pqe scan <path> --json` |
+| Scan a folder | `scan_path {path}` | `npx -y pqe-cli scan <path> --json` |
 | Scan pasted code | `scan_code {files:[{path,content}]}` | write to a temp dir, then scan it |
-| Explain an algorithm | `explain_algorithm {algorithm}` | `npx -y pqe explain <name>` |
-| Code migration guide | `get_migration_guide {algorithmId, language}` | `npx -y pqe guide <alg> --lang <lang>` |
+| Explain an algorithm | `explain_algorithm {algorithm}` | `npx -y pqe-cli explain <name>` |
+| Code migration guide | `get_migration_guide {algorithmId, language}` | `npx -y pqe-cli guide <alg> --lang <lang>` |
 | Prioritised plan | `pq_readiness_plan {path}` | build it yourself from the JSON with `references/severity-policy.md` |
-| CBOM | `generate_cbom {path, outPath}` | `npx -y pqe scan <path> --cbom -o cbom.json` |
-| Check a site's TLS | `check_domain {host}` | `npx -y pqe check <host> --json` (several hosts: `npx -y pqe check a.com b.com --json`) |
-| Check an SSH server | `check_ssh {host}` (local server only) | `npx -y pqe ssh <host> --json` |
+| CBOM | `generate_cbom {path, outPath}` | `npx -y pqe-cli scan <path> --cbom -o cbom.json` |
+| Check a site's TLS | `check_domain {host}` | `npx -y pqe-cli check <host> --json` (several hosts: `npx -y pqe-cli check a.com b.com --json`) |
+| Check an SSH server | `check_ssh {host}` (local server only) | `npx -y pqe-cli ssh <host> --json` |
 
 With only the hosted server (no `scan_path`), read the relevant files yourself and pass them to `scan_code` in batches (largest crypto-heavy files first), and tell the user a local install scans the whole repo. If neither MCP nor `npx` is available, fall back to a manual search (see `references/manual-search.md`) and say
 the results are best-effort.
@@ -56,7 +56,7 @@ For a large repo, start with `minSeverity: "high"` (CLI: `--min-severity high`),
 big; `scripts/summarize.mjs` (in this skill folder) condenses it:
 
 ```bash
-npx -y pqe scan . --json > /tmp/pqe.json; node scripts/summarize.mjs /tmp/pqe.json
+npx -y pqe-cli scan . --json > /tmp/pqe.json; node scripts/summarize.mjs /tmp/pqe.json
 ```
 
 ## Step 2: Triage
@@ -100,10 +100,10 @@ background, and link the Learn article it returns. Tone and phrasing: `reference
 - Use `pq_readiness_plan` (or the policy reference) to give the user an ordered plan with reasoning:
   key exchange → already-broken crypto → signatures/certificates → symmetric/hash → inventory & CI.
 - Offer a CBOM (`generate_cbom` with `outPath: "cbom.json"`) and a CI gate:
-  `npx -y pqe scan --sarif -o pqe.sarif --fail-on high` or the pqe GitHub Action. On a codebase with legacy crypto,
-  pair it with a committed baseline (`npx -y pqe scan --write-baseline`) so CI fails only on new findings.
+  `npx -y pqe-cli scan --sarif -o pqe.sarif --fail-on high` or the pqe GitHub Action. On a codebase with legacy crypto,
+  pair it with a committed baseline (`npx -y pqe-cli scan --write-baseline`) so CI fails only on new findings.
 - For public endpoints, offer `check_domain` and explain the result. For SSH servers (bastions, git hosts, deploy
-  targets), offer `check_ssh` (or `npx -y pqe ssh <host>`): it reports whether `mlkem768x25519-sha256` is offered and
+  targets), offer `check_ssh` (or `npx -y pqe-cli ssh <host>`): it reports whether `mlkem768x25519-sha256` is offered and
   gives the `sshd_config` fix.
 
 ## Reporting format

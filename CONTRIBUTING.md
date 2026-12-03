@@ -39,7 +39,7 @@ PQE_LIVE=1 npx vitest run test/tls/live.test.ts         # live TLS checks agains
 
 The live TLS tests are skipped unless `PQE_LIVE=1` is set, so `npm test` never touches the network. The MCP
 end-to-end test in `packages/cli/test/mcp-e2e.test.ts` drives the **built** CLI and is skipped until
-`npm run build -w pqe` has produced `packages/cli/dist/index.js`. The website's zip test shells out to `unzip`.
+`npm run build -w pqe-cli` has produced `packages/cli/dist/index.js`. The website's zip test shells out to `unzip`.
 
 ## Repository layout
 
@@ -52,7 +52,7 @@ packages/core            Scanner engine, TLS and SSH checkers, knowledge base, s
   src/tls, src/ssh       Website (TLS ClientHello) and SSH KEXINIT checkers
   src/mcp/               MCP tools shared by the local and hosted servers
   src/report/            JSON, SARIF, CycloneDX CBOM and Markdown output
-packages/cli             The `pqe` npm package: CLI and local MCP server (stdio)
+packages/cli             the `pqe-cli` npm package: CLI and local MCP server (stdio)
 apps/web                 Next.js website: checker, paste-code scanner, Install, Learn, hosted MCP (/api/mcp)
 skills/                  Agent Skill (post-quantum-readiness)
 content/learn            Learn articles (Markdown), shared by the website, CLI and MCP servers

@@ -138,7 +138,7 @@ Most companies aren't directly bound by NIST IR 8547 or CNSA 2.0. They'll still 
 
 The practical response is the same regardless of jurisdiction:
 
-- Build a **cryptographic inventory** now (`npx -y pqe scan --cbom -o cbom.json` produces a CycloneDX Cryptography Bill of Materials for a repository).
+- Build a **cryptographic inventory** now (`npx -y pqe-cli scan --cbom -o cbom.json` produces a CycloneDX Cryptography Bill of Materials for a repository).
 - Turn on **hybrid key exchange** wherever it's available (see [Hybrid cryptography](hybrid-cryptography)).
 - Make your systems **crypto-agile**, so the next swap is a configuration change.
 - Write a **dated roadmap** that lines up with 2030 for key establishment and sensitive systems, and 2035 for everything else.

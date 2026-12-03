@@ -1,5 +1,5 @@
 /**
- * The `pqe` library: `import { scan, scanFiles, checkDomain } from "pqe"`.
+ * The `pqe` library: `import { scan, scanFiles, checkDomain } from "pqe-cli"`.
  *
  * This is the public, supported API of the npm package. It re-exports a deliberate subset of the
  * private @pqe/core workspace package (bundled into dist at build time). Importing it has no side

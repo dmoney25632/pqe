@@ -33,11 +33,11 @@ ${c.bold("Options")}
   --no-color      Disable colours (NO_COLOR is honoured too)
 
 ${c.bold("Examples")}
-  npx -y pqe scan
-  npx -y pqe scan --sarif -o pqe.sarif --fail-on high
-  npx -y pqe check example.com
-  npx -y pqe ssh github.com
-  claude mcp add pqe -- npx -y pqe mcp
+  npx -y pqe-cli scan
+  npx -y pqe-cli scan --sarif -o pqe.sarif --fail-on high
+  npx -y pqe-cli check example.com
+  npx -y pqe-cli ssh github.com
+  claude mcp add pqe -- npx -y pqe-cli mcp
 
 ${c.dim(SITE_URL)}`;
 }
@@ -90,7 +90,7 @@ export async function main(rawArgv: string[]): Promise<number> {
   }
 }
 
-/** True when this file is the program being run (node dist/index.js, npx pqe via a bin symlink, tsx src/index.ts), not an import. */
+/** True when this file is the program being run (node dist/index.js, npx pqe-cli via a bin symlink, tsx src/index.ts), not an import. */
 function isEntryPoint(): boolean {
   const argv1 = process.argv[1];
   if (!argv1) return false;

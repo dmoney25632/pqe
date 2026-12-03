@@ -23,7 +23,7 @@ JWTs signed with RS256/PS256 or ES256/EdDSA can be forged once a large quantum c
 
 ## Steps
 
-1. **Inventory** issuers and verifiers: \`npx -y pqe scan .\` flags RS*/ES*/HS* usage. List every service that validates your tokens.
+1. **Inventory** issuers and verifiers: \`npx -y pqe-cli scan .\` flags RS*/ES*/HS* usage. List every service that validates your tokens.
 2. **Make algorithms configuration, not code.** Verifiers should take an allow-list of algorithms and fetch keys from a JWKS by \`kid\`. Never accept \`alg\` blindly from the token header (RFC 8725).
 3. **Practise key rotation now** (publish a new \`kid\`, sign with it, retire the old one). The PQ migration is a rotation where the new key has a new algorithm.
 4. **First-party tokens:** if the issuer and verifier are the same organisation and can share a secret, \`HS256\` with a random 256-bit secret is already quantum-safe.

@@ -78,12 +78,12 @@ Migration then becomes: deploy verifiers with \`acceptAlgs = {Ed25519, ML-DSA-65
 - **Do not let the message choose the algorithm.** The verifier must check that the key ID's registered algorithm matches the envelope (JWT "alg confusion" bugs come from skipping this).
 - **Downgrade protection.** Once everything supports the new algorithm, remove the old one from the accept list; otherwise attackers who can forge the old one still win.
 - **Hybrid/dual signatures** (both classical and PQ) fit the same envelope: \`alg: 'Ed25519+ML-DSA-65'\` with two signatures, verified with AND semantics.
-- **Inventory first.** You can't wrap what you haven't found: \`npx -y pqe scan . --cbom -o cbom.json\` produces a CycloneDX cryptography bill of materials to track progress.
+- **Inventory first.** You can't wrap what you haven't found: \`npx -y pqe-cli scan . --cbom -o cbom.json\` produces a CycloneDX cryptography bill of materials to track progress.
 - **Sizes**: ML-DSA-65 signatures are 3,309 bytes; ML-KEM-768 ciphertexts 1,088 bytes. Use TEXT/BLOB/JSONB columns, and test message-size limits (queues, headers, cookies, MTU-sensitive UDP protocols).
 
 ## Verify
 
-Write a test that signs with one algorithm and verifies after flipping \`activeKid\`, and a test that an envelope claiming an algorithm not registered for its \`kid\` is rejected. Re-run \`npx -y pqe scan .\` and confirm crypto primitives appear only in the crypto module.
+Write a test that signs with one algorithm and verifies after flipping \`activeKid\`, and a test that an envelope claiming an algorithm not registered for its \`kid\` is rejected. Re-run \`npx -y pqe-cli scan .\` and confirm crypto primitives appear only in the crypto module.
 `,
   },
   {
@@ -145,7 +145,7 @@ const hash = await promisify(scrypt)(password, salt, 32, { N: 2 ** 17, r: 8, p: 
 
 ## Verify
 
-\`npx -y pqe scan .\` should no longer report \`md5\`/\`sha1\` findings outside allow-listed boundaries; add a unit test that the HMAC output length is 32 bytes.
+\`npx -y pqe-cli scan .\` should no longer report \`md5\`/\`sha1\` findings outside allow-listed boundaries; add a unit test that the HMAC output length is 32 bytes.
 `,
   },
   {
@@ -200,7 +200,7 @@ If you need MD5 for a non-security purpose (e.g. a legacy cache key), say so exp
 
 ## Verify
 
-\`npx -y pqe scan .\` should show no remaining \`md5\`/\`sha1\` findings outside intentional, documented spots.
+\`npx -y pqe-cli scan .\` should show no remaining \`md5\`/\`sha1\` findings outside intentional, documented spots.
 `,
   },
   {
@@ -260,7 +260,7 @@ function decrypt(key32, blob, aad = Buffer.alloc(0)) {
 
 ## Verify
 
-Round-trip test, a tamper test (flip one byte, expect an exception), then \`npx -y pqe scan .\` to confirm no \`des\`, \`3des\`, \`rc4\`, \`blowfish\` or \`aes-ecb\` findings remain.
+Round-trip test, a tamper test (flip one byte, expect an exception), then \`npx -y pqe-cli scan .\` to confirm no \`des\`, \`3des\`, \`rc4\`, \`blowfish\` or \`aes-ecb\` findings remain.
 `,
   },
   {
@@ -310,7 +310,7 @@ def decrypt(blob: bytes, aad: bytes) -> bytes:
 
 ## Verify
 
-Round-trip and tamper tests, then \`npx -y pqe scan .\`.
+Round-trip and tamper tests, then \`npx -y pqe-cli scan .\`.
 `,
   },
   {
@@ -366,7 +366,7 @@ Mac mac = Mac.getInstance("HmacSHA256");
 
 ## Verify
 
-Round-trip test plus tamper test (\`AEADBadTagException\` expected), then \`npx -y pqe scan .\`.
+Round-trip test plus tamper test (\`AEADBadTagException\` expected), then \`npx -y pqe-cli scan .\`.
 `,
   },
   {
@@ -411,7 +411,7 @@ const uuid = crypto.randomUUID();
 
 ## Verify
 
-\`npx -y pqe scan .\` reports remaining \`Math.random()\` uses in security-looking contexts; review each.
+\`npx -y pqe-cli scan .\` reports remaining \`Math.random()\` uses in security-looking contexts; review each.
 `,
   },
   {
@@ -456,7 +456,7 @@ ok = secrets.compare_digest(a, b)                    # constant-time comparison
 
 ## Verify
 
-\`npx -y pqe scan .\` and grep for \`import random\` in security-relevant modules.
+\`npx -y pqe-cli scan .\` and grep for \`import random\` in security-relevant modules.
 `,
   },
   {
@@ -507,7 +507,7 @@ _ = base64.RawURLEncoding.EncodeToString(key)
 
 ## Verify
 
-\`go vet\` won't catch this; \`npx -y pqe scan .\` flags \`math/rand\` in security-looking code.
+\`go vet\` won't catch this; \`npx -y pqe-cli scan .\` flags \`math/rand\` in security-looking code.
 `,
   },
   {
@@ -552,7 +552,7 @@ Kotlin: \`java.security.SecureRandom()\` the same way; \`kotlin.random.Random\` 
 
 ## Verify
 
-\`npx -y pqe scan .\` flags \`java.util.Random\` / \`Math.random()\` in security-looking code.
+\`npx -y pqe-cli scan .\` flags \`java.util.Random\` / \`Math.random()\` in security-looking code.
 `,
   },
   {
@@ -611,14 +611,14 @@ MLDSA65PrivateKey.generate()                                      # cryptography
 
 ## Gotchas
 
-- **Find them all**: keys in repositories, HSMs, certificates (\`openssl x509 -noout -text | grep "Public-Key"\`), SSH \`authorized_keys\`, and embedded devices. \`npx -y pqe scan .\` reports small RSA keys in code and PEM files.
+- **Find them all**: keys in repositories, HSMs, certificates (\`openssl x509 -noout -text | grep "Public-Key"\`), SSH \`authorized_keys\`, and embedded devices. \`npx -y pqe-cli scan .\` reports small RSA keys in code and PEM files.
 - **Rotate, don't just regenerate**: issue new keys, distribute public keys, re-sign/re-encrypt what depends on the old ones, then revoke.
 - **Data encrypted under small RSA keys** should be treated as potentially exposed; re-encrypt and consider whether it was already captured.
 - **Legacy peers** that only speak RSA-1024 or DSA are themselves a risk; isolate or replace them.
 
 ## Verify
 
-\`openssl pkey -in key.pem -noout -text | head -1\` shows the algorithm and size; rerun \`npx -y pqe scan .\` to confirm no \`rsa-1024\`/\`dsa\` findings remain.
+\`openssl pkey -in key.pem -noout -text | head -1\` shows the algorithm and size; rerun \`npx -y pqe-cli scan .\` to confirm no \`rsa-1024\`/\`dsa\` findings remain.
 `,
   },
 ];

@@ -229,7 +229,7 @@ function buildFix(f: SshScoreFacts, ver: [number, number] | undefined): SshCheck
     "sudo sshd -t   # test the config before reloading sshd (unknown algorithm names stop it starting)",
     "ssh -Q kex   # what your local OpenSSH supports (look for mlkem768x25519-sha256)",
     `ssh -vv ${t} 2>&1 | grep 'kex: algorithm'   # what a real connection negotiates`,
-    `npx -y pqe ssh ${f.port === 22 ? f.host : `${f.host} --port ${f.port}`}`,
+    `npx -y pqe-cli ssh ${f.port === 22 ? f.host : `${f.host} --port ${f.port}`}`,
   ];
   return {
     summary: summary.join(" "),

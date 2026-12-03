@@ -4,7 +4,7 @@
  * The Markdown lives in the repo at content/learn. It reaches users in three ways, and the
  * loader looks in each place:
  *  - running from source (tests, tsx, the website): <repo>/content/learn
- *  - the bundled CLI (`npx pqe`): tsup copies content/learn to dist/learn, next to dist/index.js
+ *  - the bundled CLI (`npx pqe-cli`): tsup copies content/learn to dist/learn, next to dist/index.js
  *  - anything else: set PQE_LEARN_DIR, or pass `learnDir` to registerPqeTools / loadLearnArticles.
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";

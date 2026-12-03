@@ -109,7 +109,7 @@ Notice which pieces carry long-term risk:
 - If an attacker can break the **signature** maths, they can impersonate servers, but only once they have that capability. Old recordings don't help them forge anything retroactively. That makes signatures important, but less urgent.
 - The **symmetric** encryption in step 7 is not the weak link.
 
-You can see this in practice: modern browsers already send a *hybrid* post-quantum key share called X25519MLKEM768 in step 1. pqe's website checker (or `npx -y pqe check example.com`) tells you whether a site accepts it.
+You can see this in practice: modern browsers already send a *hybrid* post-quantum key share called X25519MLKEM768 in step 1. pqe's website checker (or `npx -y pqe-cli check example.com`) tells you whether a site accepts it.
 
 > **Key takeaways**
 >

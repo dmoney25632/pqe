@@ -260,7 +260,7 @@ export default function Home() {
                 </p>
               </div>
               <div className="space-y-3">
-                <CommandLine command="npx -y pqe scan ." className="bg-white/10 dark:bg-black/30" />
+                <CommandLine command="npx -y pqe-cli scan ." className="bg-white/10 dark:bg-black/30" />
                 <Link
                   href="/install"
                   className="flex h-14 items-center justify-center gap-2 rounded-xl bg-paper text-[15px] font-medium text-ink-2 transition-transform active:scale-95 dark:bg-ink dark:text-paper"

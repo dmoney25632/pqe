@@ -51,7 +51,7 @@ ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1:secp384r1;
 \`\`\`bash
 echo | openssl s_client -connect your-host:443 2>/dev/null | grep "Negotiated TLS1.3 group"
 # Negotiated TLS1.3 group: X25519MLKEM768
-npx -y pqe check your-host.example
+npx -y pqe-cli check your-host.example
 \`\`\`
 
 In browser DevTools (Chrome: Security panel), the connection's key exchange shows X25519MLKEM768.
@@ -108,7 +108,7 @@ example.com {
 
 \`\`\`bash
 echo | openssl s_client -connect example.com:443 2>/dev/null | grep "Negotiated TLS1.3 group"
-npx -y pqe check example.com
+npx -y pqe-cli check example.com
 \`\`\`
 `,
   },
@@ -126,7 +126,7 @@ If your site is proxied through Cloudflare, connections from browsers that suppo
 
 ## Steps
 
-1. **Edge**: nothing to do. Confirm with \`npx -y pqe check yourdomain.com\` or Cloudflare Radar's post-quantum browser check.
+1. **Edge**: nothing to do. Confirm with \`npx -y pqe-cli check yourdomain.com\` or Cloudflare Radar's post-quantum browser check.
 2. **Origin**: Cloudflare's *Automatic key exchange* (on by default for existing and new zones) probes your origin and prefers post-quantum key agreement when the origin supports it. Make your origin support it: OpenSSL 3.5+ / BoringSSL / AWS-LC, Go 1.24+, rustls with aws-lc-rs, Caddy 2.10+, and so on (see the server guides).
 3. Optionally set the **Post-quantum hybrid** compliance requirement in the zone's Automatic key exchange settings if every origin supports it. Origins that don't will then fail with HTTP 525, including \`fetch()\` from Workers in that zone, so roll out carefully.
 4. Using **Cloudflare Tunnel** (\`cloudflared\`)? Its connection to Cloudflare uses post-quantum key agreement.
@@ -227,7 +227,7 @@ resource "aws_lb_listener" "https" {
 
 \`\`\`bash
 echo | openssl s_client -connect your-alb-hostname:443 2>/dev/null | grep "Negotiated TLS1.3 group"
-npx -y pqe check your-domain.example
+npx -y pqe-cli check your-domain.example
 \`\`\`
 `,
   },

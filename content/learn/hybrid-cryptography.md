@@ -95,7 +95,7 @@ ssl_ecdh_curve prime256v1;
 ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;
 ```
 
-`npx -y pqe scan .` flags these pinned settings, and `npx -y pqe check yourdomain.com` tells you what a live endpoint negotiates. You can also check by hand with OpenSSL 3.5+:
+`npx -y pqe-cli scan .` flags these pinned settings, and `npx -y pqe-cli check yourdomain.com` tells you what a live endpoint negotiates. You can also check by hand with OpenSSL 3.5+:
 
 ```bash
 openssl s_client -connect example.com:443 -groups X25519MLKEM768 </dev/null 2>&1 \
@@ -107,7 +107,7 @@ openssl s_client -connect example.com:443 -groups X25519MLKEM768 </dev/null 2>&1
 
 OpenSSH has led here. Version 9.0 (2022) made the hybrid `sntrup761x25519-sha512` (Streamlined NTRU Prime + X25519) the default. OpenSSH 9.9 added **`mlkem768x25519-sha256`**, and 10.0 (April 2025) made it the default. It's specified in RFC 10042. Since 10.1, the client warns when a connection falls back to a non-post-quantum key exchange.
 
-To see what one of your servers offers, run `npx -y pqe ssh your.server` (it reads the server's algorithm list without logging in); `ssh -Q kex` lists what your own client supports.
+To see what one of your servers offers, run `npx -y pqe-cli ssh your.server` (it reads the server's algorithm list without logging in); `ssh -Q kex` lists what your own client supports.
 
 ## Hybrid KEMs outside protocols: X-Wing and friends
 

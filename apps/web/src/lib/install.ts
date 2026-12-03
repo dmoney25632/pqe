@@ -1,16 +1,16 @@
 import { GITHUB_URL, REMOTE_MCP_URL, SITE_URL } from "./site";
 
 /** How every client runs the local server. One place, so instructions can't drift apart. */
-export const LOCAL_SERVER = { command: "npx", args: ["-y", "pqe", "mcp"] } as const;
+export const LOCAL_SERVER = { command: "npx", args: ["-y", "pqe-cli", "mcp"] } as const;
 
 const json = (v: unknown) => JSON.stringify(v, null, 2);
 
 /**
- * Until `pqe` is on npm, `npx -y pqe` won't resolve. Run it from a clone instead: build the CLI once
+ * Until `pqe-cli` is on npm, `npx -y pqe-cli` won't resolve. Run it from a clone instead: build the CLI once
  * and point the MCP config at the built file.
  */
 export const FROM_SOURCE = {
-  build: `git clone ${GITHUB_URL} && cd pqe && npm install && npm run build -w pqe`,
+  build: `git clone ${GITHUB_URL} && cd pqe && npm install && npm run build -w pqe-cli`,
   path: "/absolute/path/to/pqe/packages/cli/dist/index.js",
   get server() {
     return { command: "node", args: [this.path, "mcp"] };
@@ -72,7 +72,7 @@ const HOSTED = (what = "Works right now, nothing to install."): Block => ({ kind
 const LOCAL: Block = { kind: "heading", tone: "local", text: "Local · scans your whole repository" };
 const LOCAL_PENDING: Block = {
   kind: "text",
-  text: "The local server reads folders on your machine, so your AI can scan a whole repository. It installs with `npx` once the `pqe` package is on npm; until then, run it from source (below on this page). The hosted server above already checks sites, scans code you paste and explains every algorithm.",
+  text: "The local server reads folders on your machine, so your AI can scan a whole repository. It installs with `npx` once the `pqe-cli` package is on npm; until then, run it from source (below on this page). The hosted server above already checks sites, scans code you paste and explains every algorithm.",
 };
 const HOSTED_LIMITS: Block = {
   kind: "text",
@@ -80,12 +80,12 @@ const HOSTED_LIMITS: Block = {
 };
 
 /**
- * Install instructions for every client. `npmLive` is whether `pqe` is on npm: until it is, the
- * `npx -y pqe` commands can't work, so the hosted server leads and local setup points at the source build.
+ * Install instructions for every client. `npmLive` is whether `pqe-cli` is on npm: until it is, the
+ * `npx -y pqe-cli` commands can't work, so the hosted server leads and local setup points at the source build.
  */
 export function buildClients(npmLive: boolean): Client[] {
   const local = (...blocks: Block[]): Block[] => [LOCAL, ...(npmLive ? blocks : [LOCAL_PENDING])];
-  const npxNote = npmLive ? [] : [{ kind: "text", text: "Available once the `pqe` package is published to npm. Until then, see Run it from source below." } as Block];
+  const npxNote = npmLive ? [] : [{ kind: "text", text: "Available once the `pqe-cli` package is published to npm. Until then, see Run it from source below." } as Block];
 
   return [
     {
@@ -95,7 +95,7 @@ export function buildClients(npmLive: boolean): Client[] {
       tagline: "One command in your terminal.",
       remote: true,
       blocks: [
-        ...(npmLive ? [LOCAL, { kind: "command", command: "claude mcp add pqe -- npx -y pqe mcp" } as Block,
+        ...(npmLive ? [LOCAL, { kind: "command", command: "claude mcp add pqe -- npx -y pqe-cli mcp" } as Block,
           { kind: "text", text: "Add `--scope project` to share it with your team through a checked-in `.mcp.json`. Run `/mcp` in Claude Code to confirm pqe is connected." } as Block] : []),
         HOSTED(npmLive ? "no Node.js needed." : undefined),
         { kind: "command", command: `claude mcp add --transport http pqe ${REMOTE_MCP_URL}` },
@@ -152,8 +152,8 @@ export function buildClients(npmLive: boolean): Client[] {
         { kind: "command", command: `codex mcp add pqe --url ${REMOTE_MCP_URL}` },
         { kind: "file", path: "~/.codex/config.toml", lang: "toml", code: `[mcp_servers.pqe]\nurl = "${REMOTE_MCP_URL}"\n` },
         ...local(
-          { kind: "command", command: "codex mcp add pqe -- npx -y pqe mcp" },
-          { kind: "file", path: "~/.codex/config.toml", lang: "toml", code: `[mcp_servers.pqe]\ncommand = "npx"\nargs = ["-y", "pqe", "mcp"]\n` },
+          { kind: "command", command: "codex mcp add pqe -- npx -y pqe-cli mcp" },
+          { kind: "file", path: "~/.codex/config.toml", lang: "toml", code: `[mcp_servers.pqe]\ncommand = "npx"\nargs = ["-y", "pqe-cli", "mcp"]\n` },
         ),
       ],
     },
@@ -254,12 +254,12 @@ export function buildClients(npmLive: boolean): Client[] {
       tagline: "No AI needed.",
       blocks: [
         ...npxNote,
-        { kind: "command", command: "npx -y pqe scan ." },
+        { kind: "command", command: "npx -y pqe-cli scan ." },
         { kind: "text", text: "Scans the current folder and prints a graded report. Nothing leaves your machine." },
-        { kind: "command", label: "Accept today's findings, then fail only on new ones (commit .pqe-baseline.json)", command: "npx -y pqe scan --write-baseline && npx -y pqe scan --fail-on high" },
-        { kind: "command", label: "Check websites (one or many) and SSH servers", command: "npx -y pqe check example.com api.example.com && npx -y pqe ssh git.example.com" },
-        { kind: "command", label: "Machine-readable output", command: "npx -y pqe scan --json -o pqe.json" },
-        { kind: "command", label: "Explain an algorithm", command: "npx -y pqe explain rsa" },
+        { kind: "command", label: "Accept today's findings, then fail only on new ones (commit .pqe-baseline.json)", command: "npx -y pqe-cli scan --write-baseline && npx -y pqe-cli scan --fail-on high" },
+        { kind: "command", label: "Check websites (one or many) and SSH servers", command: "npx -y pqe-cli check example.com api.example.com && npx -y pqe-cli ssh git.example.com" },
+        { kind: "command", label: "Machine-readable output", command: "npx -y pqe-cli scan --json -o pqe.json" },
+        { kind: "command", label: "Explain an algorithm", command: "npx -y pqe-cli explain rsa" },
       ],
     },
     {
@@ -292,16 +292,16 @@ jobs:
 `,
         },
         { kind: "text", text: "Legacy crypto you can't change yet? Run this once and commit the file: the job then fails only on new findings, and accepted ones show as suppressed in code scanning. The action uses `.pqe-baseline.json` automatically when it exists." },
-        { kind: "command", label: "Create the baseline", command: "npx -y pqe scan --write-baseline" },
+        { kind: "command", label: "Create the baseline", command: "npx -y pqe-cli scan --write-baseline" },
       ],
     },
   ];
 }
 
-/** Whether `pqe` is published on npm, checked at most once an hour. Never throws. */
+/** Whether `pqe-cli` is published on npm, checked at most once an hour. Never throws. */
 export async function isOnNpm(): Promise<boolean> {
   try {
-    const res = await fetch("https://registry.npmjs.org/pqe", {
+    const res = await fetch("https://registry.npmjs.org/pqe-cli", {
       headers: { accept: "application/vnd.npm.install-v1+json" },
       signal: AbortSignal.timeout(3000),
       next: { revalidate: 3600 },

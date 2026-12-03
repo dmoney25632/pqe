@@ -147,7 +147,7 @@ TLS hybrid key exchange is the most deployed by far: Chrome, Edge, Firefox and S
 | Firmware, roots, archives | SLH-DSA, or LMS/XMSS with an HSM | LMS/XMSS per CNSA 2.0 | Slow or stateful, but very conservative |
 | Smallest PQ signatures | FN-DSA when standardised | — | Not final yet |
 
-pqe's scanner reports which of these each finding maps to; `npx -y pqe explain ml-kem-768` (or any algorithm id) prints the details from this knowledge base.
+pqe's scanner reports which of these each finding maps to; `npx -y pqe-cli explain ml-kem-768` (or any algorithm id) prints the details from this knowledge base.
 
 > **Key takeaways**
 >

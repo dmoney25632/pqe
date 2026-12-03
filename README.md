@@ -125,7 +125,7 @@ post-quantum key exchange?"* or *"Make a migration plan for our Go services, mos
 | `check_ssh` | Post-quantum key exchange check for an SSH server | | ✓ |
 
 Plus every Learn article as an MCP resource (`pqe://learn/...`) and a `pq-audit` prompt. The local server
-(`npx -y pqe mcp`) can also read whole folders; it ships with the npm release.
+(`npx -y pqe-cli mcp`) can also read whole folders; it ships with the npm release.
 
 </details>
 
@@ -161,11 +161,11 @@ language-specific migration guide with before/after code. Key exchange is ranked
 risk, then signatures, then symmetric crypto and hashes.
 
 ```bash
-npx pqe scan .                                   # graded report for the current folder
-npx pqe scan --sarif -o pqe.sarif --fail-on high
-npx pqe scan --cbom -o cbom.json                 # CycloneDX 1.6 crypto bill of materials
-npx pqe explain rsa                              # what it is, why it's at risk, what replaces it
-npx pqe guide rsa --lang python                  # before/after migration code
+npx pqe-cli scan .                                   # graded report for the current folder
+npx pqe-cli scan --sarif -o pqe.sarif --fail-on high
+npx pqe-cli scan --cbom -o cbom.json                 # CycloneDX 1.6 crypto bill of materials
+npx pqe-cli explain rsa                              # what it is, why it's at risk, what replaces it
+npx pqe-cli guide rsa --lang python                  # before/after migration code
 ```
 
 Nothing leaves your machine. `.gitignore` is respected, and snippets never include key material.
@@ -188,9 +188,9 @@ hybrid use (ML-KEM, ML-DSA, X25519MLKEM768) is recognised and credited.
 </p>
 
 ```bash
-npx pqe check example.com                        # one site, full detail
-npx pqe check --file hosts.txt --fail-on-no-pq   # many hosts, a summary table, fail CI if any lacks PQ
-npx pqe ssh git.example.com                      # does your SSH server offer mlkem768x25519-sha256?
+npx pqe-cli check example.com                        # one site, full detail
+npx pqe-cli check --file hosts.txt --fail-on-no-pq   # many hosts, a summary table, fail CI if any lacks PQ
+npx pqe-cli ssh git.example.com                      # does your SSH server offer mlkem768x25519-sha256?
 ```
 
 The checker sends a real TLS 1.3 ClientHello carrying an ML-KEM-768 key share, the way current browsers do, and
@@ -213,12 +213,12 @@ jobs:
 ```
 
 Findings appear inline in GitHub code scanning. Legacy crypto you can't change yet? Run
-`npx pqe scan --write-baseline` once and commit `.pqe-baseline.json`: CI then fails only on **new** findings.
+`npx pqe-cli scan --write-baseline` once and commit `.pqe-baseline.json`: CI then fails only on **new** findings.
 Accept a single line with a `// pqe-ignore: <reason>` comment. Accepted findings are never hidden silently: they
 stay in SARIF, the CBOM and the grade. More in [Using pqe in CI](packages/cli/README.md#using-pqe-in-ci).
 
 > [!NOTE]
-> The `pqe` npm package hasn't been published yet. The website and hosted connector work today; until the release,
+> The `pqe-cli` npm package hasn't been published yet. The website and hosted connector work today; until the release,
 > run the CLI and local MCP server [from source](#run-from-source). The GitHub Action needs the npm release.
 
 ## Learn
@@ -278,7 +278,7 @@ scanned code as untrusted, so hostile files can't give your AI instructions.
 
 ```bash
 git clone https://github.com/dmoney25632/pqe && cd pqe
-npm install && npm run build -w pqe
+npm install && npm run build -w pqe-cli
 node packages/cli/dist/index.js scan .
 
 # Local MCP server for your AI
@@ -289,7 +289,7 @@ claude mcp add pqe -- node "$PWD/packages/cli/dist/index.js" mcp
 
 ```text
 packages/core     Scanner engine, TLS and SSH checkers, knowledge base, shared MCP tools
-packages/cli      The `pqe` npm package: CLI and local MCP server
+packages/cli      the `pqe-cli` npm package: CLI and local MCP server
 apps/web          Website (Next.js): checker, code scanner, install guides, Learn, hosted MCP
 skills/           Agent Skill (post-quantum-readiness)
 content/learn     Learn articles (Markdown)

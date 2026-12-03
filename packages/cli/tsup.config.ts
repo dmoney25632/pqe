@@ -11,8 +11,8 @@ const SHEBANG = "#!/usr/bin/env node\n";
 
 // Two entries share one build so @pqe/core lands in a shared chunk instead of being bundled twice:
 //   src/index.ts -> dist/index.js  the CLI (`bin`), gets the shebang below
-//   src/lib.ts   -> dist/lib.js    the library (`import ... from "pqe"`), with dist/lib.d.ts
-// @pqe/core (and the small libraries it uses) are bundled in so the published `pqe` package is
+//   src/lib.ts   -> dist/lib.js    the library (`import ... from "pqe-cli"`), with dist/lib.d.ts
+// @pqe/core (and the small libraries it uses) are bundled in so the published `pqe-cli` package is
 // self-contained. The MCP SDK, zod and picocolors stay external: they are `pqe` dependencies.
 export default defineConfig({
   entry: { index: "src/index.ts", lib: "src/lib.ts" },

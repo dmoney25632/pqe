@@ -72,7 +72,7 @@ state := conn.ConnectionState()
 fmt.Println(state.CurveID) // X25519MLKEM768 (ConnectionState.CurveID was added in Go 1.25)
 \`\`\`
 
-Or from a shell: \`echo | openssl s_client -connect host:443 2>/dev/null | grep "Negotiated TLS1.3 group"\`, or \`npx -y pqe check host\`.
+Or from a shell: \`echo | openssl s_client -connect host:443 2>/dev/null | grep "Negotiated TLS1.3 group"\`, or \`npx -y pqe-cli check host\`.
 `,
   },
   {

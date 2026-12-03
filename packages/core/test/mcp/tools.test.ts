@@ -246,7 +246,7 @@ describe("generate_cbom", () => {
     const c = await connect(true);
     const ok = await c.callTool({ name: "generate_cbom", arguments: { path: root, outPath: "out/cbom.json" } });
     expect(textOf(ok)).toContain("Wrote CycloneDX CBOM");
-    expect(textOf(ok)).toMatch(/## Next\n1\. Add to CI .*npx -y pqe scan --cbom -o out\/cbom\.json/);
+    expect(textOf(ok)).toMatch(/## Next\n1\. Add to CI .*npx -y pqe-cli scan --cbom -o out\/cbom\.json/);
     expect(JSON.parse(readFileSync(join(root, "out/cbom.json"), "utf8")).bomFormat).toBe("CycloneDX");
     const bad = await c.callTool({ name: "generate_cbom", arguments: { path: root, outPath: "../escape.json" } });
     expect(bad.isError).toBe(true);

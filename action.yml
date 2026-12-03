@@ -54,7 +54,7 @@ inputs:
     description: "pqe version to run from npm (exact semver recommended; a dist-tag such as 'latest' also works). Defaults to the release this action was published with."
     required: false
     # Keep in sync with packages/cli/package.json when releasing.
-    default: "0.1.0"
+    default: "0.1.1"
 
 outputs:
   sarif-file:
@@ -105,7 +105,7 @@ runs:
         # `--` so a path starting with "-" is never parsed as an option.
         args+=(-- "$PQE_PATH")
         set +e
-        npx -y "pqe@${PQE_VERSION}" "${args[@]}"
+        npx -y "pqe-cli@${PQE_VERSION}" "${args[@]}"
         code=$?
         set -e
         echo "exit-code=$code" >> "$GITHUB_OUTPUT"

@@ -48,8 +48,8 @@ export default function ScanPage() {
               </p>
             </div>
             <div className="space-y-3">
-              <CommandLine command="npx -y pqe scan ." />
-              <CommandLine command="npx -y pqe scan --sarif -o pqe.sarif" />
+              <CommandLine command="npx -y pqe-cli scan ." />
+              <CommandLine command="npx -y pqe-cli scan --sarif -o pqe.sarif" />
               <Link
                 href="/install"
                 className="group flex items-center gap-3 rounded-2xl border border-ink/10 bg-card p-4 transition-all hover:-translate-y-0.5"

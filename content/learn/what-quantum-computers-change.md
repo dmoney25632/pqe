@@ -108,7 +108,7 @@ You also shouldn't expect a public announcement. A state actor that built a CRQC
 - **Signatures** need planning: certificates, code signing, JWTs and firmware. Standards and tooling are arriving but are less mature.
 - **Symmetric crypto and hashes** need no quantum changes beyond preferring AES-256 and SHA-256+ where cheap. But fix MD5, SHA-1, DES and friends now; they're broken today.
 
-Run `npx -y pqe scan .` on a repository to see which of these categories your code falls into; each finding is labelled with its quantum status.
+Run `npx -y pqe-cli scan .` on a repository to see which of these categories your code falls into; each finding is labelled with its quantum status.
 
 > **Key takeaways**
 >

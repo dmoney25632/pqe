@@ -112,6 +112,6 @@ describe("scoreSsh", () => {
     const f = { ...facts(["curve25519-sha256"]), port: 2222 };
     const s = scoreSsh(f);
     expect(s.fix?.verify.join("\n")).toMatch(/ssh -vv -p 2222 ssh\.example\.com/);
-    expect(s.fix?.verify.join("\n")).toMatch(/pqe ssh ssh\.example\.com --port 2222/);
+    expect(s.fix?.verify.join("\n")).toMatch(/npx -y pqe-cli ssh ssh\.example\.com --port 2222/);
   });
 });

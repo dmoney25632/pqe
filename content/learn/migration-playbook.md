@@ -36,7 +36,7 @@ Cryptography hides in more places than people expect:
 pqe's scanner is built for the code and configuration layers:
 
 ```bash
-npx -y pqe scan .
+npx -y pqe-cli scan .
 ```
 
 It reports each finding with the algorithm (for example `rsa`, `ecdsa`, `x25519`, `md5`), its quantum status, severity, file and line, and a pointer to the migration guide for your language. Use `pqe guide rsa --lang python` (or your language) for step-by-step fixes, and `pqe explain <algorithm>` for background.
@@ -46,7 +46,7 @@ It reports each finding with the algorithm (for example `rsa`, `ecdsa`, `x25519`
 A **Cryptography Bill of Materials** (CBOM) is a machine-readable inventory of cryptographic assets, defined as part of the **CycloneDX** standard (1.6 and later). It's to cryptography what an SBOM is to dependencies, and it's increasingly what auditors and customers ask for.
 
 ```bash
-npx -y pqe scan . --cbom -o cbom.json
+npx -y pqe-cli scan . --cbom -o cbom.json
 ```
 
 Commit CBOMs as build artefacts, aggregate them across repositories, and you have the start of an organisation-wide inventory that updates itself.
@@ -56,10 +56,10 @@ Commit CBOMs as build artefacts, aggregate them across repositories, and you hav
 Code scanning won't see your load balancer's TLS policy. Check what each public hostname actually negotiates with pqe's website checker or:
 
 ```bash
-npx -y pqe check api.example.com
+npx -y pqe-cli check api.example.com
 ```
 
-Do the same for internal endpoints you can reach (`npx -y pqe check --file hosts.txt` checks a whole list), and for SSH: `npx -y pqe ssh host` shows which post-quantum key exchange a server offers and the `sshd_config` fix, and `ssh -v host exit 2>&1 | grep "kex: algorithm"` shows what a real connection negotiates.
+Do the same for internal endpoints you can reach (`npx -y pqe-cli check --file hosts.txt` checks a whole list), and for SSH: `npx -y pqe-cli ssh host` shows which post-quantum key exchange a server offers and the `sshd_config` fix, and `ssh -v host exit 2>&1 | grep "kex: algorithm"` shows what a real connection negotiates.
 
 ### Record ownership and context
 
@@ -153,7 +153,7 @@ Migration isn't done when the last config changes. New code and new dependencies
 
 ```bash
 # Fail the build on new high-severity findings and upload results to code scanning
-npx -y pqe scan . --sarif -o pqe.sarif --fail-on high
+npx -y pqe-cli scan . --sarif -o pqe.sarif --fail-on high
 ```
 
 pqe also ships a GitHub Action for this, and SARIF output shows findings inline on pull requests. Then:
@@ -175,7 +175,7 @@ pqe also ships a GitHub Action for this, and SARIF output shows findings inline 
 
 > **Key takeaways**
 >
-> - **Inventory first**: `npx -y pqe scan .`, CBOMs (`--cbom`), and `pqe check` for live endpoints. Record owners and data shelf life.
+> - **Inventory first**: `npx -y pqe-cli scan .`, CBOMs (`--cbom`), and `pqe check` for live endpoints. Record owners and data shelf life.
 > - **Prioritise harvestable key exchange** and long-lived signing keys; fix classically broken crypto immediately.
 > - **Build crypto-agility**: centralise crypto, make algorithms configuration, tag stored data with algorithm IDs, plan for bigger sizes.
 > - **Hybrid key exchange is mostly an upgrade and a config clean-up**; signatures follow ecosystem support.

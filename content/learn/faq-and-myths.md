@@ -73,7 +73,7 @@ Not from public CAs yet. Browsers' root programs don't accept ML-DSA certificate
 
 ### How do I check whether my site uses post-quantum key exchange?
 
-Use the pqe website checker, or run `npx -y pqe check example.com`. With OpenSSL 3.5+ you can also run `openssl s_client -connect example.com:443 -groups X25519MLKEM768` and look for `Negotiated TLS1.3 group: X25519MLKEM768`. In Chrome, the Security tab in DevTools shows the key exchange for the current page.
+Use the pqe website checker, or run `npx -y pqe-cli check example.com`. With OpenSSL 3.5+ you can also run `openssl s_client -connect example.com:443 -groups X25519MLKEM768` and look for `Negotiated TLS1.3 group: X25519MLKEM768`. In Chrome, the Security tab in DevTools shows the key exchange for the current page.
 
 ### Which versions of my runtime support it?
 
@@ -104,7 +104,7 @@ Hybrid means combining a classical algorithm with a post-quantum one so an attac
 
 ### What's a CBOM?
 
-A **Cryptography Bill of Materials**: a machine-readable inventory of the cryptographic algorithms, keys, certificates and protocols in a system, defined in CycloneDX. Run `npx -y pqe scan . --cbom -o cbom.json` to produce one for a repository. Auditors, customers and government frameworks increasingly ask for one.
+A **Cryptography Bill of Materials**: a machine-readable inventory of the cryptographic algorithms, keys, certificates and protocols in a system, defined in CycloneDX. Run `npx -y pqe-cli scan . --cbom -o cbom.json` to produce one for a repository. Auditors, customers and government frameworks increasingly ask for one.
 
 ### What deadlines apply to me?
 
@@ -112,8 +112,8 @@ If you work with the US federal government: NIST IR 8547 (deprecate quantum-vuln
 
 ### Where do I start?
 
-1. Run `npx -y pqe scan .` on a repository to see what cryptography it uses.
-2. Check your public hostnames with the pqe website checker or `npx -y pqe check`.
+1. Run `npx -y pqe-cli scan .` on a repository to see what cryptography it uses.
+2. Check your public hostnames with the pqe website checker or `npx -y pqe-cli check`.
 3. Fix anything classically broken (MD5, SHA-1, DES, small RSA keys) and anything blocking hybrid key exchange (old runtimes, pinned curve lists).
 4. Follow the [migration playbook](migration-playbook) for the rest.
 
@@ -127,4 +127,4 @@ No. pqe finds and explains: it inventories cryptography, rates the risk, produce
 > - Post-quantum algorithms are **ordinary software**, already deployed in browsers, CDNs and OpenSSH; no quantum hardware or QKD needed.
 > - **Hybrid key exchange** is the urgent, mostly-easy win; signatures and certificates come next and are less mature.
 > - "Kyber" and "Dilithium" drafts are not ML-KEM and ML-DSA; update anything pre-standard.
-> - Start with an inventory (`npx -y pqe scan .`) and an endpoint check, then follow the playbook.
+> - Start with an inventory (`npx -y pqe-cli scan .`) and an endpoint check, then follow the playbook.

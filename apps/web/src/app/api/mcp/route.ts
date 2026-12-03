@@ -8,7 +8,7 @@ import { LIMITS, rateLimitAll } from "@/lib/rate-limit";
 /**
  * Remote MCP server (Streamable HTTP, stateless). Every request gets a fresh server and
  * transport, so nothing is shared between clients. Filesystem tools are disabled here:
- * scanning a local folder needs the local server (`npx -y pqe mcp`).
+ * scanning a local folder needs the local server (`npx -y pqe-cli mcp`).
  *
  * CORS is `*` on purpose: browser-based MCP clients must be able to call it, there is no
  * authentication, and we never read cookies or send `Access-Control-Allow-Credentials`, so a
@@ -87,7 +87,7 @@ async function handle(req: Request): Promise<Response> {
     { name: "pqe", version: VERSION },
     {
       instructions:
-        "pqe helps you find quantum-vulnerable cryptography and migrate to post-quantum algorithms. This is the remote server: it can check public websites, scan code you pass in, and explain algorithms. To scan a whole local repository, install the local server with `npx -y pqe mcp`.",
+        "pqe helps you find quantum-vulnerable cryptography and migrate to post-quantum algorithms. This is the remote server: it can check public websites, scan code you pass in, and explain algorithms. To scan a whole local repository, install the local server with `npx -y pqe-cli mcp`.",
     },
   );
   try {

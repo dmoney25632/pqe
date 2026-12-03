@@ -130,7 +130,7 @@ export function renderScan(r: ScanResult, c: Colors, o: RenderScanOptions = {}):
   const next: [string, string][] = [];
   if (top) next.push([`pqe explain ${top.algorithmId}`, "why it's at risk and what replaces it"]);
   next.push(["pqe scan --cbom -o cbom.json", "crypto bill of materials (CycloneDX)"]);
-  next.push(["npx -y pqe mcp", "let your AI assistant triage and fix these"]);
+  next.push(["npx -y pqe-cli mcp", "let your AI assistant triage and fix these"]);
   const w = Math.max(...next.map(([cmd]) => cmd.length)) + 2;
   for (const [cmd, what] of next) out.push(`    ${c.cyan(cmd.padEnd(w))}${c.dim(what)}`);
   out.push(`    ${c.dim(learnUrl())}`);

@@ -194,7 +194,7 @@ Certificates authenticate servers, clients, devices and code. A quantum computer
 
 ## Steps
 
-1. Inventory certificates and their lifetimes: \`npx -y pqe scan .\` finds certificates and keys in repositories; also export from your CA and secret stores.
+1. Inventory certificates and their lifetimes: \`npx -y pqe-cli scan .\` finds certificates and keys in repositories; also export from your CA and secret stores.
 2. Start with a lab CA hierarchy using ML-DSA-87 (root) and ML-DSA-65 (intermediate / leaf), and test every relying party.
 3. Keep classical chains in parallel until all clients can validate ML-DSA (dual hierarchies, or separate endpoints).
 4. Plan HSM support for the root key before production.

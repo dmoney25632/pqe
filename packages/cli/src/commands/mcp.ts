@@ -9,7 +9,7 @@ Run the pqe MCP server over stdio, for AI assistants (Claude Code, Claude Deskto
 Cursor, VS Code, Windsurf, Codex, Gemini CLI, ...). Scans run locally; nothing leaves
 your machine.
 
-  claude mcp add pqe -- npx -y pqe mcp
+  claude mcp add pqe -- npx -y pqe-cli mcp
 
 Hosted (no filesystem access) for ChatGPT / Claude.ai connectors: ${REMOTE_MCP_URL}`;
 

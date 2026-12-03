@@ -121,7 +121,7 @@ Public-key algorithms show up in many more places than "the TLS certificate". A 
   Devices ── firmware signatures, secure boot, smart cards, HSM-held keys
 ```
 
-This sprawl is why migrating is a project, not a library bump, and why pqe starts with an inventory: `npx -y pqe scan .` lists each place in your code that uses RSA, ECDSA, ECDH, Ed25519, X25519 and friends, with file and line numbers.
+This sprawl is why migrating is a project, not a library bump, and why pqe starts with an inventory: `npx -y pqe-cli scan .` lists each place in your code that uses RSA, ECDSA, ECDH, Ed25519, X25519 and friends, with file and line numbers.
 
 ## Signatures versus key exchange: different risks
 
@@ -150,6 +150,6 @@ They do the same jobs, so the shape of your protocols barely changes. What chang
 > - Elliptic curves give the same security as RSA with much smaller keys, but they are **just as vulnerable** to quantum attack, possibly more so.
 > - Bigger RSA keys are a classical fix, not a quantum one.
 > - Ephemeral key exchange gives **forward secrecy** against key theft, but not against an attacker who can solve the maths from a recording.
-> - Public-key crypto is spread across TLS, JWTs, mTLS, SSH, signing and envelope encryption; start by finding it all with `npx -y pqe scan .`.
+> - Public-key crypto is spread across TLS, JWTs, mTLS, SSH, signing and envelope encryption; start by finding it all with `npx -y pqe-cli scan .`.
 
 **Next:** [What quantum computers change](what-quantum-computers-change).

@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/install" },
 };
 
-// Re-checked hourly, so local (npx) instructions switch on by themselves once pqe is on npm.
+// Re-checked hourly, so local (npx) instructions switch on by themselves once pqe-cli is on npm.
 export const revalidate = 3600;
 
 export default async function InstallPage() {

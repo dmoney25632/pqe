@@ -16,13 +16,13 @@
       "sizes": ["any"]
     }
   ],
-  "version": "0.1.0",
+  "version": "0.1.1",
   "packages": [
     {
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
-      "identifier": "pqe",
-      "version": "0.1.0",
+      "identifier": "pqe-cli",
+      "version": "0.1.1",
       "runtimeHint": "npx",
       "runtimeArguments": [
         {

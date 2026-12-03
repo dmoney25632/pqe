@@ -66,7 +66,7 @@ ctx.minimum_version = ssl.TLSVersion.TLSv1_2
 \`\`\`bash
 echo | openssl s_client -connect your-host:443 2>/dev/null | grep "Negotiated TLS1.3 group"
 # Negotiated TLS1.3 group: X25519MLKEM768
-npx -y pqe check your-host.example
+npx -y pqe-cli check your-host.example
 \`\`\`
 `,
   },

@@ -19,7 +19,7 @@ Usually a config or runtime upgrade, not a code rewrite.
 - **CDNs / load balancers**: Cloudflare and others support it by default at the edge; AWS ALB and
   NLB need a `-PQ-` TLS security policy. Check origin connections too.
 
-Verify with `check_domain` / `npx -y pqe check <host>`.
+Verify with `check_domain` / `npx -y pqe-cli check <host>`.
 
 ## Key exchange / encryption in application code
 
