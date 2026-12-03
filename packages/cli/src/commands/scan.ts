@@ -17,20 +17,22 @@ import {
 import { atLeast, SEVERITIES } from "@pqe/core/mcp";
 import { parseArgs, UsageError } from "../args";
 import { renderScan } from "../render";
+import { renderScanSummary } from "../summary";
 import { colorEnabled, colors, safe, safeMultiline } from "../ui";
 
 export const SCAN_HELP = `Usage: pqe scan [path] [options]
 
 Scan a directory or file for quantum-vulnerable and weak cryptography.
 
-Output (default: a readable report in the terminal)
+Output (default: a short report: grade, what was found, top issues)
+  -d, --details          Every finding, with file, line, why and how to fix
   --json                 ScanResult JSON
   --sarif                SARIF 2.1.0 (GitHub code scanning)
   --cbom                 CycloneDX 1.6 CBOM (crypto bill of materials)
   --md                   Markdown report
   -o, --output <file>    Write the report to a file (format from the flag, or the
                          extension: .sarif, .cdx.json/.cbom.json, .md, .json)
-  --all                  Show every finding in the terminal report
+  --all                  Like --details, without the 15-per-severity limit
 
 Filters
   --min-severity <sev>   Drop findings below critical|high|medium|low|info
@@ -56,6 +58,7 @@ Suppressing a finding in code
 
 Examples
   pqe scan
+  pqe scan --details
   pqe scan src --min-severity high
   pqe scan --sarif -o pqe.sarif --fail-on high
   pqe scan --write-baseline            # once; commit .pqe-baseline.json
@@ -69,6 +72,7 @@ const SPEC = {
   md: { type: "boolean" },
   output: { type: "string", short: "o" },
   all: { type: "boolean" },
+  details: { type: "boolean", short: "d" },
   "min-severity": { type: "string" },
   tests: { type: "boolean" },
   exclude: { type: "list" },
@@ -196,14 +200,17 @@ export async function runScan(argv: string[]): Promise<number> {
   const c = colors(colorEnabled(process.stdout));
   if (format === "pretty") {
     if (out) throw new UsageError("Pretty output can't be written to a file; add --json, --sarif, --cbom or --md.");
-    if (!flags.quiet) process.stdout.write(renderScan(result, c, { all: Boolean(flags.all), version: VERSION }) + "\n");
+    if (!flags.quiet) {
+      const detailed = flags.details || flags.all || flags["show-suppressed"];
+      process.stdout.write((detailed ? renderScan(result, c, { all: Boolean(flags.all), version: VERSION }) : renderScanSummary(result, c, { version: VERSION })) + "\n");
+    }
   } else if (out) {
     const target = resolve(out);
     mkdirSync(dirname(target), { recursive: true });
     writeFileSync(target, serialize(result, format));
     if (!flags.quiet) {
       // Show the human report too (useful in CI logs), then where the file went.
-      process.stdout.write(renderScan(result, c, { all: false, version: VERSION, perGroup: 5 }) + "\n");
+      process.stdout.write(renderScanSummary(result, c, { version: VERSION }) + "\n");
       process.stderr.write(`Wrote ${format.toUpperCase()} report to ${safe(out)}\n`);
     }
   } else {

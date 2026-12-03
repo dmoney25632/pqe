@@ -253,7 +253,10 @@ export const javascriptRules: Rule[] = [
       // name, or a subtle.* call just before it. A plain data object like { name: "ECDSA", family: ... } is not a use.
       const objTail = near.slice(0, Math.max(0, near.indexOf("}")) || 200);
       const before = ctx.text.slice(Math.max(0, ctx.m.index - 120), ctx.m.index);
-      if (!/\b(namedCurve|modulusLength|publicExponent|hash|public|saltLength|label)\s*:/.test(objTail) && !/\b(?:subtle\s*\.\s*)?(?:generateKey|importKey|deriveKey|deriveBits|sign|verify|encrypt|decrypt|wrapKey|unwrapKey)\s*\(\s*(?:['"`]\w+['"`]\s*,\s*[^,]*,\s*)?\{?\s*$/.test(before)) return null;
+      // X25519/Ed25519/X448/Ed448 take no parameters: a WebCrypto algorithm object is exactly `{ name: 'X25519' }`.
+      const bareCurve = /^(X25519|X448|Ed25519|Ed448)$/.test(ctx.m[2]!)
+        && /\{\s*$/.test(before) && /^\s*,?\s*\}/.test(ctx.text.slice(ctx.m.index + ctx.m[0].length, ctx.m.index + ctx.m[0].length + 20));
+      if (!bareCurve && !/\b(namedCurve|modulusLength|publicExponent|hash|public|saltLength|label)\s*:/.test(objTail) && !/\b(?:subtle\s*\.\s*)?(?:generateKey|importKey|deriveKey|deriveBits|sign|verify|encrypt|decrypt|wrapKey|unwrapKey)\s*\(\s*(?:['"`]\w+['"`]\s*,\s*[^,]*,\s*)?\{?\s*$/.test(before)) return null;
       if (base.algorithmId === "rsa") {
         const ml = near.match(/modulusLength\s*:\s*([\w$.]+)/);
         const bits = numberArg(ctx, ml?.[1]);

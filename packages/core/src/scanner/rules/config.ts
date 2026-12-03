@@ -104,8 +104,8 @@ export const configRules: Rule[] = [
   rule({
     id: "cfg.tls.groups",
     languages: CFG,
-    hints: ["ssl_ecdh_curve", "Curves", "Groups", "curves", "groups", "ecdh_curves", "ecdh-curve"],
-    pattern: /^[ \t-]*(?:ssl_ecdh_curve|SSLOpenSSLConfCmd\s+(?:Curves|Groups)|(?:Curves|Groups)\s*=|ssl-default-(?:bind|server)-curves|ecdh_curves\s*:|ecdh-curve\s*:|curves\s*:|ssl_curves\s*=)[ \t]*(.+)$/gim,
+    hints: ["ssl_ecdh_curve", "Curves", "Groups", "ECDHParameters", "curves", "groups", "ecdh_curves", "ecdh-curve"],
+    pattern: /^[ \t-]*(?:ssl_ecdh_curve|SSLOpenSSLConfCmd\s+(?:Curves|Groups|ECDHParameters)|(?:Curves|Groups)\s*=|ssl-default-(?:bind|server)-curves|ecdh_curves\s*:|ecdh-curve\s*:|curves\s*:|ssl_curves\s*=)[ \t]*(.+)$/gim,
     resolve: (ctx) => groupListPicks(ctx.m[1]!.replace(/;\s*$/, "")),
   }),
   // --- Cipher suites ---

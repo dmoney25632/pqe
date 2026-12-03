@@ -6,8 +6,22 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-03
+
 ### Fixed
 
+- **Finds more real vulnerabilities.** Checked against 13 real open-source projects (jose, pyjwt, paramiko,
+  rustls, jjwt, Spring Security samples, nginx/Apache configs and more): about 99% of findings pointed at real
+  uses of the flagged algorithm. New detections it used to miss:
+  - Python: `padding.PKCS1v15()` (RSA signing and encryption), bare `ECDSA(`/`ECDH(`/`PSS(`/`OAEP(` imported from
+    `cryptography`, hand-written Diffie-Hellman (`pow(g, x, p)`), PyNaCl signing keys and Box keys.
+  - Java: `getInstance(CONSTANT)` resolves the constant; JCA algorithm-name constants; Nimbus `RSAKey`/`ECKey`
+    builders and generators, `NimbusJwtDecoder.withPublicKey`, Spring `RsaKeyConverters`.
+  - JavaScript: WebCrypto `{ name: "X25519" }` / `{ name: "Ed25519" }`.
+  - Apache: `SSLOpenSSLConfCmd ECDHParameters`.
+- X25519 used as half of a hybrid X25519+ML-KEM key exchange is no longer reported as critical.
+- More test and example folders are recognised (`benches`, `testing`, `cookbook`, `fuzz`, `test-ca`,
+  `rustls-test`, `integration-tests`…), so findings there are rated one step lower like other test code.
 - The "Next: pqe explain ..." hint suggested the most common algorithm even when it was post-quantum
   (for example `pqe explain x25519mlkem768`, "why it's at risk"). It now suggests the most urgent at-risk one.
 - When findings are accepted (pqe-ignore or a baseline), the headline no longer says "No quantum-vulnerable
@@ -15,6 +29,11 @@ All notable changes to this project are documented here. The format is based on
 
 ### Changed
 
+- **`pqe scan` now prints a short report** instead of every finding: a grade with a plain verdict
+  ("A Quantum-ready" … "F Not ready yet"), four counts (Fix first, Fix now, Plan to fix, Good), the top
+  five issues grouped by kind with where they are and how to fix them, and what to run next. The full,
+  line-by-line listing is one flag away: `pqe scan --details` (or `-d`; `--all` for no per-severity limit).
+- The website's Install page has a step-by-step CLI guide with the exact commands and a sample of the report.
 - This repository has a `.pqeignore` for its deliberately vulnerable test fixtures, and the TLS probe's
   throwaway classical key shares are accepted with a reason, so `pqe scan .` on pqe itself shows real results.
 
@@ -105,6 +124,7 @@ The first version. The website and hosted MCP server are live at <https://pqe-in
 - Scanner-bait paths (`.php`, `wp-admin`, `.env`, `.git` and similar) are denied at Vercel's edge.
 - zod 4.x (fixes GHSA-mrhx-c7xc-m3w5, memory exhaustion while validating input).
 
-[Unreleased]: https://github.com/dmoney25632/pqe/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/dmoney25632/pqe/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/dmoney25632/pqe/releases/tag/v0.1.2
 [0.1.1]: https://github.com/dmoney25632/pqe/releases/tag/v0.1.1
 [0.1.0]: https://github.com/dmoney25632/pqe/releases/tag/v0.1.0

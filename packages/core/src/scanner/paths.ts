@@ -5,9 +5,12 @@ const DIR_SEGMENTS = new Set([
   "fixture", "fixtures", "__fixtures__", "testdata", "test-data", "test_data",
   "example", "examples", "sample", "samples", "demo", "demos",
   "vendor", "vendors", "third_party", "third-party", "thirdparty",
-  "node_modules", "bower_components", "site-packages", "benchmark", "benchmarks", "bench",
-  "e2e", "cypress", "playwright",
+  "node_modules", "bower_components", "site-packages", "benchmark", "benchmarks", "bench", "benches",
+  "e2e", "cypress", "playwright", "testing", "testutil", "testutils", "integtest", "cookbook", "fuzz",
 ]);
+
+/** `test-ca`, `test-d`, `test_utils`, `rustls-test`, `integration-tests`: a directory named for tests with a prefix or suffix. */
+const TEST_DIR_AFFIX = /^tests?[-_]|[-_]tests?$/;
 
 const FILE_PATTERNS: RegExp[] = [
   /\.(test|spec|e2e|bench)\.[cm]?[jt]sx?$/i,
@@ -27,7 +30,8 @@ const FILE_PATTERNS: RegExp[] = [
 export function isTestOrVendor(relPath: string): boolean {
   const parts = relPath.split("/");
   for (let i = 0; i < parts.length - 1; i++) {
-    if (DIR_SEGMENTS.has(parts[i]!.toLowerCase())) return true;
+    const seg = parts[i]!.toLowerCase();
+    if (DIR_SEGMENTS.has(seg) || TEST_DIR_AFFIX.test(seg)) return true;
   }
   return FILE_PATTERNS.some((re) => re.test(relPath));
 }

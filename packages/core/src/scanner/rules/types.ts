@@ -195,7 +195,7 @@ const PQ_GROUP = /mlkem|ml-kem|kyber|sntrup|frodo|hqc|bike/i;
 export function groupListPicks(list: string, at?: number): Pick[] {
   const groups = list.split(/[\s:,;]+/).map((g) => g.replace(/['"`{}\[\]()]/g, "").replace(/^tls\.|^\w+::/, "").trim()).filter(Boolean);
   if (groups.length === 0) return [];
-  if (groups.every((g) => /^(auto|default)$/i.test(g))) return [];
+  if (groups.every((g) => /^(auto|automatic|default)$/i.test(g))) return [];
   const pq = groups.find((g) => PQ_GROUP.test(g));
   if (pq) {
     let id = "x25519mlkem768";

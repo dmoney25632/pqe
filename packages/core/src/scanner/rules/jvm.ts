@@ -47,21 +47,36 @@ function signaturePicks(alg: string): Pick[] {
   return out;
 }
 
+/** The algorithm argument of a JCA getInstance call: a string literal (group 1) or a constant resolved in the file (group 2). */
+function jcaName(ctx: MatchCtx): string | undefined {
+  if (ctx.m[1] !== undefined) return ctx.m[1];
+  const id = ctx.m[2];
+  if (!id) return undefined;
+  return ctx.resolve(id.split(".").pop()!);
+}
+
+/** JCA transformation / signature names that are unambiguous on their own: "RSA/ECB/PKCS1Padding", "SHA256withECDSA", "RSASSA-PSS". */
+const JCA_CONSTANT = /^(?:RSA\/[\w-]+\/[\w-]+|(?:SHA-?\d+|SHA3-\d+|MD5|SHA1)with(?:RSA|ECDSA|DSA|RSA\/PSS|RSAandMGF1)|RSASSA-PSS)$/i;
+
 export const jvmRules: Rule[] = [
   rule({
     id: "java.KeyPairGenerator",
     languages: JVM,
     hints: ["KeyPairGenerator"],
-    pattern: /\bKeyPairGenerator\.getInstance\s*\(\s*"([\w-]+)"/g,
-    resolve: (ctx) => kpgPick(ctx.m[1]!, ctx),
+    pattern: /\bKeyPairGenerator\.getInstance\s*\(\s*(?:"([\w-]+)"|([A-Za-z_][\w.]*)\s*[,)])/g,
+    resolve: (ctx) => {
+      const a = jcaName(ctx);
+      return a ? kpgPick(a, ctx) : null;
+    },
   }),
   rule({
     id: "java.KeyAgreement",
     languages: JVM,
     hints: ["KeyAgreement"],
-    pattern: /\bKeyAgreement\.getInstance\s*\(\s*"([\w-]+)"/g,
+    pattern: /\bKeyAgreement\.getInstance\s*\(\s*(?:"([\w-]+)"|([A-Za-z_][\w.]*)\s*[,)])/g,
     resolve: (ctx) => {
-      const a = ctx.m[1]!.toUpperCase();
+      const a = jcaName(ctx)?.toUpperCase();
+      if (!a) return null;
       if (a === "X25519" || a === "XDH") return { algorithmId: "x25519", op: "key agreement" };
       if (a === "X448") return { algorithmId: "x448", op: "key agreement" };
       if (a === "DH" || a === "DIFFIEHELLMAN") return { algorithmId: "dh", op: "key agreement" };
@@ -73,9 +88,10 @@ export const jvmRules: Rule[] = [
     id: "java.Cipher",
     languages: JVM,
     hints: ["Cipher.getInstance"],
-    pattern: /\bCipher\.getInstance\s*\(\s*"([^"\n]{1,100})"/g,
+    pattern: /\bCipher\.getInstance\s*\(\s*(?:"([^"\n]{1,100})"|([A-Za-z_][\w.]*)\s*[,)])/g,
     resolve: (ctx) => {
-      const p = javaCipherPick(ctx.m[1]!);
+      const a = jcaName(ctx);
+      const p = a ? javaCipherPick(a) : null;
       return p ? { op: "encryption", ...p } : null;
     },
   }),
@@ -83,8 +99,11 @@ export const jvmRules: Rule[] = [
     id: "java.Signature",
     languages: JVM,
     hints: ["Signature.getInstance"],
-    pattern: /\bSignature\.getInstance\s*\(\s*"([^"\n]{1,100})"/g,
-    resolve: (ctx) => signaturePicks(ctx.m[1]!),
+    pattern: /\bSignature\.getInstance\s*\(\s*(?:"([^"\n]{1,100})"|([A-Za-z_][\w.]*)\s*[,)])/g,
+    resolve: (ctx) => {
+      const a = jcaName(ctx);
+      return a ? signaturePicks(a) : null;
+    },
   }),
   rule({
     id: "java.MessageDigest",
@@ -193,6 +212,43 @@ export const jvmRules: Rule[] = [
     resolve: (ctx) => {
       const name = ctx.m[1] ?? ctx.m[2] ?? ctx.m[0];
       return pqNamePick(name.replace(/_/g, "-")) ?? pqNamePick(ctx.m[0].replace(/_/g, "-"));
+    },
+  }),
+  rule({
+    // `static final String RSA1_5 = "RSA/ECB/PKCS1Padding";` handed to a helper that calls getInstance elsewhere (jjwt, Nimbus).
+    id: "java.jca.constant",
+    languages: JVM,
+    hints: ["final"],
+    pattern: /\bfinal\s+String\s+([A-Za-z_]\w*)\s*=\s*"([^"\n]{3,60})"/g,
+    confidence: "medium",
+    resolve: (ctx) => {
+      const name = ctx.m[2]!;
+      if (!JCA_CONSTANT.test(name)) return null;
+      // Already reported at the getInstance(CONSTANT) call in this file.
+      if (ctx.fileHas(new RegExp(`getInstance\\s*\\(\\s*(?:\\w+\\.)?${ctx.m[1]}\\s*[,)]`))) return null;
+      if (/^RSA\//i.test(name)) {
+        const p = javaCipherPick(name);
+        return p ? { op: "encryption", ...p } : null;
+      }
+      return signaturePicks(name);
+    },
+  }),
+  rule({
+    // Nimbus JOSE+JWT key objects and Spring Security's RSA helpers.
+    id: "java.nimbus.keys",
+    languages: JVM,
+    hints: ["RSAKey", "ECKey", "KeyGenerator", "withPublicKey", "RsaKeyConverters"],
+    pattern: /\b(?:new\s+(RSAKey|ECKey)\.Builder\s*\(|new\s+(RSAKeyGenerator|ECKeyGenerator)\s*\(|NimbusJwt(?:Decoder|Encoder)\.(withPublicKey)\s*\(|(RsaKeyConverters)\.(?:pkcs8|x509)\s*\()/g,
+    fileRequires: /\b(?:com\.nimbusds|org\.springframework\.security)\b/,
+    resolve: (ctx): Pick | null => {
+      const m = ctx.m;
+      const enc = /KeyUse\.ENCRYPTION/.test(ctx.after(300, /;/));
+      if (m[1] === "RSAKey") return { algorithmId: "rsa", op: "JWK", ...(enc ? { primitive: "public-key-encryption" as const } : { keygen: true }) };
+      if (m[1] === "ECKey") return enc ? { algorithmId: "ecdh", op: "JWK" } : { algorithmId: "ecdsa", op: "JWK", keygen: true };
+      if (m[2] === "RSAKeyGenerator") return rsaPick(numberArg(ctx, ctx.args().split(",")[0]?.trim()), { op: "key generation (Nimbus)", keygen: true });
+      if (m[2] === "ECKeyGenerator") return { algorithmId: "ecdsa", op: "key generation (Nimbus)", keygen: true };
+      if (m[3]) return { algorithmId: "rsa", primitive: "signature", op: "JWT signature verification key" };
+      return { algorithmId: "rsa", op: "key loading", keygen: true };
     },
   }),
 ];

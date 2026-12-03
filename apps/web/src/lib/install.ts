@@ -40,6 +40,36 @@ export const CURSOR_REMOTE_DEEPLINK = `cursor://anysphere.cursor-deeplink/mcp/in
 const VSCODE_REMOTE = { name: "pqe", type: "http", url: REMOTE_MCP_URL } as const;
 export const VSCODE_REMOTE_DEEPLINK = `vscode:mcp/install?${encodeURIComponent(JSON.stringify(VSCODE_REMOTE))}`;
 
+/** What `pqe scan` prints, shown on the Install page: an example based on a real run on a deliberately vulnerable app (counts real, paths illustrative). */
+export const SAMPLE_OUTPUT = `╭─────────────────────────────────╮
+│ pqe post-quantum readiness      │
+│                                 │
+│  Grade F   Not ready yet  8/100 │
+│                                 │
+│ 39 files checked in 30 ms       │
+╰─────────────────────────────────╯
+
+  What pqe found
+  ✗  32  Fix first    quantum-breakable key exchange or encryption
+  !  47  Fix now      broken today (MD5, SHA-1, DES, TLS 1.0, small RSA keys)
+  ~  27  Plan to fix  signatures, certificates and keys
+  ✓   6  Good         already post-quantum or quantum-safe
+
+  Top issues
+  1. RSA public-key encryption  · 17 places · fix first
+     src/crypto/keys.ts:12 +16 more
+     → Replace RSA with ML-KEM-768 (encryption) and ML-DSA-65 (signatures).
+  2. ECDH / ECDHE key exchange  · 8 places · fix first
+     config/nginx/nginx.conf:9 +7 more
+     → Move key exchange to hybrid X25519MLKEM768.
+  3. MD5 hash  · 10 places · fix now
+     src/legacy/checksum.py:4 +9 more
+     → Use SHA-256 or stronger.
+
+  Next
+    pqe scan --details  every finding, with file, line, why and how to fix
+    pqe explain rsa     what RSA is and what replaces it`;
+
 /** One-click download of the Agent Skill, built from skills/ at build time. */
 export const SKILL_ZIP_PATH = "/downloads/post-quantum-readiness.zip";
 
@@ -53,7 +83,7 @@ export type Block =
   | { kind: "heading"; text: string; tone?: "hosted" | "local" }
   | { kind: "text"; text: string }
   | { kind: "command"; command: string; label?: string }
-  | { kind: "file"; path: string; lang: "json" | "toml" | "yaml" | "bash"; code: string; note?: string }
+  | { kind: "file"; path: string; lang: "json" | "toml" | "yaml" | "bash" | "ts" | "text"; code: string; note?: string }
   | { kind: "button"; href: string; label: string; external?: boolean; download?: boolean; secondary?: { href: string; label: string } };
 
 export type Client = {
@@ -251,15 +281,31 @@ export function buildClients(npmLive: boolean): Client[] {
       id: "cli",
       name: "CLI",
       group: "Other ways",
-      tagline: "No AI needed.",
+      tagline: "Scan your code. No AI needed.",
       blocks: [
         ...npxNote,
-        { kind: "command", command: "npx -y pqe-cli scan ." },
-        { kind: "text", text: "Scans the current folder and prints a graded report. Nothing leaves your machine." },
-        { kind: "command", label: "Accept today's findings, then fail only on new ones (commit .pqe-baseline.json)", command: "npx -y pqe-cli scan --write-baseline && npx -y pqe-cli scan --fail-on high" },
-        { kind: "command", label: "Check websites (one or many) and SSH servers", command: "npx -y pqe-cli check example.com api.example.com && npx -y pqe-cli ssh git.example.com" },
-        { kind: "command", label: "Machine-readable output", command: "npx -y pqe-cli scan --json -o pqe.json" },
-        { kind: "command", label: "Explain an algorithm", command: "npx -y pqe-cli explain rsa" },
+        { kind: "text", text: "You need Node.js 20 or newer (from nodejs.org). Open a terminal in your project's folder and run:" },
+        { kind: "command", label: "1. Scan your project", command: "npx -y pqe-cli scan ." },
+        { kind: "text", text: "It checks every file in the folder and gives you a grade with the top issues to fix. Your code never leaves your machine." },
+        { kind: "file", path: "What you'll see", lang: "text", code: SAMPLE_OUTPUT },
+        { kind: "command", label: "2. See every finding, with file, line, why and how to fix", command: "npx -y pqe-cli scan . --details" },
+        { kind: "command", label: "3. Learn what an algorithm is and what replaces it", command: "npx -y pqe-cli explain rsa" },
+        { kind: "command", label: "Check websites and SSH servers", command: "npx -y pqe-cli check example.com && npx -y pqe-cli ssh git.example.com" },
+        { kind: "command", label: "Install it, then just type pqe", command: "npm install -g pqe-cli && pqe scan ." },
+        { kind: "command", label: "In CI: accept today's findings, then fail only on new ones (commit .pqe-baseline.json)", command: "npx -y pqe-cli scan --write-baseline && npx -y pqe-cli scan --fail-on high" },
+        { kind: "command", label: "Reports for tools: JSON, SARIF (GitHub code scanning), CycloneDX CBOM, Markdown", command: "npx -y pqe-cli scan --sarif -o pqe.sarif" },
+        {
+          kind: "file",
+          path: "As a library: npm install pqe-cli",
+          lang: "ts",
+          code: `import { scan, checkDomain } from "pqe-cli";
+
+const result = await scan(".");
+console.log(result.summary.grade, result.summary.headline);
+
+const site = await checkDomain("example.com");
+console.log(site.pq.x25519mlkem768 ? "post-quantum TLS" : "classical only");`,
+        },
       ],
     },
     {

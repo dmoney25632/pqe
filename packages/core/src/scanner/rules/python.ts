@@ -3,6 +3,9 @@ import { secretContext, splitArgs } from "./javascript";
 import { groupListPicks, hashPick, hmacPick, int, numberArg, rsaPick, rule, type MatchCtx, type Pick, type Rule } from "./types";
 
 const PY: Language[] = ["python"];
+const PY_MLKEM = /\bmlkem|MLKEM\d|ML_KEM|\bkyber/i;
+/** The file also drives a classical curve25519 exchange (e.g. a test covering both), so X25519 there is not only the hybrid half. */
+const PY_CLASSIC_X25519_KEX = /\bkex_curve25519\b|KexCurve25519|["']curve25519-sha256/;
 
 function kwOrPos(ctx: MatchCtx, kw: string, pos: number): string | undefined {
   const args = splitArgs(ctx.args());
@@ -96,8 +99,67 @@ export const pythonRules: Rule[] = [
     pattern: /\b(Ed25519|Ed448|X25519|X448)PrivateKey\.(generate|from_private_bytes)\s*\(/g,
     resolve: (ctx) => {
       const t = ctx.m[1]!.toLowerCase();
+      // The X25519 half of a hybrid ML-KEM key exchange (OpenSSH mlkem768x25519, TLS X25519MLKEM768) is not a classical-only exchange.
+      if (t === "x25519" && ctx.fileHas(PY_MLKEM) && !ctx.fileHas(PY_CLASSIC_X25519_KEX)) return { algorithmId: "x25519mlkem768", op: "hybrid key exchange", detail: "X25519 combined with ML-KEM in this file" };
       return { algorithmId: t, op: t.startsWith("x") ? "key agreement" : "signature key generation" };
     },
+  }),
+  rule({
+    // `padding.PKCS1v15()` is passed to key.sign/verify (signature) or key.encrypt/decrypt (encryption).
+    id: "py.cryptography.pkcs1v15",
+    languages: PY,
+    hints: ["PKCS1v15"],
+    pattern: /(?:\bpadding\.|(?<![\w.]))PKCS1v15\s*\(\s*\)/g,
+    fileRequires: /\bcryptography\.hazmat\b/,
+    resolve: (ctx) => {
+      const before = ctx.text.slice(Math.max(0, ctx.m.index - 300), ctx.m.index);
+      const call = [...before.matchAll(/\.(sign|verify|encrypt|decrypt)\s*\(/g)].pop()?.[1];
+      if (call === "encrypt" || call === "decrypt") return { algorithmId: "rsa", primitive: "public-key-encryption", op: "encryption (PKCS#1 v1.5)" };
+      return { algorithmId: "rsa", primitive: "signature", op: "signature (PKCS#1 v1.5)" };
+    },
+  }),
+  rule({
+    // `from cryptography.hazmat.primitives.asymmetric.ec import ECDSA` then `key.sign(msg, ECDSA(h))`.
+    id: "py.cryptography.bare",
+    languages: PY,
+    hints: ["ECDSA", "ECDH", "PSS", "OAEP"],
+    pattern: /(?<![\w.])(ECDSA|ECDH|PSS|OAEP)\s*\(/g,
+    fileRequires: /\bfrom\s+cryptography\.hazmat\.primitives\.asymmetric\.(?:ec|padding)\s+import\b/,
+    resolve: (ctx): Pick | null => {
+      const n = ctx.m[1]!;
+      const mod = n === "ECDSA" || n === "ECDH" ? "ec" : "padding";
+      if (!ctx.fileHas(new RegExp(`\\bfrom\\s+cryptography\\.hazmat\\.primitives\\.asymmetric\\.${mod}\\s+import\\s+(?:\\([^)]*\\b${n}\\b|[\\w \\t,]*\\b${n}\\b)`))) return null;
+      if (n === "ECDSA") return { algorithmId: "ecdsa", op: "signature" };
+      if (n === "ECDH") return { algorithmId: "ecdh", op: "key agreement" };
+      if (n === "PSS") return { algorithmId: "rsa", primitive: "signature", op: "signature (PSS)" };
+      return { algorithmId: "rsa", primitive: "public-key-encryption", op: "encryption (OAEP)" };
+    },
+  }),
+  rule({
+    // Hand-rolled finite-field Diffie-Hellman: `e = pow(g, x, p)`, `K = pow(self.f, self.x, self.P)` (paramiko kex_group*).
+    id: "py.dh.modpow",
+    languages: PY,
+    hints: ["pow"],
+    pattern: /(?<![\w.])pow\s*\(\s*[A-Za-z_][\w.]*\s*,\s*[A-Za-z_][\w.]*\s*,\s*(?:self\.)?(?:p|P|prime|dh_p|DH_P|modulus)\s*\)/g,
+    algorithm: "dh",
+    op: "key exchange (modular exponentiation)",
+    confidence: "medium",
+  }),
+  rule({
+    id: "py.nacl.signing",
+    languages: PY,
+    hints: ["SigningKey", "VerifyKey"],
+    pattern: /\b(?:nacl\.signing\.)?(SigningKey|VerifyKey)(?:\.generate)?\s*\(/g,
+    fileRequires: /^\s*(?:import\s+nacl\.signing\b|from\s+nacl\.signing\s+import\b|from\s+nacl\s+import\s+[^\n]*\bsigning\b)/m,
+    resolve: (ctx) => ({ algorithmId: "ed25519", op: ctx.m[1] === "VerifyKey" ? "signature verification (PyNaCl)" : "signature key (PyNaCl)" }),
+  }),
+  rule({
+    id: "py.nacl.box",
+    languages: PY,
+    hints: ["PrivateKey", "Box"],
+    pattern: /\b(?:nacl\.public\.)?(PrivateKey\.generate|PrivateKey|SealedBox|Box)\s*\(/g,
+    fileRequires: /^\s*(?:import\s+nacl\.public\b|from\s+nacl\.public\s+import\b|from\s+nacl\s+import\s+[^\n]*\bpublic\b)/m,
+    resolve: (ctx) => ({ algorithmId: "x25519", op: ctx.m[1] === "SealedBox" || ctx.m[1] === "Box" ? "public-key encryption (PyNaCl Box)" : "key agreement key (PyNaCl)" }),
   }),
   rule({
     id: "py.cryptography.dh",

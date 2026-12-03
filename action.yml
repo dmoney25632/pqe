@@ -54,7 +54,7 @@ inputs:
     description: "pqe version to run from npm (exact semver recommended; a dist-tag such as 'latest' also works). Defaults to the release this action was published with."
     required: false
     # Keep in sync with packages/cli/package.json when releasing.
-    default: "0.1.1"
+    default: "0.1.2"
 
 outputs:
   sarif-file:

@@ -37,9 +37,19 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe("pqe scan", () => {
-  it("prints a readable report and exits 0 by default", async () => {
+  it("prints a short report by default: grade, verdict, buckets, top issues", async () => {
     expect(await main(["scan", "."])).toBe(0);
     expect(stdout).toContain("Grade D");
+    expect(stdout).toContain("Needs work");
+    expect(stdout).toContain("What pqe found");
+    expect(stdout).toContain("Top issues");
+    expect(stdout).toContain("pqe scan --details");
+    expect(stdout).not.toContain("CRITICAL"); // no per-severity, per-line listing by default
+    expect(stdout).not.toMatch(/^\s+why\s/m);
+  });
+
+  it("--details prints every finding with why and fix", async () => {
+    expect(await main(["scan", ".", "--details"])).toBe(0);
     expect(stdout).toContain("CRITICAL");
     expect(stdout).toMatch(/src\/a\.ts:3:1/);
     expect(stdout).toContain("why");
@@ -86,6 +96,35 @@ describe("pqe scan", () => {
     expect(formatFromPath("r.md")).toBe("md");
     expect(formatFromPath("r.json")).toBe("json");
     expect(formatFromPath("r.txt")).toBeUndefined();
+  });
+});
+
+describe("summary view", () => {
+  it("buckets findings and groups issues by algorithm and job", async () => {
+    const { bucketOf, issueGroups } = await import("../src/summary");
+    const f = (algorithmId: string, primitive: string, quantumRisk: Finding["quantumRisk"], severity: Finding["severity"] = "high", inTestOrVendor = false) =>
+      ({ algorithmId, primitive, quantumRisk, severity, inTestOrVendor, ruleId: "r" }) as unknown as Finding;
+    expect(bucketOf(f("ecdh", "key-exchange", "broken"))).toBe("first");
+    expect(bucketOf(f("rsa", "signature", "broken"))).toBe("plan");
+    expect(bucketOf(f("md5", "hash", "classically-broken"))).toBe("now");
+    expect(bucketOf(f("ml-kem-768", "key-exchange", "pq-safe"))).toBe("good");
+    expect(bucketOf(f("crypto-library", "key-material", "safe"))).toBeUndefined();
+    const groups = issueGroups([
+      f("rsa", "signature", "broken", "critical"),
+      f("md5", "hash", "classically-broken", "medium"),
+      f("ecdh", "key-exchange", "broken", "high", true),
+      f("ecdh", "key-exchange", "broken", "high", true),
+      f("ml-kem-768", "key-exchange", "pq-safe", "info"),
+    ]);
+    expect(groups.map((g) => g.key)).toEqual(["ecdh|key-exchange", "md5|hash", "rsa|signature"]);
+    expect(groups[0]!.findings).toHaveLength(2);
+  });
+
+  it("has no ANSI codes when colour is off", async () => {
+    const { renderScanSummary } = await import("../src/summary");
+    const out = renderScanSummary(makeResult("/repo", 40), colors(false), { cwd: "/repo" });
+    expect(out).not.toMatch(/\x1b\[/);
+    expect(out).toContain("Top issues");
   });
 });
 
