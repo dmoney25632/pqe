@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-03
+
+### Changed
+
+- The website moved to **https://www.postqc.dev**. Every link pqe prints, the hosted MCP server
+  (`https://www.postqc.dev/api/mcp`) and the npm homepage use it. The old address redirects.
+- The website's home page shows every way to get pqe (CLI, MCP server, GitHub Action, Agent Skill), and a new
+  Get started page walks through each situation with exact commands, what results mean, and common fixes.
+
 ## [0.1.2] - 2026-12-03
 
 ### Fixed
@@ -124,7 +133,8 @@ The first version. The website and hosted MCP server are live at <https://pqe-in
 - Scanner-bait paths (`.php`, `wp-admin`, `.env`, `.git` and similar) are denied at Vercel's edge.
 - zod 4.x (fixes GHSA-mrhx-c7xc-m3w5, memory exhaustion while validating input).
 
-[Unreleased]: https://github.com/dmoney25632/pqe/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/dmoney25632/pqe/compare/v0.1.3...HEAD
+[0.1.3]: https://github.com/dmoney25632/pqe/releases/tag/v0.1.3
 [0.1.2]: https://github.com/dmoney25632/pqe/releases/tag/v0.1.2
 [0.1.1]: https://github.com/dmoney25632/pqe/releases/tag/v0.1.1
 [0.1.0]: https://github.com/dmoney25632/pqe/releases/tag/v0.1.0
