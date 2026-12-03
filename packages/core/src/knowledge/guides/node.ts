@@ -76,7 +76,7 @@ The same applies to clients (\`https.request\`, \`tls.connect\`, undici/fetch ag
 ## Gotchas
 
 - **Unknown group name on old OpenSSL.** On a Node built against OpenSSL older than 3.5, the string \`X25519MLKEM768\` is unknown and creating the secure context throws. Prefer Option A (omit \`ecdhCurve\`) if one codebase must run on several Node versions.
-- **Bigger ClientHello.** The client key share grows from 32 bytes to 1,216 bytes, so the ClientHello usually spans two TCP packets. Some old middleboxes, firewalls and load balancers mishandle that and the handshake stalls. Test through your real network path.
+- **Bigger ClientHello.** By default the client sends a 1,216-byte X25519MLKEM768 key share alongside the 32-byte X25519 one, so the ClientHello usually spans two TCP packets. Some old middleboxes, firewalls and load balancers mishandle that and the handshake stalls. Test through your real network path.
 - **FIPS mode.** If you need every component FIPS-approved, prefer \`SecP256r1MLKEM768:X25519MLKEM768:...\` (both are offered by OpenSSL 3.5).
 - **Terminating proxies.** If TLS ends at a load balancer, CDN or ingress controller, that component decides; see the nginx, Caddy, Cloudflare and AWS ALB guides.
 - **Certificates are a separate problem.** Hybrid key exchange protects confidentiality now. Your RSA/ECDSA certificate still authenticates the server, which is fine until a quantum computer exists, and is migrated later.
@@ -166,7 +166,7 @@ function open(privateKey, { kemCt, iv, tag, body }, aad = Buffer.alloc(0)) {
 - **A KEM is not "encrypt with the public key".** You cannot choose the secret; you get one. Wrap your existing data keys by encrypting them with the KEM-derived key if you need to keep them.
 - **Decapsulation never throws on a wrong ciphertext.** ML-KEM uses implicit rejection: a tampered or mismatched ciphertext yields a random-looking secret, so the failure shows up as an AES-GCM authentication error. That is by design.
 - **Bind context.** Put a protocol label (and ideally the recipient key ID) in the HKDF \`info\` or the AES-GCM AAD so ciphertexts cannot be replayed into another context.
-- **Private key storage.** \`privateKey.export({ type: 'pkcs8', format: 'pem' })\` works; Node also supports a 64-byte \`raw-seed\` export. Most HSMs and cloud KMSs are still adding ML-KEM; check before designing around them.
+- **Private key storage.** \`privateKey.export({ type: 'pkcs8', format: 'pem' })\` works. Node 26.0+ also supports a 64-byte \`raw-seed\` export and writes seed-only PKCS#8 by default when a seed is available; Node 24 does not have \`raw-seed\`. Most HSMs and cloud KMSs are still adding ML-KEM; check before designing around them.
 - **Runtime mismatch.** Code that must also run on Node 22, Deno, Bun or browsers should use \`@noble/post-quantum\` or WebCrypto where available.
 
 ## Verify

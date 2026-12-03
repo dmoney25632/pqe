@@ -106,7 +106,7 @@ assert ciphertext.length == 1088 && sig.length == 3309;
 
 JEP 527 added the hybrid TLS 1.3 groups **X25519MLKEM768**, **SecP256r1MLKEM768** and **SecP384r1MLKEM1024** to the SunJSSE provider in **JDK 27** (released September 2026). X25519MLKEM768 is placed first in the default named-groups list, and clients send two key shares by default (X25519MLKEM768 and x25519). Applications using \`javax.net.ssl\` (HttpClient, HttpsURLConnection, Tomcat/Jetty/Netty on JSSE) get it without code changes.
 
-JDK 21 and JDK 25 (the current LTS releases) do not include these groups in SunJSSE.
+JDK 21 and JDK 25 (the current LTS releases) do not include these groups in SunJSSE; OpenJDK maintainers said new features like this go into a feature release first, so check your vendor's release notes rather than assuming a backport.
 
 ## Steps
 

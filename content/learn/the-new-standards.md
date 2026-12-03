@@ -77,7 +77,7 @@ ML-DSA is the main replacement for RSA and ECDSA signatures. It's also lattice-b
 
 Compare Ed25519 (32-byte public key, 64-byte signature) or ECDSA P-256 (64-byte signature). ML-DSA signatures are roughly **40–70× larger**. Signing and verifying are fast, though.
 
-**Which to use:** ML-DSA-65 is a common general-purpose choice; ML-DSA-44 is popular where size matters (it's what OpenSSH's hybrid `ssh-mldsa44-ed25519` uses); ML-DSA-87 is required under CNSA 2.0.
+**Which to use:** ML-DSA-65 is a common general-purpose choice; ML-DSA-44 is popular where size matters (it's what OpenSSH's hybrid `ssh-mldsa44-ed25519` hybrid key type uses: experimental in OpenSSH 10.4, enabled under its final name in 10.6); ML-DSA-87 is required under CNSA 2.0.
 
 **Variants and details worth knowing:**
 
@@ -111,9 +111,9 @@ Before FIPS 205, NIST approved two **stateful** hash-based schemes in SP 800-208
 
 ## What's still coming
 
-**FN-DSA (expected FIPS 206).** Based on **Falcon**, a lattice signature using NTRU lattices and fast Fourier sampling. Its selling point is size: Falcon-512 has an 897-byte public key and signatures around 666 bytes, much smaller than ML-DSA. The catch is that secure signing needs careful floating-point arithmetic that's hard to implement in constant time. As of December 2026, NIST's PQC project page still lists FIPS 206 as in development; check NIST before relying on a publication date.
+**FN-DSA (expected FIPS 206).** Based on **Falcon**, a lattice signature using NTRU lattices and fast Fourier sampling. Its selling point is size: Falcon-512 has an 897-byte public key and signatures around 666 bytes, much smaller than ML-DSA. The catch is that secure signing needs careful floating-point arithmetic that's hard to implement in constant time. NIST submitted the FIPS 206 draft for approval in August 2025, but at the time of writing (December 2026) the final standard had not been published; check NIST's PQC project page for the current status before relying on it.
 
-**HQC.** In March 2025 NIST selected **HQC** (Hamming Quasi-Cyclic), a code-based KEM, as a backup to ML-KEM, so that a break in lattice maths wouldn't leave the world without a standardised KEM. NIST has said it expects a draft standard and a final standard around 2027.
+**HQC.** In March 2025 NIST selected **HQC** (Hamming Quasi-Cyclic), a code-based KEM, as a backup to ML-KEM, so that a break in lattice maths wouldn't leave the world without a standardised KEM. In its announcement NIST said it expected a draft standard (to be FIPS 207) in about a year and a final standard in 2027; check NIST for the current status before relying on a date.
 
 **More signatures.** NIST is running an additional signature "on-ramp" to find schemes with smaller signatures or different maths; candidates are still being evaluated.
 
@@ -126,10 +126,10 @@ Algorithms alone don't secure anything; protocols need to carry them. The status
 | Area | Specification | Status |
 |---|---|---|
 | TLS 1.3 hybrid key exchange (`X25519MLKEM768`, `SecP256r1MLKEM768`, `SecP384r1MLKEM1024`) | RFC 10024 | Published (Proposed Standard), August 2026 |
-| SSH hybrid key exchange (`mlkem768x25519-sha256` and NIST-curve variants) | RFC 10042 | Published, August 2026 |
-| ML-DSA in X.509 certificates | RFC 9881 | Published |
-| ML-KEM in X.509 certificates | RFC 9935 | Published |
-| ML-DSA in JOSE and COSE (`ML-DSA-44/65/87`, `AKP` key type) | RFC 9964 | Published, 2026 |
+| SSH hybrid key exchange (`mlkem768x25519-sha256` and NIST-curve variants) | RFC 10042 | Published (Informational), August 2026 |
+| ML-DSA in X.509 certificates | RFC 9881 | Published, October 2025 |
+| ML-KEM in X.509 certificates | RFC 9935 | Published, March 2026 |
+| ML-DSA in JOSE and COSE (`ML-DSA-44/65/87`, `AKP` key type) | RFC 9964 | Published, May 2026 |
 | Post-quantum OpenPGP (ML-KEM + X25519, ML-DSA + Ed25519) | RFC 9980 | Published, June 2026 |
 | X-Wing hybrid KEM (X25519 + ML-KEM-768) | draft-connolly-cfrg-xwing-kem | Internet-Draft |
 | Composite ML-DSA signatures for X.509 and JOSE | LAMPS / JOSE drafts | Internet-Drafts |

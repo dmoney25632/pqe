@@ -22,7 +22,7 @@ export const nativeRules: Rule[] = [
     id: "c.openssl.rsa_keygen_bits",
     languages: C,
     hints: ["rsa_keygen_bits", "EVP_RSA_gen"],
-    pattern: /\b(?:EVP_PKEY_CTX_set_rsa_keygen_bits\s*\(\s*[^,]+,\s*([\w.]+)|EVP_RSA_gen\s*\(\s*([\w.]+))/g,
+    pattern: /\b(?:EVP_PKEY_CTX_set_rsa_keygen_bits\s*\([^,]{1,200},\s*([\w.]+)|EVP_RSA_gen\s*\(\s*([\w.]+))/g,
     resolve: (ctx) => rsaPick(numberArg(ctx, ctx.m[1] ?? ctx.m[2]), { op: "key generation", keygen: true }),
     priority: 1,
   }),
@@ -30,7 +30,7 @@ export const nativeRules: Rule[] = [
     id: "c.openssl.rsa.encrypt",
     languages: C,
     hints: ["RSA_public_encrypt", "RSA_private_decrypt", "RSA_PKCS1_OAEP"],
-    pattern: /\b(?:RSA_public_encrypt|RSA_private_decrypt|EVP_PKEY_CTX_set_rsa_padding\s*\([^,]+,\s*RSA_PKCS1_OAEP_PADDING)/g,
+    pattern: /\b(?:RSA_public_encrypt|RSA_private_decrypt|EVP_PKEY_CTX_set_rsa_padding\s*\([^,]{1,200},\s*RSA_PKCS1_OAEP_PADDING)/g,
     algorithm: "rsa",
     primitive: "public-key-encryption",
     op: "encryption",
@@ -64,7 +64,7 @@ export const nativeRules: Rule[] = [
     id: "c.openssl.Q_keygen",
     languages: C,
     hints: ["EVP_PKEY_Q_keygen", "EVP_PKEY_CTX_new_from_name"],
-    pattern: /\b(?:EVP_PKEY_Q_keygen|EVP_PKEY_CTX_new_from_name)\s*\(\s*[^,]+,\s*(?:[^,]+,\s*)?"([\w-]+)"\s*(?:,\s*([\w.]+))?/g,
+    pattern: /\b(?:EVP_PKEY_Q_keygen|EVP_PKEY_CTX_new_from_name)\s*\([^,]{1,200},\s*(?:[^,]{1,200},\s*)?"([\w-]+)"\s*(?:,\s*([\w.]+))?/g,
     resolve: (ctx): Pick | null => {
       const n = ctx.m[1]!.toUpperCase();
       if (n === "RSA") return rsaPick(numberArg(ctx, ctx.m[2]), { op: "key generation", keygen: true });
@@ -132,7 +132,7 @@ export const nativeRules: Rule[] = [
     id: "c.openssl.tls.legacy",
     languages: C,
     hints: ["_method", "proto_version"],
-    pattern: /\b(?:(?:SSLv2|SSLv3|TLSv1|TLSv1_1)_(?:client_|server_)?method\s*\(|SSL_(?:CTX_)?set_min_proto_version\s*\(\s*[^,]+,\s*(?:SSL3_VERSION|TLS1_VERSION|TLS1_1_VERSION)\b)/g,
+    pattern: /\b(?:(?:SSLv2|SSLv3|TLSv1|TLSv1_1)_(?:client_|server_)?method\s*\(|SSL_(?:CTX_)?set_min_proto_version\s*\([^,]{1,200},\s*(?:SSL3_VERSION|TLS1_VERSION|TLS1_1_VERSION)\b)/g,
     algorithm: "tls-legacy",
     op: "configuration",
   }),
@@ -140,7 +140,7 @@ export const nativeRules: Rule[] = [
     id: "c.openssl.groups",
     languages: C,
     hints: ["groups_list", "curves_list"],
-    pattern: /\bSSL_(?:CTX_)?set1_(?:groups|curves)_list\s*\(\s*[^,]+,\s*"([^"]+)"/g,
+    pattern: /\bSSL_(?:CTX_)?set1_(?:groups|curves)_list\s*\([^,]{1,200},\s*"([^"\n]{1,300})"/g,
     resolve: (ctx) => groupListPicks(ctx.m[1]!),
   }),
   rule({

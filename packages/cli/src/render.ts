@@ -3,7 +3,7 @@ import { join, relative } from "node:path";
 import type { DomainCheckResult, Finding, ScanResult, Severity } from "@pqe/core";
 import { algorithmName, learnUrl, PRIMITIVE_LABEL, RISK_LABEL, SEVERITIES, sortFindings } from "@pqe/core/mcp";
 import { getAlgorithm } from "@pqe/core/knowledge";
-import { box, type Colors, termWidth, wrap } from "./ui";
+import { box, type Colors, safe, termWidth, wrap } from "./ui";
 
 export function severityColor(s: Severity, c: Colors): (t: string) => string {
   switch (s) {
@@ -26,10 +26,10 @@ export function gradeColor(g: string, c: Colors): (t: string) => string {
 
 /** Path to show for a finding: relative to the current directory, so terminals/editors can open file:line:col. */
 export function displayPath(r: ScanResult, f: Finding, cwd = process.cwd()): string {
-  if (r.root === "(memory)") return f.file;
+  if (r.root === "(memory)") return safe(f.file);
   const abs = join(r.root, f.file);
   const rel = relative(cwd, abs);
-  return rel && !rel.startsWith("..") ? rel : abs;
+  return safe(rel && !rel.startsWith("..") ? rel : abs);
 }
 
 export interface RenderScanOptions {
@@ -105,16 +105,16 @@ export function renderScan(r: ScanResult, c: Colors, o: RenderScanOptions = {}):
     for (const inv of r.inventory.slice().sort((a, b) => b.count - a.count).slice(0, 12)) {
       const a = getAlgorithm(inv.algorithmId);
       const risk = a ? a.quantumRisk : undefined;
-      const mark =
+      const mark = inv.algorithmId === "crypto-library" ? c.dim("•") :
         risk === "broken" ? c.red("✗") : risk === "classically-broken" ? c.red("!") : risk === "weakened" ? c.yellow("~") : risk ? c.green("✓") : c.dim("?");
-      const label = a ? c.dim(RISK_LABEL[a.quantumRisk]) : "";
+      const label = inv.algorithmId === "crypto-library" ? c.dim("inventory only") : a ? c.dim(RISK_LABEL[a.quantumRisk]) : "";
       out.push(`    ${mark} ${(a?.name ?? inv.algorithmId).padEnd(18)} ${String(inv.count).padStart(4)}× ${c.dim(`in ${inv.files} file${inv.files === 1 ? "" : "s"}`)}  ${label}`);
     }
   }
 
   if (r.warnings.length) {
     out.push("");
-    out.push(c.yellow(`  ${r.warnings.length} warning${r.warnings.length === 1 ? "" : "s"}: `) + c.dim(r.warnings.slice(0, 3).join("; ")));
+    out.push(c.yellow(`  ${r.warnings.length} warning${r.warnings.length === 1 ? "" : "s"}: `) + c.dim(r.warnings.slice(0, 3).map(safe).join("; ")));
   }
 
   const top = r.inventory.slice().sort((a, b) => b.count - a.count)[0];
@@ -134,12 +134,14 @@ export function renderScan(r: ScanResult, c: Colors, o: RenderScanOptions = {}):
 
 function renderFinding(r: ScanResult, f: Finding, c: Colors, width: number, cwd?: string, sameAs?: string): string {
   const path = `${displayPath(r, f, cwd)}:${f.line}:${f.column}`;
-  const tags = [PRIMITIVE_LABEL[f.primitive] ?? f.primitive, RISK_LABEL[f.quantumRisk]];
+  // Library inventory makes no safety claim: never label it "quantum-resistant".
+  const tags = f.algorithmId === "crypto-library" ? ["dependency inventory"] : [PRIMITIVE_LABEL[f.primitive] ?? f.primitive, RISK_LABEL[f.quantumRisk]];
   if (f.inTestOrVendor) tags.push("test");
   if (f.confidence !== "high") tags.push(`${f.confidence} confidence`);
   const lines = [`    ${c.bold(path)}  ${f.title} ${c.dim(`· ${tags.join(" · ")}`)}`];
   if (f.snippet) {
-    const snip = f.snippet.length > width - 12 ? f.snippet.slice(0, width - 13) + "…" : f.snippet;
+    const s = safe(f.snippet);
+    const snip = s.length > width - 12 ? s.slice(0, width - 13) + "…" : s;
     lines.push(`      ${c.dim("│")} ${c.cyan(snip)}`);
   }
   if (sameAs) {
@@ -159,7 +161,7 @@ export function renderDomain(r: DomainCheckResult, c: Colors): string {
   const out: string[] = [""];
   const target = `${r.host}${r.port === 443 ? "" : `:${r.port}`}`;
   if (!r.reachable) {
-    out.push(box([`${c.bold(target)}`, c.red("Unreachable"), r.error ? c.dim(r.error) : ""].filter(Boolean), c, c.red));
+    out.push(box([`${c.bold(safe(target))}`, c.red("Unreachable"), r.error ? c.dim(safe(r.error)) : ""].filter(Boolean), c, c.red));
     out.push("");
     return out.join("\n");
   }
@@ -167,7 +169,7 @@ export function renderDomain(r: DomainCheckResult, c: Colors): string {
   out.push(
     box(
       [
-        `${c.bold(target)}  ${c.dim("post-quantum TLS check")}`,
+        `${c.bold(safe(target))}  ${c.dim("post-quantum TLS check")}`,
         "",
         `${gc(c.bold(` Grade ${r.grade} `))}  ${c.bold(String(r.score))}${c.dim("/100")}`,
         ...wrap(r.headline, 70).split("\n"),
@@ -180,22 +182,22 @@ export function renderDomain(r: DomainCheckResult, c: Colors): string {
   const pq = [r.pq.x25519mlkem768 ? "X25519MLKEM768" : "", r.pq.x25519kyber768Draft ? "X25519Kyber768 (draft)" : "", ...r.pq.otherGroups].filter(Boolean);
   out.push("");
   out.push(`  ${"PQ key exchange".padEnd(20)} ${r.pq.x25519mlkem768 ? c.green(`yes  ${pq.join(", ")}`) : pq.length ? c.yellow(`partial  ${pq.join(", ")}`) : c.red("no")}`);
-  if (r.pq.negotiatedGroup) out.push(`  ${"Negotiated group".padEnd(20)} ${r.pq.negotiatedGroup}`);
-  out.push(`  ${"TLS version".padEnd(20)} ${r.tls.version ?? "unknown"}${r.tls.cipher ? c.dim(`  ${r.tls.cipher}`) : ""}`);
+  if (r.pq.negotiatedGroup) out.push(`  ${"Negotiated group".padEnd(20)} ${safe(r.pq.negotiatedGroup)}`);
+  out.push(`  ${"TLS version".padEnd(20)} ${safe(r.tls.version ?? "unknown")}${r.tls.cipher ? c.dim(`  ${safe(r.tls.cipher)}`) : ""}`);
   out.push(`  ${"TLS 1.3".padEnd(20)} ${yes(r.tls.supportsTls13)}`);
   out.push(`  ${"Legacy TLS 1.0/1.1".padEnd(20)} ${yes(r.tls.acceptsLegacyTls, false)}`);
   if (r.certificate) {
     const k = r.certificate;
-    out.push(`  ${"Certificate".padEnd(20)} ${k.curve ? `${k.keyType} ${k.curve}` : `${k.keyType}${k.keyBits ? `-${k.keyBits}` : ""}`}${k.signatureAlgorithm ? c.dim(`  signed ${k.signatureAlgorithm}`) : ""}`);
-    out.push(`  ${"".padEnd(20)} ${c.dim(`${k.issuer} · expires in ${k.daysRemaining} days`)}`);
+    out.push(`  ${"Certificate".padEnd(20)} ${safe(k.curve ? `${k.keyType} ${k.curve}` : `${k.keyType}${k.keyBits ? `-${k.keyBits}` : ""}`)}${k.signatureAlgorithm ? c.dim(`  signed ${safe(k.signatureAlgorithm)}`) : ""}`);
+    out.push(`  ${"".padEnd(20)} ${c.dim(`${safe(k.issuer)} · expires in ${k.daysRemaining} days`)}`);
   }
   if (r.notes.length) {
     out.push("");
     const icon = { good: c.green("✓"), warn: c.yellow("!"), bad: c.red("✗"), info: c.blue("i") };
     const w = termWidth();
     for (const n of r.notes) {
-      out.push(`  ${icon[n.level]} ${c.bold(n.title)}`);
-      if (n.detail) out.push(`    ${c.dim(wrap(n.detail, w - 6, "    "))}`);
+      out.push(`  ${icon[n.level]} ${c.bold(safe(n.title))}`);
+      if (n.detail) out.push(`    ${c.dim(wrap(safe(n.detail), w - 6, "    "))}`);
     }
   }
   out.push("");

@@ -119,7 +119,7 @@ pqe has per-stack guides for each of these (`pqe guide x25519 --lang javascript`
 
 ### Step 4b: Application-level encryption
 
-Where your own code encrypts to public keys (envelope encryption, sealed messages, file encryption), move to **ML-KEM** in a vetted hybrid construction: HPKE with an ML-KEM-based suite where your library supports it, X-Wing (still a draft) or RFC 9980 for OpenPGP. Native ML-KEM is available in Node.js 24.7+, Python's `cryptography` 47+, Go 1.24+ (`crypto/mlkem`), JDK 24+, .NET 10, OpenSSL 3.5+ and Rust's aws-lc-rs.
+Where your own code encrypts to public keys (envelope encryption, sealed messages, file encryption), move to **ML-KEM** in a vetted hybrid construction: HPKE with an ML-KEM-based suite where your library supports it, X-Wing (still a draft) or RFC 9980 for OpenPGP. Native ML-KEM is available in Node.js 24.7+, Python's `cryptography` 48+, Go 1.24+ (`crypto/mlkem`), JDK 24+, .NET 10, OpenSSL 3.5+ and Rust's aws-lc-rs.
 
 Re-encrypt or re-wrap long-lived stored data keys: unwrap with the old RSA/ECC key and wrap with the new scheme, or move wrapping into a KMS using symmetric keys.
 

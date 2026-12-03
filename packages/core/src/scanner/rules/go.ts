@@ -100,7 +100,7 @@ export const goRules: Rule[] = [
     hashContext: true,
     resolve: (ctx) => {
       const pkg = ctx.m[1]!;
-      if (!new RegExp(`"(?:crypto|golang\\.org/x/crypto)/${pkg}"`).test(ctx.text)) return null;
+      if (!ctx.fileHas(new RegExp(`"(?:crypto|golang\\.org/x/crypto)/${pkg}"`))) return null;
       if (pkg === "sha512" && /384/.test(ctx.m[2]!)) return { algorithmId: "sha-384" };
       if (pkg === "sha256" && /224/.test(ctx.m[2]!)) return { algorithmId: "sha-224" };
       return hashPick(pkg === "sha3" ? "sha3" : pkg);
@@ -162,7 +162,7 @@ export const goRules: Rule[] = [
     id: "go.tls.CurvePreferences",
     languages: GO,
     hints: ["CurvePreferences"],
-    pattern: /\bCurvePreferences\s*[:=]\s*\[\]tls\.CurveID\s*\{([^}]*)\}/g,
+    pattern: /\bCurvePreferences\s*[:=]\s*\[\]tls\.CurveID\s*\{([^}]{0,500})\}/g,
     resolve: (ctx) => {
       const picks = groupListPicks(ctx.m[1]!);
       return picks.map((p) => (p.algorithmId === "x25519" || p.algorithmId === "ecdh"

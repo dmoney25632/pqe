@@ -1,22 +1,32 @@
 import { registerPqeTools, VERSION } from "@pqe/core";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import { readJsonBody } from "@/lib/body";
+import { checkDomainCached } from "@/lib/check";
 import { rateLimit } from "@/lib/rate-limit";
 
 /**
  * Remote MCP server (Streamable HTTP, stateless). Every request gets a fresh server and
  * transport, so nothing is shared between clients. Filesystem tools are disabled here:
  * scanning a local folder needs the local server (`npx -y pqe mcp`).
+ *
+ * CORS is `*` on purpose: browser-based MCP clients must be able to call it, there is no
+ * authentication, and we never read cookies or send `Access-Control-Allow-Credentials`, so a
+ * cross-origin page can do nothing here that it couldn't do with curl.
  */
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
+/** Remote scan_code accepts up to 2 MB of code; JSON escaping adds some overhead on top. */
+const MAX_BODY_BYTES = 3 * 1024 * 1024;
+/** The SDK allows batches of 100; that many live TLS checks in one request is too much. */
+const MAX_BATCH = 10;
+
 const CORS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
-  "Access-Control-Allow-Headers":
-    "Content-Type, Accept, Authorization, Mcp-Session-Id, Mcp-Protocol-Version, Last-Event-ID",
+  "Access-Control-Allow-Headers": "Content-Type, Accept, Authorization, Mcp-Session-Id, Mcp-Protocol-Version, Last-Event-ID",
   "Access-Control-Expose-Headers": "Mcp-Session-Id, Mcp-Protocol-Version",
   "Access-Control-Max-Age": "86400",
 };
@@ -24,6 +34,7 @@ const CORS: Record<string, string> = {
 function withCors(res: Response): Response {
   const headers = new Headers(res.headers);
   for (const [k, v] of Object.entries(CORS)) headers.set(k, v);
+  headers.delete("Access-Control-Allow-Credentials");
   headers.set("Cache-Control", "no-store");
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
 }
@@ -37,9 +48,36 @@ function jsonRpcError(status: number, code: number, message: string, extra: Reco
   );
 }
 
+/** How many check_domain calls a JSON-RPC message (or batch) makes. */
+function countDomainChecks(msg: unknown): number {
+  const one = (m: unknown) => {
+    const r = m as { method?: unknown; params?: { name?: unknown } } | null;
+    return r && typeof r === "object" && r.method === "tools/call" && r.params?.name === "check_domain" ? 1 : 0;
+  };
+  return Array.isArray(msg) ? msg.reduce<number>((n, m) => n + one(m), 0) : one(msg);
+}
+
 async function handle(req: Request): Promise<Response> {
   const retry = rateLimit(req, { name: "mcp", limit: 60, windowMs: 60_000 });
   if (retry) return jsonRpcError(429, -32000, `Rate limit exceeded. Retry in ${retry}s.`, { "Retry-After": String(retry) });
+
+  // Read the body ourselves (bounded, even for chunked or mislabelled bodies) so we can look at it
+  // before the SDK does, then hand the parsed value over.
+  const body = await readJsonBody(req, MAX_BODY_BYTES);
+  if (!body.ok) {
+    return body.status === 413
+      ? jsonRpcError(413, -32000, `Request body too large (limit ${MAX_BODY_BYTES} bytes).`)
+      : jsonRpcError(400, -32700, "Parse error: Invalid JSON");
+  }
+  if (Array.isArray(body.value) && body.value.length > MAX_BATCH) {
+    return jsonRpcError(400, -32600, `Invalid Request: batches are limited to ${MAX_BATCH} messages.`);
+  }
+  // check_domain shares the website checker's budget, so MCP can't be used to get around it.
+  const checks = countDomainChecks(body.value);
+  if (checks > 0) {
+    const r = rateLimit(req, { name: "check", limit: 10, windowMs: 60_000, cost: checks });
+    if (r) return jsonRpcError(429, -32000, `Too many domain checks. Retry in ${r}s.`, { "Retry-After": String(r) });
+  }
 
   const server = new McpServer(
     { name: "pqe", version: VERSION },
@@ -49,19 +87,20 @@ async function handle(req: Request): Promise<Response> {
     },
   );
   try {
-    registerPqeTools(server, { allowFilesystem: false });
+    registerPqeTools(server, { allowFilesystem: false, checkDomain: checkDomainCached });
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    return jsonRpcError(503, -32603, `pqe tools are unavailable right now (${msg}).`);
+    console.error("[mcp] tool registration failed", err);
+    return jsonRpcError(503, -32603, "pqe tools are unavailable right now.");
   }
 
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined, // stateless
     enableJsonResponse: true,
+    maxRequestBodySize: MAX_BODY_BYTES,
   });
-  await server.connect(transport);
   try {
-    return withCors(await transport.handleRequest(req));
+    await server.connect(transport);
+    return withCors(await transport.handleRequest(req, { parsedBody: body.value }));
   } catch (err) {
     console.error("[mcp]", err);
     return jsonRpcError(500, -32603, "Internal error");

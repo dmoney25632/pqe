@@ -1,6 +1,7 @@
 import { scanFiles, type Finding, type ScanResult } from "@pqe/core";
 import type { ShikiTransformer } from "shiki";
 import { z } from "zod";
+import { readJsonBody } from "@/lib/body";
 import { highlight } from "@/lib/highlight";
 import { rateLimit } from "@/lib/rate-limit";
 import { LANGUAGE_OPTIONS, MAX_SCAN_BYTES } from "@/lib/scan-options";
@@ -32,18 +33,16 @@ export async function POST(req: Request) {
       headers: { "Retry-After": String(retry) },
     });
   }
-  const len = Number(req.headers.get("content-length") ?? 0);
-  if (len > MAX_SCAN_BYTES * 2 + 2048) {
-    return Response.json({ ok: false, error: "That's more than 200 KB. Use the CLI for big files." } satisfies ScanApiResponse, { status: 413 });
+  // JSON escaping can grow the code up to 6x (\uXXXX), but real editors send far less; allow 2x.
+  // The reader stops at the cap even for chunked bodies or a lying Content-Length.
+  const raw = await readJsonBody(req, MAX_SCAN_BYTES * 2 + 2048);
+  if (!raw.ok) {
+    return Response.json(
+      { ok: false, error: raw.status === 413 ? "That's more than 200 KB. Use the CLI for big files." : "Invalid request." } satisfies ScanApiResponse,
+      { status: raw.status },
+    );
   }
-
-  let raw: unknown;
-  try {
-    raw = await req.json();
-  } catch {
-    return Response.json({ ok: false, error: "Invalid request." } satisfies ScanApiResponse, { status: 400 });
-  }
-  const body = Body.safeParse(raw);
+  const body = Body.safeParse(raw.value);
   if (!body.success) {
     return Response.json({ ok: false, error: body.error.issues[0]?.message ?? "Invalid request." } satisfies ScanApiResponse, { status: 400 });
   }
@@ -57,6 +56,7 @@ export async function POST(req: Request) {
     // In memory only: nothing is written to disk or kept after the response.
     result = scanFiles([{ path: filename.replace(/^\/+/, ""), content: code }]);
   } catch (err) {
+    console.error("[scan]", err);
     const msg = err instanceof Error ? err.message : "";
     return Response.json(
       { ok: false, error: /not implemented/i.test(msg) ? "The scanner is still being set up. Try again soon." : "The scanner hit a problem with this input." } satisfies ScanApiResponse,

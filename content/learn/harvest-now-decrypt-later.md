@@ -54,7 +54,7 @@ HNDL is a threat to **confidentiality** of data protected by **quantum-vulnerabl
 
 ## Mosca's inequality: do you have a problem?
 
-Michele Mosca, a quantum computing researcher at the University of Waterloo, gave a simple way to reason about this, now widely cited (including in NIST IR 8547). Define three numbers:
+Michele Mosca, a quantum computing researcher at the University of Waterloo, gave a simple way to reason about this, now widely cited in government and industry guidance. Define three numbers:
 
 - **x** = how many years your data must stay **confidential** (its shelf life)
 - **y** = how many years it will take you to **migrate** to quantum-safe cryptography

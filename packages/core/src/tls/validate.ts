@@ -143,6 +143,10 @@ export function blockedReason(ip: string): string | undefined {
   if (zero(0, 10) && ((b[10] === 0xff && b[11] === 0xff) || (b[10] === 0 && b[11] === 0))) {
     return blockedReason(b.slice(12).join(".")) ?? (b[10] === 0 ? "IPv4-compatible (deprecated)" : undefined);
   }
+  // IPv4-translated ::ffff:0:a.b.c.d (SIIT, RFC 2765): judge by the embedded IPv4 too.
+  if (zero(0, 8) && b[8] === 0xff && b[9] === 0xff && b[10] === 0 && b[11] === 0) {
+    return blockedReason(b.slice(12).join(".")) ?? "IPv4-translated";
+  }
   // NAT64 64:ff9b::/96 and 64:ff9b:1::/48 could reach internal IPv4 space via a translator.
   if (b[0] === 0x00 && b[1] === 0x64 && b[2] === 0xff && b[3] === 0x9b) return "NAT64";
   // 6to4 2002::/16 embeds an IPv4 address in bytes 2..5.
@@ -155,6 +159,16 @@ export function blockedReason(ip: string): string | undefined {
   if (b[0] === 0xfe && (b[1]! & 0xc0) === 0xc0) return "site-local (deprecated)";
   if (b[0] === 0xff) return "multicast";
   return undefined;
+}
+
+/**
+ * TLS ports a shared, public checker may probe. Anything else stays CLI-only, so the hosted
+ * website and MCP server can't be used as a general-purpose port scanner.
+ */
+export const PUBLIC_TLS_PORTS: readonly number[] = [443, 8443, 465, 563, 636, 853, 989, 990, 992, 993, 994, 995, 5061, 6697, 8883];
+
+export function isPublicTlsPort(port: number): boolean {
+  return PUBLIC_TLS_PORTS.includes(port);
 }
 
 export type LookupFn = (hostname: string) => Promise<{ address: string; family: number }[]>;

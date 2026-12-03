@@ -41,6 +41,10 @@ export async function walk(root: string, opts: { exclude?: string[]; maxFiles: n
   let skipped = 0;
   const extra = opts.exclude?.length ? ignore().add(opts.exclude) : undefined;
   const visited = new Set<string>();
+  let rootReal = root;
+  try { rootReal = await fs.realpath(root); } catch { /* stat below reports it */ }
+  /** Symlinks may only point inside the scan root: a hostile repo must not pull ~/.ssh or /etc into a report. */
+  const insideRoot = (real: string) => real === rootReal || real.startsWith(rootReal.endsWith(path.sep) ? rootReal : rootReal + path.sep);
 
   const isIgnored = (rel: string, isDir: boolean, layers: IgnoreLayer[]) => {
     const p = isDir ? `${rel}/` : rel;
@@ -56,6 +60,7 @@ export async function walk(root: string, opts: { exclude?: string[]; maxFiles: n
     if (files.length >= opts.maxFiles) return;
     let real: string;
     try { real = await fs.realpath(absDir); } catch { return; }
+    if (!insideRoot(real)) { skipped++; warnings.push(`skipped ${relDir || "."}: symlink points outside the scan root`); return; }
     if (visited.has(real)) return;
     visited.add(real);
 
@@ -65,6 +70,13 @@ export async function walk(root: string, opts: { exclude?: string[]; maxFiles: n
     } catch (e) {
       warnings.push(`cannot read directory ${relDir || "."}: ${(e as Error).message}`);
       return;
+    }
+    // A nested git worktree (`.git` is a file: "gitdir: .../worktrees/<name>") is a second checkout of the same repo.
+    if (relDir && entries.some((e) => e.name === ".git" && e.isFile())) {
+      try {
+        const g = await fs.readFile(path.join(absDir, ".git"), "utf8");
+        if (/^gitdir:.*[\\/]worktrees[\\/]/m.test(g)) { warnings.push(`skipped ${relDir}: nested git worktree (a second checkout of the same repository)`); return; }
+      } catch { /* unreadable: scan it */ }
     }
     let myLayers = layers;
     if (entries.some((e) => e.name === ".gitignore" && e.isFile())) {
@@ -83,6 +95,8 @@ export async function walk(root: string, opts: { exclude?: string[]; maxFiles: n
       let isFile = e.isFile();
       if (e.isSymbolicLink()) {
         try {
+          const target = await fs.realpath(abs);
+          if (!insideRoot(target)) { skipped++; warnings.push(`skipped ${rel}: symlink points outside the scan root`); continue; }
           const st = await fs.stat(abs);
           isDir = st.isDirectory();
           isFile = st.isFile();

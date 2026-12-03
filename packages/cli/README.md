@@ -14,7 +14,7 @@ to post-quantum algorithms (ML-KEM, ML-DSA) now. `pqe` shows you where you stand
   plan and propose fixes.
 - **SARIF, CycloneDX CBOM, Markdown and JSON** outputs, and a GitHub Action for CI.
 
-Open source (Apache-2.0). Local scans never leave your machine. Learn more at **https://pqe.dev**.
+Open source (Apache-2.0). Local scans never leave your machine. Source, docs and Learn articles: **https://github.com/dmoney25632/pqe** (the website's domain is still to be decided).
 
 ## 30-second quick start
 
@@ -28,6 +28,30 @@ Add it to your AI assistant (Claude Code shown; others below), then ask *"Is thi
 
 ```bash
 claude mcp add pqe -- npx -y pqe mcp
+```
+
+### Before the npm release: run from source
+
+`pqe` isn't published to npm yet, so `npx -y pqe …` won't resolve until the first release. Until then, build it
+from a clone (Node.js 20+):
+
+```bash
+git clone https://github.com/dmoney25632/pqe && cd pqe && npm install && npm run build -w pqe
+node packages/cli/dist/index.js scan .
+```
+
+and wherever this README says `npx -y pqe mcp`, use `node /absolute/path/to/pqe/packages/cli/dist/index.js mcp`:
+
+```bash
+claude mcp add pqe -- node /absolute/path/to/pqe/packages/cli/dist/index.js mcp
+```
+
+```json
+{
+  "mcpServers": {
+    "pqe": { "command": "node", "args": ["/absolute/path/to/pqe/packages/cli/dist/index.js", "mcp"] }
+  }
+}
 ```
 
 ## Add pqe to your AI
@@ -70,7 +94,7 @@ Claude Desktop doesn't start in your project folder, so give it absolute paths (
 
 ### VS Code (GitHub Copilot agent mode)
 
-`.vscode/mcp.json`. Note the `servers` key:
+`code --add-mcp '{"name":"pqe","type":"stdio","command":"npx","args":["-y","pqe","mcp"]}'`, or `.vscode/mcp.json`. Note the `servers` key:
 
 ```json
 {
@@ -80,9 +104,10 @@ Claude Desktop doesn't start in your project folder, so give it absolute paths (
 }
 ```
 
-### Windsurf
+### Devin Desktop (formerly Windsurf)
 
-`~/.codeium/windsurf/mcp_config.json`:
+`~/.config/devin/mcp_config.json` (Windows: `%APPDATA%\devin\mcp_config.json`; per project: `.devin/mcp_config.json`;
+older Windsurf releases: `~/.codeium/windsurf/mcp_config.json`):
 
 ```json
 {
@@ -94,7 +119,7 @@ Claude Desktop doesn't start in your project folder, so give it absolute paths (
 
 ### OpenAI Codex CLI
 
-`~/.codex/config.toml`:
+`codex mcp add pqe -- npx -y pqe mcp`, or edit `~/.codex/config.toml`:
 
 ```toml
 [mcp_servers.pqe]
@@ -104,7 +129,7 @@ args = ["-y", "pqe", "mcp"]
 
 ### Gemini CLI
 
-`~/.gemini/settings.json` (or `.gemini/settings.json` in a project):
+`gemini mcp add --scope user pqe npx -- -y pqe mcp`, or edit `~/.gemini/settings.json` (or `.gemini/settings.json` in a project):
 
 ```json
 {
@@ -116,10 +141,11 @@ args = ["-y", "pqe", "mcp"]
 
 ### ChatGPT, Claude.ai and other remote connectors
 
-Use the hosted server: **`https://pqe.dev/api/mcp`** (Streamable HTTP, no sign-in).
+Use the hosted server at `https://<website>/api/mcp` (Streamable HTTP, no sign-in). The exact URL is shown on the
+website's Install page; the domain is still to be decided. You can also [deploy your own copy](https://github.com/dmoney25632/pqe#deploy-the-website-to-vercel).
 
-- **Claude.ai**: Settings → Connectors → Add custom connector → paste the URL.
-- **ChatGPT**: Settings → Apps & Connectors → Advanced → Developer mode, then Create → paste the URL.
+- **Claude.ai**: Customize → Connectors → Add custom connector → paste the URL.
+- **ChatGPT**: Settings → Apps → Advanced settings → turn on Developer mode (beta), then Create app → paste the URL, no authentication.
 
 The hosted server can't see your disk: it offers `scan_code` (paste code), `check_domain`, `explain_algorithm`,
 `get_migration_guide` and `pq_readiness_plan`. Code you paste is scanned in memory and not stored.
@@ -130,8 +156,9 @@ The hosted server can't see your disk: it offers `scan_code` (paste code), `chec
 
 For Claude Code and other clients that support [Agent Skills](https://agentskills.io), the
 `post-quantum-readiness` skill teaches the assistant a full audit workflow (scan → triage → explain → diffs →
-plan → CBOM). Copy `skill/post-quantum-readiness` from the [repository](https://pqe.dev) into
-`~/.claude/skills/` (or your project's `.claude/skills/`).
+plan → CBOM). Copy `skill/post-quantum-readiness` from the [repository](https://github.com/dmoney25632/pqe) into
+`~/.claude/skills/` (or your project's `.claude/skills/`). For Claude.ai, zip that folder and upload it under
+Customize → Skills.
 
 ### What the assistant gets
 
@@ -204,7 +231,7 @@ npx -y pqe scan --cbom -o cbom.json --no-tests    # keep a crypto inventory per 
 - `pqe scan` and `pqe mcp` run entirely on your machine. No telemetry; code never leaves it.
 - `pqe check` connects only to the host you name.
 - `npx` downloads the package from npm; after that, scans work offline.
-- The hosted MCP server (`https://pqe.dev/api/mcp`) scans pasted code in memory and does not store it.
+- The hosted MCP server (`/api/mcp` on the website) scans pasted code in memory and does not store it.
 
 ## License
 

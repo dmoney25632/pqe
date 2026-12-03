@@ -1,4 +1,6 @@
+import { isPublicTlsPort, PUBLIC_TLS_PORTS } from "@pqe/core/mcp";
 import { z } from "zod";
+import { readJsonBody } from "@/lib/body";
 import { runCheck } from "@/lib/check";
 import type { CheckResponse } from "@/lib/check-types";
 import { parseHostInput } from "@/lib/host";
@@ -25,23 +27,29 @@ export async function POST(req: Request) {
     });
   }
 
-  let raw: unknown;
-  try {
-    raw = await req.json();
-  } catch {
-    return json({ ok: false, kind: "invalid", message: "Send JSON like {\"host\": \"example.com\"}." }, 400);
+  // A real body is ~50 bytes; never buffer more than 4 KB.
+  const raw = await readJsonBody(req, 4096);
+  if (!raw.ok) {
+    return json({ ok: false, kind: "invalid", message: raw.status === 413 ? "Request too large." : "Send JSON like {\"host\": \"example.com\"}." }, raw.status);
   }
-  const body = Body.safeParse(raw);
+  const body = Body.safeParse(raw.value);
   if (!body.success) return json({ ok: false, kind: "invalid", message: "Send a host, like example.com." }, 400);
 
   // Only a hostname (and optional port) is ever accepted — never a URL path or scheme other than https.
   const parsed = parseHostInput(body.data.host);
   if ("error" in parsed) return json({ ok: false, kind: "invalid", message: parsed.error }, 400);
   const port = body.data.port ?? parsed.port ?? 443;
+  // A public checker must not double as a port scanner: standard TLS ports only.
+  if (!isPublicTlsPort(port)) {
+    return json(
+      { ok: false, kind: "invalid", message: `Only standard TLS ports can be checked here (${PUBLIC_TLS_PORTS.join(", ")}). Use the CLI for others.` },
+      400,
+    );
+  }
 
   const res = await runCheck(parsed.host, port);
-  const status = res.ok ? 200 : res.kind === "invalid" ? 400 : res.kind === "blocked" ? 403 : res.kind === "unavailable" ? 503 : 200;
-  return json(res, status);
+  const status = res.ok ? 200 : res.kind === "invalid" ? 400 : res.kind === "blocked" ? 403 : res.kind === "unavailable" ? 503 : res.kind === "rate-limited" ? 429 : 200;
+  return json(res, status, !res.ok && res.retryAfter ? { "Retry-After": String(res.retryAfter) } : {});
 }
 
 export function GET() {

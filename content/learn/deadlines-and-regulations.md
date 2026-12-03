@@ -36,30 +36,32 @@ This article summarises the main ones as of **December 2026**. Regulations chang
 
 ### NIST IR 8547: the transition timeline
 
-NIST Internal Report 8547, *Transition to Post-Quantum Cryptography Standards*, was finalised in **October 2026**. It is the reference for US federal agencies and, through FIPS 140 validation and procurement, much of the commercial market. Its core rule is simple:
+NIST Internal Report 8547, *Transition to Post-Quantum Cryptography Standards*, was finalised in **October 2026** after a November 2024 draft. It is the reference for US federal agencies and, through FIPS 140 validation and procurement, much of the commercial market. Its core rule is simple:
 
 | Algorithms | After 2030 | After 2035 |
 |---|---|---|
-| RSA, Diffie-Hellman, ECDH, ECDSA, EdDSA (key establishment and signatures) | **Deprecated** (use only with accepted risk; not for new systems) | **Disallowed** |
+| RSA, Diffie-Hellman, ECDH, ECDSA, EdDSA (key establishment and signatures) | **Deprecated** (usable only if the data owner accepts the risk) | **Disallowed** |
 
 This applies at **every key size**: unlike past transitions, moving from RSA-2048 to RSA-4096 doesn't buy extra time, because the threat is structural.
 
 Other points in IR 8547 worth knowing:
 
-- The few **symmetric standards at the 112-bit security level** are disallowed in 2030. AES-128, AES-192 and AES-256, SHA-256 and up, and SHA-3 remain acceptable.
 - **Hybrid key establishment** stays usable: IR 8547 says a hybrid (composite) key-establishment technique can be FIPS 140-validated as long as at least one input comes from an approved scheme such as ML-KEM, even if the other input is disallowed. It also names **ML-KEM-768** as the recommended default parameter set. SP 800-227 gives guidance on KEMs and combiners.
-- **SHA-1** is disallowed in FIPS-validated modules after 2030, completing a long-running retirement.
-- It uses the five **security categories** (AES-128 … AES-256 equivalents) to describe post-quantum parameter strength.
-- It explicitly recognises the **harvest-now-decrypt-later** risk and cites Mosca's reasoning as the reason to start migrating key establishment early.
+- It uses the five **security categories** (AES-128 … AES-256 equivalents) to describe post-quantum parameter strength. AES (all key sizes), SHA-256 and up, and SHA-3 remain acceptable.
+- It explicitly recognises the **harvest-now-decrypt-later** risk as the reason key establishment is the more urgent migration.
+
+Separately from IR 8547, NIST has announced that **SHA-1** will be retired for all uses by **31 December 2030**, and its draft SP 800-131A Rev. 3 proposes retiring the 224-bit hashes (SHA-224, SHA-512/224, SHA3-224) on the same date.
 
 ### Federal agencies: EO 14412 and OMB M-26-15
 
 The **National Security Memorandum 10** (NSM-10, May 2022) set the goal of mitigating quantum risk across US federal systems "as much as feasible" by **2035**, and required agencies to inventory their cryptography. The **Quantum Computing Cybersecurity Preparedness Act** (December 2022) put inventory and migration planning into law.
 
-More recently, **Executive Order 14412** and the OMB memorandum **M-26-15** tightened this into dated requirements for the most sensitive federal systems:
+In June 2026, **Executive Order 14412** (*Securing the Nation Against Advanced Cryptographic Attacks*) and the OMB memorandum **M-26-15** (*Execution of the Migration to Post-Quantum Cryptography*) tightened this into dated requirements for the most sensitive federal systems:
 
 - **Post-quantum key establishment** by **31 December 2030**.
 - **Post-quantum signatures** by **31 December 2031**.
+
+M-26-15 also required agencies to submit PQC migration plans (due October 2026) and does not cover national security systems, which follow CNSA 2.0.
 
 Agencies feed these requirements into contracts, so vendors selling software and cloud services to the US government should expect to be asked for post-quantum roadmaps and cryptographic inventories.
 
@@ -73,7 +75,7 @@ The NSA's **Commercial National Security Algorithm Suite 2.0** (first published 
 |---|---|
 | Key establishment | ML-KEM-1024 |
 | Signatures | ML-DSA-87 |
-| Software & firmware signing | LMS or XMSS (stateful hash-based; ML-DSA-87 also allowed) |
+| Software & firmware signing | LMS or XMSS (stateful hash-based) |
 | Symmetric encryption | AES-256 |
 | Hashing | SHA-384 or SHA-512 |
 

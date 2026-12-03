@@ -8,7 +8,7 @@
   "engines": { "node": ">=20" },
   "scripts": {
     "build": "npm run build -w @pqe/core && npm run build -w pqe && npm run build -w @pqe/web",
-    "test": "npm test -w @pqe/core && npm test -w pqe",
+    "test": "npm test -w @pqe/core && npm test -w pqe && npm test -w @pqe/web",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "scan": "tsx packages/cli/src/index.ts scan"
   },

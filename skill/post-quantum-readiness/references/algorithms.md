@@ -13,7 +13,7 @@ strong · **PQ** = post-quantum standard.
 | Finite-field DH / DHE, ElGamal | broken | ML-KEM-768 |
 | ECIES, JWE `RSA-OAEP*` / `ECDH-ES*` | broken | HPKE with an ML-KEM (or X-Wing) KEM, when your stack supports it |
 | **ML-KEM-512/768/1024** (FIPS 203, formerly Kyber) | PQ | default to 768; 1024 for CNSA 2.0 |
-| **X25519MLKEM768** (TLS hybrid, IANA 0x11EC) | PQ | the TLS default in Chrome, Firefox, Cloudflare, Go 1.24+, OpenSSL 3.5+ |
+| **X25519MLKEM768** (TLS hybrid, RFC 10024, IANA 0x11EC) | PQ | the TLS default in Chrome, Firefox, Safari (iOS/macOS 26), Cloudflare, Go 1.24+, OpenSSL 3.5+, JDK 27 |
 | X25519Kyber768Draft00 (0x6399) | obsolete draft | X25519MLKEM768 |
 
 ## Public-key: signatures (urgent for long-lived keys)
@@ -25,7 +25,7 @@ strong · **PQ** = post-quantum standard.
 | DSA | broken *and* deprecated | ML-DSA-65 |
 | **ML-DSA-44/65/87** (FIPS 204, formerly Dilithium) | PQ | general-purpose default (65) |
 | **SLH-DSA** (FIPS 205, formerly SPHINCS+) | PQ | conservative, hash-based; large/slow sigs; good for roots & firmware |
-| **FN-DSA** (FIPS 206 draft, Falcon) | PQ (pending) | small signatures; hard to implement safely |
+| **FN-DSA** (Falcon; FIPS 206 not yet final) | PQ (pending) | small signatures; hard to implement safely |
 | **LMS / XMSS** (SP 800-208) | PQ, stateful | firmware/code signing where state can be managed |
 
 ## Symmetric, hashes, MACs, KDFs (lowest quantum priority)
@@ -49,6 +49,10 @@ strong · **PQ** = post-quantum standard.
 
 ## Timelines worth knowing (cite cautiously, they change)
 
-- NIST IR 8547 (draft): deprecate quantum-vulnerable public-key algorithms after 2030, disallow after 2035.
-- NSA CNSA 2.0: prefer PQ for new national-security systems now; web/cloud/networking PQ by ~2030-2033.
+- NIST IR 8547 (final, October 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035,
+  at every key size.
+- US federal (EO 14412 and OMB M-26-15, June 2026): most sensitive systems need PQ key establishment by
+  31 Dec 2030 and PQ signatures by 31 Dec 2031.
+- NSA CNSA 2.0: new national-security-system acquisitions compliant from 1 Jan 2027; exclusive PQ use by 2030-2033
+  depending on product type (networking and firmware signing 2030; browsers/servers/cloud and OSes 2033).
 - Browsers and big CDNs already negotiate X25519MLKEM768 by default; much public web traffic is hybrid today.

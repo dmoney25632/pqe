@@ -30,6 +30,31 @@ async function listTools(allowFilesystem: boolean): Promise<{ name: string; desc
   }
 }
 
+/** Abbreviations whose trailing period does not end a sentence. */
+const ABBREVIATIONS = /(?:\b(?:e\.g|i\.e|etc|vs|cf|approx|incl|resp|no|fig)|\b[A-Z])\.$/i;
+const MAX_SUMMARY = 160;
+
+/**
+ * The first sentence of a tool description, for a card. Abbreviation-safe ("e.g." and "i.e." don't
+ * end a sentence, nor do dots inside "node.js" or "v1.2"), and never longer than ~160 characters:
+ * longer text is cut at a word boundary with an ellipsis.
+ */
+export function summarize(description: string): string {
+  const text = description.replace(/\s+/g, " ").trim();
+  let end = -1;
+  const re = /[.!?](?=\s+[A-Z0-9(`"“]|\s*$)/g;
+  for (let m = re.exec(text); m; m = re.exec(text)) {
+    if (m[0] === "." && ABBREVIATIONS.test(text.slice(0, m.index + 1))) continue;
+    end = m.index + 1;
+    break;
+  }
+  const first = end > 0 ? text.slice(0, end) : text;
+  if (first.length <= MAX_SUMMARY) return first;
+  const cut = first.slice(0, MAX_SUMMARY - 1);
+  const space = cut.lastIndexOf(" ");
+  return `${(space > 80 ? cut.slice(0, space) : cut).replace(/[\s,;:(–—-]+$/, "")}…`;
+}
+
 let cached: Promise<ToolInfo[]> | undefined;
 
 /** The real tool list from @pqe/core, so the install page never drifts from the server. */
@@ -41,7 +66,7 @@ export function getToolList(): Promise<ToolInfo[]> {
       const remoteNames = new Set(remote.map((t) => t.name));
       return local.map((t) => ({
         name: t.name,
-        description: (t.description ?? "").split(/(?<=\.)\s/)[0] ?? "",
+        description: summarize(t.description ?? ""),
         localOnly: !remoteNames.has(t.name),
       }));
     } catch {

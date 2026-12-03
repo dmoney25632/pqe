@@ -4,7 +4,7 @@ import { scan, toCBOM, toMarkdown, toSARIF, VERSION, type ScanResult, type Sever
 import { atLeast, SEVERITIES } from "@pqe/core/mcp";
 import { parseArgs, UsageError } from "../args";
 import { renderScan } from "../render";
-import { colorEnabled, colors } from "../ui";
+import { colorEnabled, colors, safe, safeMultiline } from "../ui";
 
 export const SCAN_HELP = `Usage: pqe scan [path] [options]
 
@@ -108,7 +108,7 @@ export async function runScan(argv: string[]): Promise<number> {
   const failOn = parseSeverity(flags["fail-on"], "--fail-on");
 
   const stderrTTY = Boolean(process.stderr.isTTY) && !flags.quiet;
-  if (stderrTTY) process.stderr.write(`Scanning ${root} …`);
+  if (stderrTTY) process.stderr.write(`Scanning ${safe(root)} …`);
   let result: ScanResult;
   try {
     result = await scan({
@@ -132,10 +132,13 @@ export async function runScan(argv: string[]): Promise<number> {
     if (!flags.quiet) {
       // Show the human report too (useful in CI logs), then where the file went.
       process.stdout.write(renderScan(result, c, { all: false, version: VERSION, perGroup: 5 }) + "\n");
-      process.stderr.write(`Wrote ${format.toUpperCase()} report to ${out}\n`);
+      process.stderr.write(`Wrote ${format.toUpperCase()} report to ${safe(out)}\n`);
     }
   } else {
-    process.stdout.write(serialize(result, format));
+    // JSON escapes control characters; Markdown quotes file names and snippets verbatim, so strip
+    // terminal escape sequences when a person is looking at it.
+    const body = serialize(result, format);
+    process.stdout.write(format === "md" && process.stdout.isTTY ? safeMultiline(body) : body);
   }
 
   const failing = failingCount(result, failOn);

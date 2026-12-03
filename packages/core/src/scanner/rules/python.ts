@@ -148,7 +148,7 @@ export const pythonRules: Rule[] = [
     id: "py.cryptography.cipher",
     languages: PY,
     hints: ["algorithms."],
-    pattern: /\balgorithms\.(TripleDES|ARC4|Blowfish|CAST5|IDEA|ChaCha20|AES128|AES256|AES)\s*\(\s*([^)]*)\)/g,
+    pattern: /\balgorithms\.(TripleDES|ARC4|Blowfish|CAST5|IDEA|ChaCha20|AES128|AES256|AES)\s*\(\s*([^)]{0,200})\)/g,
     resolve: (ctx) => {
       const a = ctx.m[1]!;
       if (a === "TripleDES") return { algorithmId: "3des", op: "encryption" };
@@ -339,6 +339,21 @@ export const pythonRules: Rule[] = [
     resolve: (ctx) => rsaPick(numberArg(ctx, ctx.m[1]), { op: "key generation", keygen: true }),
   }),
   rule({
+    id: "py.rsa.sign",
+    languages: PY,
+    hints: ["rsa.sign", "rsa.verify", "rsa.decrypt", "rsa.sign_hash"],
+    pattern: /\brsa\.(sign|sign_hash|verify|decrypt)\s*\(/g,
+    fileRequires: /^\s*import\s+rsa\b|^\s*from\s+rsa\s+import\b/m,
+    resolve: (ctx): Pick[] => {
+      const fn = ctx.m[1]!;
+      if (fn === "decrypt") return [{ algorithmId: "rsa", primitive: "public-key-encryption", op: "decryption" }];
+      const out: Pick[] = [{ algorithmId: "rsa", primitive: "signature", op: fn === "verify" ? "signature verification" : "signature" }];
+      const h = ctx.args().match(/['"](MD5|SHA-1)['"]/i)?.[1];
+      if (h) out.push({ algorithmId: h.toUpperCase() === "MD5" ? "md5" : "sha1", op: "hash in signature" });
+      return out;
+    },
+  }),
+  rule({
     id: "py.rsa.encrypt",
     languages: PY,
     hints: ["rsa.encrypt"],
@@ -404,14 +419,22 @@ export const pythonRules: Rule[] = [
     languages: PY,
     hints: ["PROTOCOL_", "TLSVersion"],
     pattern: /\bssl\.(?:PROTOCOL_(?:TLSv1|TLSv1_1|SSLv2|SSLv3)\b|TLSVersion\.(?:TLSv1|TLSv1_1|SSLv3)\b)/g,
-    algorithm: "tls-legacy",
-    op: "configuration",
+    resolve: (ctx) => {
+      // Lookup tables and comparisons name the constant without selecting it:
+      // `{ssl.PROTOCOL_TLSv1: OpenSSL.SSL.TLSv1_METHOD}`, `_map[ssl.PROTOCOL_SSLv3] = ...`, `if v == ssl.TLSVersion.TLSv1:`.
+      const after = ctx.text.slice(ctx.m.index + ctx.m[0].length, ctx.m.index + ctx.m[0].length + 40);
+      const before = ctx.text.slice(Math.max(0, ctx.m.index - 40), ctx.m.index);
+      if (/^\s*(?::(?!=)|\])/.test(after)) return null;
+      if (/(?:==|!=|<=?|>=?|\bis(?:\s+not)?|\bin|\[)\s*$/.test(before)) return null;
+      if (/^\s*(?:==|!=|<|>|\bin\b|\bis\b)/.test(after)) return null;
+      return { algorithmId: "tls-legacy", op: "configuration" };
+    },
   }),
   rule({
     id: "py.ssl.ecdh_curve",
     languages: PY,
     hints: ["set_ecdh_curve"],
-    pattern: /\.set_ecdh_curve\s*\(\s*['"]([^'"]+)['"]/g,
+    pattern: /\.set_ecdh_curve\s*\(\s*['"]([^'"\n]{1,300})['"]/g,
     resolve: (ctx) => groupListPicks(ctx.m[1]!),
   }),
   // --- paramiko ---
@@ -449,9 +472,17 @@ export const pythonRules: Rule[] = [
     hints: ["random."],
     pattern: /(?<![\w.])random\.(random|randint|randrange|choice|choices|getrandbits|sample|randbytes)\s*\(/g,
     fileRequires: /^\s*import\s+random\b|^\s*from\s+random\s+import\b/m,
-    resolve: (ctx) => (secretContext(ctx) ? { algorithmId: "insecure-random", op: "used for a secret value" } : null),
+    resolve: (ctx) => (secretContext(ctx) && !timingContext(ctx) ? { algorithmId: "insecure-random", op: "used for a secret value" } : null),
   }),
 ];
+
+/** `jitter = random.randint(...)`, `delay = random.uniform(...)`: timing/backoff values are not secrets even near credential code. */
+function timingContext(ctx: MatchCtx): boolean {
+  const lineStart = ctx.text.lastIndexOf("\n", ctx.m.index) + 1;
+  const head = ctx.text.slice(lineStart, ctx.m.index);
+  return /\b\w*(?:jitter|delay|backoff|sleep|timeout|interval|wait|retry|retries|latency|duration|ttl|period|offset|skew|spread)\w*\s*[+\-*]?=\s*[^=]*$/i.test(head)
+    || /\b(?:sleep|wait|after|delay)\s*\(\s*$/.test(head);
+}
 
 /** Map a liboqs/PQ algorithm name (ML-KEM-768, Kyber768, ML-DSA-65, Dilithium3, SPHINCS+-...) to a pick. */
 export function pqNamePick(name: string, signature?: boolean): Pick | null {

@@ -1,6 +1,6 @@
 # Migration patterns by stack
 
-Always check the user's actual versions before proposing code. Maturity notes reflect late 2025 and move
+Always check the user's actual versions before proposing code. Maturity notes reflect late 2026 and move
 fast; `get_migration_guide` (pqe MCP) is the source of truth when available.
 
 ## TLS (any language): enable hybrid key exchange first
@@ -9,15 +9,15 @@ Usually a config or runtime upgrade, not a code rewrite.
 
 - **Go 1.24+**: `crypto/tls` offers X25519MLKEM768 by default. Remove any explicit `CurvePreferences` that
   omit it, or add `tls.X25519MLKEM768` first.
-- **OpenSSL 3.5+** (nginx, HAProxy, Apache, Python `ssl`, Node 24+, curl): X25519MLKEM768 is in the default
+- **OpenSSL 3.5+** (nginx, HAProxy, Apache, Python `ssl`, Node 22.20+/24/26, curl): X25519MLKEM768 is in the default
   groups. If a config pins groups, add it: nginx `ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;`.
 - **Node.js**: `tls.createServer({ ecdhCurve: "X25519MLKEM768:X25519:P-256" })` on a Node built with
-  OpenSSL 3.5+ (Node 24+). Check `process.versions.openssl`.
-- **Java**: JDK 24+ has ML-KEM/ML-DSA in JCA, but hybrid TLS groups in JSSE arrive later; use BouncyCastle
-  JSSE or terminate TLS at a PQ-capable proxy meanwhile.
-- **Rust**: rustls with the `aws-lc-rs` provider supports X25519MLKEM768 (default in recent 0.23.x).
-- **CDNs / load balancers**: Cloudflare and others support it by default at the edge; AWS ALB/CloudFront and
-  GCP have PQ TLS policies. Check origin connections too.
+  OpenSSL 3.5+ (Node 22.20+, 24.5+, 26; not Node 20). Check `process.versions.openssl`.
+- **Java**: JDK 27 (JEP 527) offers X25519MLKEM768 in JSSE by default. JDK 24-26 have ML-KEM/ML-DSA in JCA but no
+  hybrid TLS groups; use BouncyCastle JSSE or terminate TLS at a PQ-capable proxy on those.
+- **Rust**: rustls with the `aws-lc-rs` provider supports X25519MLKEM768 (preferred by default since 0.23.27).
+- **CDNs / load balancers**: Cloudflare and others support it by default at the edge; AWS ALB and
+  NLB need a `-PQ-` TLS security policy. Check origin connections too.
 
 Verify with `check_domain` / `npx -y pqe check <host>`.
 
@@ -30,8 +30,8 @@ vetted combiner such as X-Wing / HPKE with a hybrid KEM). Never feed only the cl
 
 - **JavaScript/TypeScript**: `@noble/post-quantum` (`ml_kem768.keygen / encapsulate / decapsulate`), pure JS,
   audited. Node 24.7+ also exposes ML-KEM via `crypto.encapsulate` / `crypto.decapsulate` (OpenSSL 3.5).
-- **Python**: `liboqs-python` (Open Quantum Safe) or `pqcrypto`; check whether the installed `cryptography`
-  version exposes ML-KEM before adding a dependency.
+- **Python**: pyca/`cryptography` 48+ has ML-KEM (OpenSSL 3.5+ backend; the PyPI wheels qualify). `liboqs-python`
+  exists but its upstream says it is for research and prototyping, not production.
 - **Go**: `crypto/mlkem` (1.24+) for ML-KEM-768/1024; `filippo.io/mlkem768` or `github.com/cloudflare/circl` for
   hybrids (X-Wing).
 - **Java**: JDK 24+ `KEM.getInstance("ML-KEM")` and `KeyPairGenerator.getInstance("ML-KEM-768")`; BouncyCastle
@@ -46,10 +46,11 @@ vetted combiner such as X-Wing / HPKE with a hybrid KEM). Never feed only the cl
 Pattern: keep the signing interface; swap the algorithm behind it; plan key distribution and verification
 on all consumers *before* switching producers (dual-sign or accept both during transition).
 
-- **JS/TS**: `@noble/post-quantum` `ml_dsa65.sign / verify`. JWT/JOSE: PQ algorithms are still in IETF draft;
-  don't invent `alg` values, keep classical JWTs short-lived and design for agility.
-- **Python**: `liboqs-python` `Signature("ML-DSA-65")`.
-- **Go**: `github.com/cloudflare/circl/sign/mldsa/mldsa65`.
+- **JS/TS**: `@noble/post-quantum` `ml_dsa65.sign / verify`. JWT/JOSE: RFC 9964 (May 2026) defines `ML-DSA-44/65/87`
+  with the `AKP` key type; library and IdP support is still uneven, so keep classical JWTs short-lived and
+  design for agility. Don't invent other `alg` values.
+- **Python**: pyca/`cryptography` 48+ ML-DSA (49+ for ML-DSA X.509 certificates).
+- **Go**: `crypto/mldsa` (Go 1.27+); `github.com/cloudflare/circl/sign/mldsa/mldsa65` on older Go.
 - **Java**: JDK 24+ `Signature.getInstance("ML-DSA")`; BouncyCastle for older JDKs.
 - **.NET**: .NET 10 `MLDsa` (experimental API surface; check platform support).
 - **Rust**: `ml-dsa` (RustCrypto), `aws-lc-rs` (unstable PQ signature APIs).

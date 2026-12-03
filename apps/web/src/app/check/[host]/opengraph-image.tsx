@@ -1,6 +1,5 @@
 import { ImageResponse } from "next/og";
-import { runCheck } from "@/lib/check";
-import type { CheckResponse } from "@/lib/check-types";
+import { getCachedCheck } from "@/lib/check";
 import { parseHostInput } from "@/lib/host";
 import { OG, OG_SIZE, OgLattice, ogFonts, OgWordmark } from "@/lib/og";
 import { pqStatus } from "@/lib/pq-status";
@@ -12,18 +11,14 @@ export const alt = "Post-quantum readiness result";
 export const size = OG_SIZE;
 export const contentType = "image/png";
 
-function withTimeout(p: Promise<CheckResponse | null>, ms: number): Promise<CheckResponse | null> {
-  return Promise.race([p, new Promise<null>((r) => setTimeout(() => r(null), ms))]);
-}
-
 export default async function Image({ params }: { params: Promise<{ host: string }> }) {
   const { host: raw } = await params;
   const parsed = parseHostInput(decodeURIComponent(raw));
   const host = "error" in parsed ? "your website" : parsed.host;
-  const [res, fonts] = await Promise.all([
-    "error" in parsed ? Promise.resolve(null) : withTimeout(runCheck(parsed.host, parsed.port ?? 443).catch(() => null), 9000),
-    ogFonts(),
-  ]);
+  // Crawlers fetch this for any /check/<anything> URL with no rate limit, so it never starts a live
+  // TLS check: it shows the grade only if someone checked the site recently on this instance.
+  const res = "error" in parsed ? null : (getCachedCheck(parsed.host, 443) ?? null);
+  const fonts = await ogFonts();
   const r = res?.ok ? res.result : null;
   const g = r ? GRADE[r.grade] : null;
   const pq = r ? pqStatus(r) : "no";

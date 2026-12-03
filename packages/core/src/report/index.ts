@@ -2,13 +2,20 @@
 import { createHash } from "node:crypto";
 import { ALGOS } from "../scanner/algorithms";
 import { SEVERITY_ORDER, severityRank } from "../scanner/severity";
+import { stripControl } from "../scanner/text";
 import type { Finding, Primitive, QuantumRisk, ScanResult, Severity } from "../types";
 
 
-/** Key size, recovered from the finding title ("RSA-2048 key generation", "Diffie-Hellman (2048-bit)"). */
+/** Key size: the finding's own keyBits, else recovered from an older title ("RSA-2048 key generation", "Diffie-Hellman (2048-bit)"). */
 function keyBits(f: Finding): number | undefined {
+  if (f.keyBits) return f.keyBits;
   const m = f.title.match(/\bRSA-(\d{3,5})\b/) ?? f.title.match(/\((\d{3,5})-bit\)/);
   return m ? Number(m[1]) : undefined;
+}
+
+/** Library/dependency inventory entries make no claim about quantum safety. */
+export function isInventoryOnly(algorithmId: string): boolean {
+  return algorithmId === "crypto-library";
 }
 
 function algoName(id: string): string {
@@ -97,7 +104,7 @@ export function toCBOM(r: ScanResult): Record<string, unknown> {
   const libs = new Map<string, Finding[]>();
   for (const f of r.findings) {
     if (f.algorithmId === "crypto-library" || f.algorithmId === "pq-library") {
-      const name = f.message.match(/\(([^):;]+)/)?.[1]?.trim() ?? f.snippet;
+      const name = f.message.match(/\bdependency \(([^):;]+)/)?.[1]?.trim() ?? f.snippet;
       const k = `${f.algorithmId}|${name}`;
       libs.set(k, [...(libs.get(k) ?? []), f]);
       continue;
@@ -214,7 +221,8 @@ export function toCBOM(r: ScanResult): Record<string, unknown> {
 const SARIF_LEVEL: Record<Severity, "error" | "warning" | "note"> = { critical: "error", high: "error", medium: "warning", low: "note", info: "note" };
 const SECURITY_SEVERITY: Record<Severity, string | undefined> = { critical: "9.5", high: "7.5", medium: "5.0", low: "2.5", info: undefined };
 
-function riskLabel(r: QuantumRisk): string {
+function riskLabel(r: QuantumRisk, algorithmId?: string): string {
+  if (algorithmId && isInventoryOnly(algorithmId)) return "inventory only (not a quantum-safety rating)";
   return { broken: "broken by quantum computers", weakened: "weakened by quantum computers", "classically-broken": "insecure today", safe: "quantum-safe", "pq-safe": "post-quantum" }[r];
 }
 
@@ -230,9 +238,9 @@ export function toSARIF(r: ScanResult): Record<string, unknown> {
     const sev = maxSeverity(fs);
     const name = algoName(id);
     const risk = fs[0]!.quantumRisk;
-    const help = `${name} is ${riskLabel(risk)}. ${a?.fix ?? ""}${a?.replaceWith.length ? ` Replace with: ${a.replaceWith.join(", ")}.` : ""}`;
+    const help = `${name} is ${riskLabel(risk, id)}. ${a?.fix ?? ""}${a?.replaceWith.length ? ` Replace with: ${a.replaceWith.join(", ")}.` : ""}`;
     const props: Record<string, unknown> = {
-      tags: ["security", "cryptography", "post-quantum", risk],
+      tags: ["security", "cryptography", "post-quantum", isInventoryOnly(id) ? "inventory" : risk],
       precision: fs.some((f) => f.confidence === "high") ? "high" : fs.some((f) => f.confidence === "medium") ? "medium" : "low",
     };
     const ss = SECURITY_SEVERITY[sev];
@@ -240,9 +248,9 @@ export function toSARIF(r: ScanResult): Record<string, unknown> {
     return {
       id: `pqe/${id}`,
       name: name.replace(/[^A-Za-z0-9]+/g, ""),
-      shortDescription: { text: `${name} (${riskLabel(risk)})` },
+      shortDescription: { text: `${name} (${riskLabel(risk, id)})` },
       fullDescription: { text: help },
-      help: { text: help, markdown: `**${name}** is ${riskLabel(risk)}.\n\n${a?.fix ?? ""}` },
+      help: { text: help, markdown: `**${name}** is ${riskLabel(risk, id)}.\n\n${a?.fix ?? ""}` },
       defaultConfiguration: { level: SARIF_LEVEL[sev] },
       properties: props,
     };
@@ -264,6 +272,7 @@ export function toSARIF(r: ScanResult): Record<string, unknown> {
     properties: {
       severity: f.severity,
       quantumRisk: f.quantumRisk,
+      ...(isInventoryOnly(f.algorithmId) ? { inventoryOnly: true } : {}),
       primitive: f.primitive,
       confidence: f.confidence,
       detector: f.ruleId,
@@ -288,7 +297,19 @@ export function toSARIF(r: ScanResult): Record<string, unknown> {
 // Markdown
 // ---------------------------------------------------------------------------
 
-const cell = (s: string) => s.replace(/\|/g, "\\|").replace(/\n/g, " ");
+const cell = (s: string) => stripControl(s).replace(/\|/g, "\\|").replace(/\n/g, " ");
+
+/** Inline code that cannot be broken out of: the fence is one backtick longer than the longest run inside. */
+export function inlineCode(s: string): string {
+  const t = stripControl(s).replace(/[\r\n]+/g, " ");
+  const longest = Math.max(0, ...(t.match(/`+/g) ?? []).map((r) => r.length));
+  const fence = "`".repeat(longest + 1);
+  const pad = t.startsWith("`") || t.endsWith("`") || longest > 0 ? " " : "";
+  return `${fence}${pad}${t}${pad}${fence}`;
+}
+
+/** Plain Markdown text from scanned content: no control characters, no HTML, no line breaks. */
+const mdText = (s: string) => stripControl(s).replace(/[\r\n]+/g, " ").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const SEV_LABEL: Record<Severity, string> = { critical: "Critical", high: "High", medium: "Medium", low: "Low", info: "Info" };
 
 /** Human-readable Markdown report. */
@@ -299,7 +320,7 @@ export function toMarkdown(r: ScanResult): string {
   out.push("");
   out.push(`**Grade ${s.grade}** (score ${s.score}/100). ${s.headline}`);
   out.push("");
-  out.push(`Scanned ${s.filesScanned} files${s.filesSkipped ? ` (${s.filesSkipped} skipped)` : ""} in \`${r.root}\` with pqe ${r.tool.version} in ${r.durationMs} ms.`);
+  out.push(`Scanned ${s.filesScanned} files${s.filesSkipped ? ` (${s.filesSkipped} skipped)` : ""} in ${inlineCode(r.root)} with pqe ${r.tool.version} in ${r.durationMs} ms.`);
   out.push("");
   out.push("| Severity | Findings |");
   out.push("|---|---|");
@@ -313,7 +334,7 @@ export function toMarkdown(r: ScanResult): string {
     out.push("|---|---|---|---|");
     for (const i of r.inventory) {
       const risk = ALGOS[i.algorithmId]?.risk;
-      out.push(`| ${cell(algoName(i.algorithmId))} | ${risk ? riskLabel(risk) : ""} | ${i.count} | ${i.files} |`);
+      out.push(`| ${cell(algoName(i.algorithmId))} | ${risk ? riskLabel(risk, i.algorithmId) : ""} | ${i.count} | ${i.files} |`);
     }
     out.push("");
   }
@@ -328,10 +349,10 @@ export function toMarkdown(r: ScanResult): string {
       out.push(`### ${SEV_LABEL[sev]} (${fs.length})`);
       out.push("");
       for (const f of fs) {
-        out.push(`- **${f.title}** in \`${f.file}:${f.line}\`${f.inTestOrVendor ? " (test/vendored)" : ""}`);
-        out.push(`  - ${f.message}`);
-        out.push(`  - Fix: ${f.remediation.summary}`);
-        out.push(`  - \`${f.snippet.replace(/`/g, "'")}\``);
+        out.push(`- **${mdText(f.title).replace(/\*/g, "\\*")}** in ${inlineCode(`${f.file}:${f.line}`)}${f.inTestOrVendor ? " (test/vendored)" : ""}`);
+        out.push(`  - ${mdText(f.message)}`);
+        out.push(`  - Fix: ${mdText(f.remediation.summary)}`);
+        if (f.snippet) out.push(`  - ${inlineCode(f.snippet)}`);
       }
       out.push("");
     }
@@ -341,13 +362,13 @@ export function toMarkdown(r: ScanResult): string {
   if (pq.length) {
     out.push("## Already post-quantum");
     out.push("");
-    for (const f of pq) out.push(`- ${f.title} in \`${f.file}:${f.line}\``);
+    for (const f of pq) out.push(`- ${mdText(f.title)} in ${inlineCode(`${f.file}:${f.line}`)}`);
     out.push("");
   }
 
   const info = r.findings.filter((f) => f.severity === "info" && f.quantumRisk !== "pq-safe").length;
   if (info) {
-    out.push(`${info} more informational ${info === 1 ? "finding" : "findings"} (quantum-safe algorithms and crypto libraries) are listed in the JSON, SARIF and CBOM outputs.`);
+    out.push(`${info} more informational ${info === 1 ? "finding" : "findings"} (quantum-safe algorithms, plus crypto libraries recorded for inventory only) are listed in the JSON, SARIF and CBOM outputs.`);
     out.push("");
   }
   if (r.warnings.length) {

@@ -8,8 +8,37 @@ const NODE_CRYPTO = /(?:require\(\s*['"](?:node:)?crypto['"]\s*\)|from\s+['"](?:
 /** A Node crypto call: `crypto.fn(` / `nodeCrypto.fn(`, or a bare `fn(` in a file that imports node:crypto. */
 function nodeCryptoCall(ctx: MatchCtx): boolean {
   const before = ctx.text.slice(Math.max(0, ctx.m.index - 40), ctx.m.index);
-  if (/\.\s*$/.test(before)) return NODE_CRYPTO.test(ctx.text) || /\bcrypto\s*\.\s*$/.test(before);
-  return NODE_CRYPTO.test(ctx.text);
+  if (/\.\s*$/.test(before)) return ctx.fileHas(NODE_CRYPTO) || /\bcrypto\s*\.\s*$/.test(before);
+  return ctx.fileHas(NODE_CRYPTO);
+}
+
+/** `import { sign, verify } from "node:crypto"` / `const { verify } = require("crypto")`. */
+const NODE_ONESHOT_IMPORT = /(?:import\s*\{[^}]{0,400}\b(?:sign|verify)\b[^}]{0,400}\}\s*from\s*['"](?:node:)?crypto['"]|\{[^}]{0,400}\b(?:sign|verify)\b[^}]{0,400}\}\s*=\s*require\(\s*['"](?:node:)?crypto['"]\s*\))/;
+const FILE_EC = /generateKeyPair(?:Sync)?\(\s*['"`]ec['"`]|namedCurve|prime256v1|secp(?:256|384|521)[rk]1|\bP-(?:256|384|521)\b|\bES(?:256|384|512)\b|dsaEncoding|ieee-p1363/;
+const FILE_RSA = /generateKeyPair(?:Sync)?\(\s*['"`]rsa|modulusLength|RSA_PKCS1|RSA_PSS|\bRS(?:256|384|512)\b|\bPS(?:256|384|512)\b|BEGIN RSA/;
+const FILE_ED = /ed25519|Ed25519|ed448|Ed448|EdDSA/;
+
+/** Node's one-shot `crypto.sign(alg, data, key)` / `crypto.verify(alg, data, key, sig)`: the key type decides the algorithm. */
+function oneShotPick(ctx: MatchCtx): Pick | null {
+  const fn = ctx.m[1]!;
+  const args = splitArgs(ctx.args());
+  if (args.length < 3) return null;
+  const first = args[0]!.trim();
+  const op = fn === "verify" ? "signature verification" : "signature";
+  // null / undefined algorithm: Ed25519 or Ed448 keys.
+  if (/^(?:null|undefined)$/.test(first)) return { algorithmId: /ed448/i.test(ctx.text) && !/ed25519/i.test(ctx.text) ? "ed448" : "ed25519", op };
+  const hashName = first.match(/^['"`]([\w-]+)['"`]$/)?.[1];
+  if (!hashName && !/^[A-Za-z_$][\w$.]*$/.test(first)) return null;
+  if (hashName && !hashPick(hashName.replace(/^rsa-/i, ""))) return null;
+  const keyArg = args.slice(2).join(",");
+  let pick: Pick;
+  if (/RSA_PKCS1|RSA_PSS|saltLength/.test(keyArg)) pick = { algorithmId: "rsa", primitive: "signature", op };
+  else if (/dsaEncoding/.test(keyArg)) pick = { algorithmId: "ecdsa", op };
+  else if (ctx.fileHas(FILE_EC) && !ctx.fileHas(FILE_RSA)) pick = { algorithmId: "ecdsa", op, confidence: "medium" };
+  else if (ctx.fileHas(FILE_RSA) && !ctx.fileHas(FILE_EC)) pick = { algorithmId: "rsa", primitive: "signature", op, confidence: "medium" };
+  else if (ctx.fileHas(FILE_ED) && !ctx.fileHas(FILE_EC) && !ctx.fileHas(FILE_RSA)) pick = { algorithmId: "ed25519", op, confidence: "medium" };
+  else pick = { algorithmId: "rsa", primitive: "signature", op, confidence: "low", detail: "key type not visible: RSA, ECDSA or EdDSA" };
+  return pick;
 }
 
 function strArg(ctx: MatchCtx, s: string | undefined): string | undefined {
@@ -108,7 +137,7 @@ export const javascriptRules: Rule[] = [
     id: "js.crypto.diffieHellman",
     languages: JS,
     hints: ["DiffieHellman"],
-    pattern: /\b(?:createDiffieHellman(?:Group)?|getDiffieHellman)\s*\(\s*([^,)]*)/g,
+    pattern: /\b(?:createDiffieHellman(?:Group)?|getDiffieHellman)\s*\(\s*([^,)]{0,200})/g,
     resolve: (ctx) => (nodeCryptoCall(ctx) ? { algorithmId: "dh", op: "key agreement", keyBits: int(ctx.m[1]) } : null),
   }),
   rule({
@@ -142,7 +171,7 @@ export const javascriptRules: Rule[] = [
     resolve: (ctx) => {
       const a = ctx.m[2]!.toLowerCase();
       const out: Pick[] = [];
-      const isEc = /ecdsa/.test(a) || (!/rsa/.test(a) && /generateKeyPair(?:Sync)?\(\s*['"]ec['"]|namedCurve/.test(ctx.text) && !/generateKeyPair(?:Sync)?\(\s*['"]rsa/.test(ctx.text));
+      const isEc = /ecdsa/.test(a) || (!/rsa/.test(a) && ctx.fileHas(/generateKeyPair(?:Sync)?\(\s*['"]ec['"]|namedCurve/) && !ctx.fileHas(/generateKeyPair(?:Sync)?\(\s*['"]rsa/));
       out.push(isEc ? { algorithmId: "ecdsa", op: "signature" } : { algorithmId: "rsa", primitive: "signature", op: "signature", confidence: /rsa/.test(a) ? "high" : "medium" });
       const h = hashPick(a.replace(/^(rsa-|ecdsa-with-)/, ""));
       if (h && (h.algorithmId === "md5" || h.algorithmId === "sha1")) out.push({ ...h, op: "hash in signature" });
@@ -150,10 +179,23 @@ export const javascriptRules: Rule[] = [
     },
   }),
   rule({
+    id: "js.crypto.sign.oneshot",
+    languages: JS,
+    hints: ["sign", "verify"],
+    pattern: /\b(sign|verify)\s*\(/g,
+    resolve: (ctx) => {
+      const before = ctx.text.slice(Math.max(0, ctx.m.index - 40), ctx.m.index);
+      const qualified = /\.\s*$/.test(before);
+      // `crypto.sign(` (or `nodeCrypto.verify(`) in a file using node:crypto, or a bare `sign(` imported from node:crypto.
+      if (qualified ? !(/crypto\s*\.\s*$/i.test(before) && ctx.fileHas(NODE_CRYPTO)) : !ctx.fileHas(NODE_ONESHOT_IMPORT)) return null;
+      return oneShotPick(ctx);
+    },
+  }),
+  rule({
     id: "js.crypto.createCipheriv",
     languages: JS,
     hints: ["createCipher", "createDecipher"],
-    pattern: /\bcreate(?:Cipher|Decipher)(?:iv)?\s*\(\s*([^,)]+)/g,
+    pattern: /\bcreate(?:Cipher|Decipher)(?:iv)?\s*\(\s*([^,)]{1,200})/g,
     resolve: (ctx) => {
       const name = strArg(ctx, ctx.m[1]);
       if (!name) return null;
@@ -165,7 +207,7 @@ export const javascriptRules: Rule[] = [
     id: "js.crypto.createHash",
     languages: JS,
     hints: ["createHash"],
-    pattern: /\bcreateHash\s*\(\s*([^,)]+)/g,
+    pattern: /\bcreateHash\s*\(\s*([^,)]{1,200})/g,
     hashContext: true,
     resolve: (ctx) => {
       const name = strArg(ctx, ctx.m[1]);
@@ -184,7 +226,7 @@ export const javascriptRules: Rule[] = [
     id: "js.crypto.createHmac",
     languages: JS,
     hints: ["createHmac"],
-    pattern: /\bcreateHmac\s*\(\s*([^,)]+)/g,
+    pattern: /\bcreateHmac\s*\(\s*([^,)]{1,200})/g,
     resolve: (ctx) => {
       const name = strArg(ctx, ctx.m[1]);
       return name ? hmacPick(name) : null;
@@ -436,7 +478,7 @@ export const javascriptRules: Rule[] = [
     id: "js.tls.ecdhCurve",
     languages: JS,
     hints: ["ecdhCurve"],
-    pattern: /\becdhCurve\s*:\s*(['"`])([^'"`]+)\1/g,
+    pattern: /\becdhCurve\s*:\s*(['"`])([^'"`\n]{1,300})\1/g,
     resolve: (ctx) => groupListPicks(ctx.m[2]!),
   }),
   // Insecure randomness used for secrets

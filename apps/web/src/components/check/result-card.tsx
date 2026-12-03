@@ -4,6 +4,7 @@ import Link from "next/link";
 import { pqStatus } from "@/lib/pq-status";
 import { GRADE } from "@/lib/risk";
 import { cn } from "@/lib/utils";
+import { ServerFixes, VisitorBox } from "./server-fixes";
 
 export type NextStep = { href: string; title: string; description: string };
 
@@ -14,7 +15,18 @@ const NOTE_ICON = {
   info: { Icon: Info, className: "text-risk-safe", label: "Info" },
 } as const;
 
-export function ResultCard({ r, cached, nextSteps }: { r: DomainCheckResult; cached?: boolean; nextSteps: NextStep[] }) {
+export function ResultCard({
+  r,
+  cached,
+  nextSteps,
+  fixesHtml,
+}: {
+  r: DomainCheckResult;
+  cached?: boolean;
+  nextSteps: NextStep[];
+  /** Pre-highlighted server-fix snippets, keyed by fix id. */
+  fixesHtml?: Record<string, string>;
+}) {
   const g = GRADE[r.grade];
   const pq = pqStatus(r);
   const pqYes = pq === "yes";
@@ -122,6 +134,10 @@ export function ResultCard({ r, cached, nextSteps }: { r: DomainCheckResult; cac
           </ul>
         </section>
       )}
+
+      <ServerFixes host={r.host} port={r.port} pq={pq} legacyTls={!!r.tls.acceptsLegacyTls} highlighted={fixesHtml} />
+
+      <VisitorBox host={r.host} pq={pq} path={`/check/${encodeURIComponent(r.host)}${r.port !== 443 ? `?port=${r.port}` : ""}`} />
 
       {nextSteps.length > 0 && (
         <section aria-labelledby="next-h" className="rounded-3xl border border-ink/10 bg-paper-2/60 p-6 sm:p-8">

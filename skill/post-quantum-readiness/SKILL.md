@@ -4,7 +4,7 @@ description: Audits code and infrastructure for cryptography that quantum comput
 license: Apache-2.0
 compatibility: Works best with the pqe MCP server (npx -y pqe mcp). Falls back to the pqe CLI via npx (Node.js 20+). Network is only needed for npx and domain checks.
 metadata:
-  homepage: https://pqe.dev
+  homepage: https://github.com/dmoney25632/pqe
   version: "0.1.0"
 ---
 
@@ -77,7 +77,7 @@ background, and link the Learn article it returns. Tone and phrasing: `reference
 - Call `get_migration_guide` with the algorithm and language (or read `references/migration-patterns.md`).
 - Propose **small, concrete diffs** the user can review, one concern per change. Show before/after.
 - Prefer, in order: (1) configuration-only changes (enable X25519MLKEM768 in TLS / CDN / load balancer),
-  (2) library upgrades that bring PQ by default (Go 1.24+, OpenSSL 3.5+, recent BoringSSL/rustls, Java 24+),
+  (2) library upgrades that bring PQ by default (Go 1.24+, OpenSSL 3.5+, recent BoringSSL/rustls, JDK 27+),
   (3) code changes to hybrid KEMs / PQ signatures, (4) crypto-agility refactors (one module owns algorithm
   choice) where direct migration isn't possible yet.
 - State maturity honestly ("ML-DSA in this library is experimental", "no PQ option on this stack yet").

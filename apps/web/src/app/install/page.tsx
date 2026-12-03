@@ -1,19 +1,19 @@
-import { Cloud, Laptop, MessageSquareText, Wrench } from "lucide-react";
+import { ArrowUpRight, Cloud, GitBranch, Laptop, MessageSquareText, Rocket, Wrench } from "lucide-react";
 import type { Metadata } from "next";
-import { CopyButton } from "@/components/copy-button";
+import { CommandLine, CopyButton } from "@/components/copy-button";
 import { InstallTabs } from "@/components/install/install-tabs";
 import { Reveal } from "@/components/motion/primitives";
 import { PageHero } from "@/components/page-hero";
 import { highlight } from "@/lib/highlight";
-import { CLIENTS, EXAMPLE_PROMPTS } from "@/lib/install";
+import { CLIENTS, EXAMPLE_PROMPTS, FROM_SOURCE } from "@/lib/install";
 import { getToolList } from "@/lib/mcp-tools";
-import { REMOTE_MCP_URL } from "@/lib/site";
+import { GITHUB_URL, REMOTE_MCP_URL, VERCEL_DEPLOY_URL } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Add pqe to your AI",
   description:
-    "Give Claude, Cursor, VS Code, Windsurf, Codex, Gemini or ChatGPT the tools to find quantum-vulnerable cryptography and fix it. One command or one click.",
+    "Give Claude, Cursor, VS Code, Devin Desktop (Windsurf), Codex, Gemini or ChatGPT the tools to find quantum-vulnerable cryptography and fix it. One command or one click.",
   alternates: { canonical: "/install" },
 };
 
@@ -27,6 +27,7 @@ export default async function InstallPage() {
     ),
   );
   const tools = await getToolList();
+  const fromSourceConfig = await highlight(FROM_SOURCE.config, "json");
 
   return (
     <main className="mx-auto w-full max-w-6xl px-5 sm:px-8">
@@ -101,6 +102,61 @@ export default async function InstallPage() {
             </Reveal>
           ))}
         </ul>
+      </section>
+
+      <section aria-labelledby="source-h" className="mt-24 grid grid-cols-1 gap-10 lg:grid-cols-[1fr_1.3fr]">
+        <Reveal inView className="min-w-0">
+          <GitBranch className="size-7 text-ink" />
+          <h2 id="source-h" className="display mt-4 text-[clamp(2.2rem,5vw,3.2rem)] text-ink">
+            Run it from <span className="italic">source</span>
+          </h2>
+          <p className="mt-3 max-w-md text-[16px] leading-relaxed text-ink/75">
+            The <code className="font-mono text-[14px]">pqe</code> package isn&rsquo;t on npm yet, so until the first release{" "}
+            <code className="font-mono text-[14px]">npx -y pqe</code> won&rsquo;t resolve. Build it from a clone instead (Node.js 20+), then
+            use <code className="font-mono text-[14px] [overflow-wrap:anywhere]">node /absolute/path/to/pqe/packages/cli/dist/index.js mcp</code> wherever the
+            instructions above say <code className="font-mono text-[14px]">npx -y pqe mcp</code>.
+          </p>
+        </Reveal>
+        <Reveal inView delay={0.08} className="grid min-w-0 grid-cols-1 gap-3">
+          <CommandLine command={FROM_SOURCE.build} />
+          <CommandLine command={FROM_SOURCE.claudeCode} />
+          <figure className="min-w-0 overflow-hidden rounded-2xl border border-ink/12 bg-card">
+            <figcaption className="flex items-center gap-2 border-b border-ink/10 bg-paper-2/60 py-1 pr-1.5 pl-4">
+              <span className="min-w-0 flex-1 truncate font-mono text-[12.5px] text-ink/70">mcpServers config (Claude Desktop, Cursor, Gemini…)</span>
+              <CopyButton text={FROM_SOURCE.config} label="Copy" showLabel className="text-ink/70 hover:bg-paper-3/70" />
+            </figcaption>
+            <div className="codeframe" dangerouslySetInnerHTML={{ __html: fromSourceConfig }} />
+          </figure>
+          <p className="text-[13.5px] text-ink/65">Replace the path with where you cloned the repo. Learn articles are bundled into dist/learn by the build.</p>
+        </Reveal>
+      </section>
+
+      <section aria-labelledby="deploy-h" className="mt-24 mb-8">
+        <Reveal inView className="sheet flex flex-col gap-5 rounded-3xl p-6 sm:flex-row sm:items-center sm:p-8">
+          <Rocket className="size-7 shrink-0 text-ink" />
+          <div className="flex-1">
+            <h2 id="deploy-h" className="display text-[clamp(1.8rem,4vw,2.4rem)] text-ink">
+              Deploy <span className="italic">your own</span>
+            </h2>
+            <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-ink/75">
+              This website, including the hosted MCP server, is open source. Deploy a copy to Vercel (root directory{" "}
+              <code className="font-mono text-[13.5px]">apps/web</code>) and your server lives at{" "}
+              <code className="font-mono text-[13.5px]">https://&lt;your-domain&gt;/api/mcp</code>. Settings are in the{" "}
+              <a className="underline underline-offset-4" href={`${GITHUB_URL}#deploy-the-website-to-vercel`} target="_blank" rel="noreferrer">
+                README
+              </a>
+              .
+            </p>
+          </div>
+          <a
+            href={VERCEL_DEPLOY_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-full bg-ink-2 px-5 py-2.5 text-[14.5px] text-paper hover:opacity-90 sm:self-center dark:bg-paper-3 dark:text-ink"
+          >
+            Deploy to Vercel <ArrowUpRight className="size-4" />
+          </a>
+        </Reveal>
       </section>
     </main>
   );

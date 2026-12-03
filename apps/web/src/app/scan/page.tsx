@@ -6,6 +6,7 @@ import { CommandLine } from "@/components/copy-button";
 import { Reveal } from "@/components/motion/primitives";
 import { PageHero } from "@/components/page-hero";
 import { ScanTool } from "@/components/scan/scan-tool";
+import { guideFixes } from "./guide-fixes";
 
 export const metadata: Metadata = {
   title: "Scan code for quantum-vulnerable crypto",
@@ -28,7 +29,7 @@ export default function ScanPage() {
         lede="pqe finds RSA, elliptic curves, Diffie-Hellman, weak hashes and legacy TLS settings, explains why each matters, and tells you what to use instead."
       />
       <Reveal delay={0.3}>
-        <ScanTool knownAlgorithms={names} />
+        <ScanTool knownAlgorithms={names} guides={guideFixes()} />
       </Reveal>
 
       <section aria-labelledby="repo-h" className="mt-20">
@@ -41,8 +42,9 @@ export default function ScanPage() {
                 Got a whole repo? <span className="italic">Run it locally.</span>
               </h2>
               <p className="mt-3 max-w-lg text-[16px] leading-relaxed text-ink/75">
-                The CLI scans every file, respects your <code className="font-mono text-[14px]">.gitignore</code>, and never sends code
-                anywhere. Export a CycloneDX crypto bill of materials, SARIF for GitHub, or a Markdown report.
+                The CLI scans every file, respects your{" "}
+                <span className="rounded bg-paper-3/60 px-1 py-0.5 font-mono text-[14px] text-ink">.gitignore</span> file, and never
+                sends code anywhere. Export a CycloneDX crypto bill of materials, SARIF for GitHub, or a Markdown report.
               </p>
             </div>
             <div className="space-y-3">

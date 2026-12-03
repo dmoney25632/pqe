@@ -118,6 +118,8 @@ export interface Finding {
   confidence: Confidence;
   /** One or two sentences: what was found and why it matters here. */
   message: string;
+  /** Key size in bits when the scanner could see it (RSA modulus, DH group, AES key). */
+  keyBits?: number;
   remediation: {
     summary: string;
     /** Algorithm ids to use instead. */

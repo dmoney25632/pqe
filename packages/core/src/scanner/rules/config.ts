@@ -48,12 +48,20 @@ function sshKeyAlgos(list: string): Pick[] {
 function sshKex(list: string): Pick[] {
   const algos = list.split(/[\s,]+/).filter((a) => a && !a.startsWith("-")).map((a) => a.replace(/^[+^]/, ""));
   const pq = algos.find((a) => /mlkem|sntrup/i.test(a));
-  if (pq) return [{ algorithmId: /sntrup/i.test(pq) ? "sntrup761x25519" : "x25519mlkem768", op: "SSH key exchange", detail: `${pq} enabled` }];
+  if (pq) return [{ algorithmId: sshPqKexId(pq), op: "SSH key exchange", detail: `${pq} enabled` }];
   if (algos.length === 0) return [];
   const id = algos.some((a) => /curve25519/.test(a)) ? "x25519" : algos.some((a) => /^ecdh/.test(a)) ? "ecdh" : "dh";
   const out: Pick[] = [{ algorithmId: id, op: "SSH key exchange", detail: `classical-only KexAlgorithms ${algos.join(",")}` }];
   if (algos.some((a) => /-sha1$/.test(a))) out.push({ algorithmId: "sha1", op: "SSH key exchange hash", detail: algos.filter((a) => /-sha1$/.test(a)).join(",") });
   return out;
+}
+
+/** OpenSSH post-quantum key exchange names: mlkem768x25519-sha256 (OpenSSH 9.9+), sntrup761x25519-sha512. */
+export function sshPqKexId(name: string): string {
+  if (/sntrup/i.test(name)) return "sntrup761x25519";
+  if (/mlkem768x25519/i.test(name)) return "ssh-mlkem768x25519";
+  if (/mlkem1024/i.test(name)) return "ml-kem-1024";
+  return "ml-kem-768";
 }
 
 /** Look around the match (same resource/block) for a key usage. */
@@ -165,7 +173,7 @@ export const configRules: Rule[] = [
     id: "cfg.ssh-keygen",
     languages: CFG,
     hints: ["ssh-keygen"],
-    pattern: /\bssh-keygen\b[^\n]*?-t\s+['"]?(rsa|dsa|ecdsa|ed25519)\b([^\n]*)/g,
+    pattern: /\bssh-keygen\b[^\n]{0,300}?-t[ \t]+['"]?(rsa|dsa|ecdsa|ed25519)\b([^\n]{0,300})/g,
     resolve: (ctx): Pick => {
       const t = ctx.m[1]!;
       const bits = int(ctx.m[2]!.match(/-b\s+(\d+)/)?.[1] ?? ctx.m[0].match(/-b\s+(\d+)/)?.[1]);
@@ -179,7 +187,8 @@ export const configRules: Rule[] = [
     id: "cfg.openssl.cli",
     languages: CFG,
     hints: ["openssl"],
-    pattern: /\bopenssl\s+(?:genrsa\b([^\n|;&]*)|req\b[^\n|;&]*?-newkey\s+(rsa|ec|ed25519|ed448|ml-dsa-\d+|mldsa\d+)(?::(\d+))?|genpkey\b[^\n|;&]*?-algorithm\s+(\S+)([^\n|;&]*)|ecparam\b[^\n|;&]*-genkey|dhparam\b[^\n|;&]*?(\d{3,5}))/gi,
+    // Bounded runs ({0,300}) keep this linear on hostile input: a command line is never longer.
+    pattern: /\bopenssl[ \t]+(?:genrsa\b([^\n|;&]{0,300})|req\b[^\n|;&]{0,300}?-newkey[ \t]+(rsa|ec|ed25519|ed448|ml-dsa-\d+|mldsa\d+)(?::(\d+))?|genpkey\b[^\n|;&]{0,300}?-algorithm[ \t]+([^\s|;&]{1,40})([^\n|;&]{0,300})|ecparam\b[^\n|;&]{0,300}?-genkey|dhparam\b[^\n|;&]{0,300}?(\d{3,5}))/gi,
     resolve: (ctx): Pick | null => {
       const m = ctx.m;
       if (m[1] !== undefined) {

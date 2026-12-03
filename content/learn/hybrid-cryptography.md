@@ -73,7 +73,7 @@ In many stacks it's already on by default:
 | Node.js 20 (OpenSSL 3.0) | **No**: upgrade |
 | Go 1.24+ `crypto/tls` | Yes, when `CurvePreferences` is nil |
 | Java (JDK 27) | Yes; earlier JDKs need a provider or configuration |
-| rustls 0.23 with aws-lc-rs | Yes (`prefer-post-quantum` is a default feature) |
+| rustls 0.23.27+ with aws-lc-rs | Yes (`prefer-post-quantum` is a default feature) |
 | Caddy 2.10+ | Yes |
 | Cloudflare (edge and origin) | Yes |
 | AWS ALB/NLB | With a post-quantum security policy, e.g. `ELBSecurityPolicy-TLS13-1-2-Res-PQ-2025-09` |
@@ -119,7 +119,7 @@ If you must build your own combiner, the general rule is: derive the key with a 
 
 Signatures can be hybridised too, but it's messier, because the *verifier* has to understand both.
 
-- **Composite signatures** pack a classical and a post-quantum signature (for example ML-DSA-65 + ECDSA P-256, or ML-DSA-44 + Ed25519) into a single algorithm identifier, with one combined public key and one combined signature. Both must verify. The IETF LAMPS working group's composite ML-DSA work for X.509 and a JOSE equivalent are still drafts; some libraries (OpenSSH's `ssh-mldsa44-ed25519`, .NET's experimental `CompositeMLDsa`, pyca/cryptography's ML-DSA-44 + Ed25519 keys) ship specific combinations already.
+- **Composite signatures** pack a classical and a post-quantum signature (for example ML-DSA-65 + ECDSA P-256, or ML-DSA-44 + Ed25519) into a single algorithm identifier, with one combined public key and one combined signature. Both must verify. The IETF LAMPS working group's composite ML-DSA work for X.509 and a JOSE equivalent are still drafts; some libraries (OpenSSH's `ssh-mldsa44-ed25519`, experimental in 10.4 and enabled in 10.6; .NET's experimental `CompositeMLDsa`) ship specific combinations already.
 - **Dual signatures / parallel chains** attach two independent signatures, or run two certificate chains, so old verifiers can ignore the part they don't understand. Simpler for compatibility, more bytes.
 
 Signature hybrids are about **reducing the risk of a flaw in the new algorithm** while authentication isn't yet urgent. Some agencies (notably France's ANSSI and Germany's BSI) recommend hybrids for the transition period; the NSA's CNSA 2.0 instead expects pure post-quantum algorithms for national security systems. Know which regime you're under before you design.

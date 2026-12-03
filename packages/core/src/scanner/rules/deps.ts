@@ -105,7 +105,7 @@ export function detectDependencies(text: string, flavor: string): DepHit[] {
     const pq = algorithmId === PQ;
     out.push({
       ruleId: pq ? "dep.pq-library" : algorithmId === LIB ? "dep.crypto-library" : `dep.${algorithmId}`,
-      pick: { algorithmId, op: pq ? "dependency (post-quantum library)" : "dependency", detail: note ? `${name}: ${note}` : name },
+      pick: { algorithmId, op: "dependency", detail: note ? `${name}: ${note}` : name },
       index: at,
     });
   }

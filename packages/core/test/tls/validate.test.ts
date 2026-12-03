@@ -190,3 +190,27 @@ describe("checkDomainWith against a local fake server (allowPrivate)", () => {
     expect(r.reachable).toBe(false);
   });
 });
+
+describe("security review additions", () => {
+  it.each(["::ffff:0:7f00:1", "::ffff:0:a9fe:a9fe", "64:ff9b:1::a00:1", "::a9fe:a9fe", "[::ffff:a9fe:a9fe]".slice(1, -1)])("blocks %s", (ip) => {
+    expect(blockedReason(ip)).toBeTruthy();
+  });
+  it.each(["0x7f000001", "127.000.000.001", "①②⑦.0.0.1", "%31%32%37.0.0.1", "ＬＯＣＡＬＨＯＳＴ", "0", "[0:0:0:0:0:ffff:127.0.0.1]"])(
+    "normalises %j to something that is refused",
+    async (input) => {
+      await expect(resolveTarget(input)).rejects.toThrow(HostInputError);
+    },
+  );
+  it("refuses a name whose DNS answers mix public and private addresses", async () => {
+    const lookup: LookupFn = async () => [
+      { address: "93.184.216.34", family: 4 },
+      { address: "10.0.0.5", family: 4 },
+    ];
+    await expect(resolveTarget("mixed.example.org", { lookup })).rejects.toThrow(/non-public/);
+    const v6: LookupFn = async () => [
+      { address: "2606:4700::1111", family: 6 },
+      { address: "::ffff:127.0.0.1", family: 6 },
+    ];
+    await expect(resolveTarget("mixed6.example.org", { lookup: v6 })).rejects.toThrow(/non-public/);
+  });
+});

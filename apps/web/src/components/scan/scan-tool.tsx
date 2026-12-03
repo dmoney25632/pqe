@@ -1,16 +1,18 @@
 "use client";
 
 import type { Finding } from "@pqe/core";
-import { ArrowRight, ChevronDown, FileCode2, Loader2, ScanSearch, ShieldCheck, Trash2 } from "lucide-react";
+import { ArrowRight, ChevronDown, FileCode2, Loader2, ScanSearch, ShieldCheck, Trash2, Wrench } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import type { ScanApiResponse } from "@/app/api/scan/route";
 import { EASE_OUT } from "@/components/motion/primitives";
+import { CopyButton } from "@/components/copy-button";
 import { RiskBadge, SeverityBadge } from "@/components/risk-badge";
 import { GRADE, PRIMITIVE_LABEL, SEVERITY } from "@/lib/risk";
 import { filenameFor, LANGUAGE_OPTIONS, MAX_SCAN_BYTES } from "@/lib/scan-options";
 import { cn } from "@/lib/utils";
+import { type GuideFix, type GuidePart, matchGuide } from "./guide-match";
 import { SAMPLES } from "./samples";
 
 type State =
@@ -19,7 +21,7 @@ type State =
   | { phase: "error"; message: string }
   | { phase: "done"; data: Extract<ScanApiResponse, { ok: true }> };
 
-export function ScanTool({ knownAlgorithms }: { knownAlgorithms: Record<string, string> }) {
+export function ScanTool({ knownAlgorithms, guides = [] }: { knownAlgorithms: Record<string, string>; guides?: GuideFix[] }) {
   const [langId, setLangId] = useState<string>("typescript");
   const [code, setCode] = useState("");
   const [state, setState] = useState<State>({ phase: "idle" });
@@ -172,7 +174,7 @@ export function ScanTool({ knownAlgorithms }: { knownAlgorithms: Record<string, 
             >
               <Summary data={state.data} />
               {findings.length > 0 && (
-                <div className="grid gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
                   <div ref={codeRef} className="sheet codeframe numbered max-h-[38rem] overflow-auto rounded-3xl lg:sticky lg:top-24 lg:self-start">
                     <div
                       className="[&_.line]:cursor-default"
@@ -184,7 +186,14 @@ export function ScanTool({ knownAlgorithms }: { knownAlgorithms: Record<string, 
                   </div>
                   <ol className="space-y-3">
                     {findings.map((f) => (
-                      <FindingCard key={f.id} f={f} names={knownAlgorithms} active={active === f.line} onJump={() => jumpTo(f.line)} />
+                      <FindingCard
+                        key={f.id}
+                        f={f}
+                        names={knownAlgorithms}
+                        guide={matchGuide(f, guides)}
+                        active={active === f.line}
+                        onJump={() => jumpTo(f.line)}
+                      />
                     ))}
                   </ol>
                 </div>
@@ -220,8 +229,22 @@ function Summary({ data }: { data: Extract<ScanApiResponse, { ok: true }> }) {
   );
 }
 
-function FindingCard({ f, names, active, onJump }: { f: Finding; names: Record<string, string>; active: boolean; onJump: () => void }) {
+function FindingCard({
+  f,
+  names,
+  guide,
+  active,
+  onJump,
+}: {
+  f: Finding;
+  names: Record<string, string>;
+  guide?: GuideFix;
+  active: boolean;
+  onJump: () => void;
+}) {
   const [open, setOpen] = useState(false);
+  const [fixOpen, setFixOpen] = useState(false);
+  const fixId = `fix-${f.id}`;
   return (
     <li className={cn("sheet rounded-2xl transition-shadow", active && "shadow-[0_0_0_2px_var(--ring)]")}>
       <button type="button" onClick={onJump} className="w-full p-5 text-left">
@@ -241,14 +264,49 @@ function FindingCard({ f, names, active, onJump }: { f: Finding; names: Record<s
           <span className="font-medium">Fix: </span>
           <span className="text-ink/80">{f.remediation.summary}</span>
         </p>
-        <button
-          type="button"
-          onClick={() => setOpen((o) => !o)}
-          aria-expanded={open}
-          className="mt-2 inline-flex items-center gap-1 text-[13px] text-ink/60 hover:text-ink"
-        >
-          Details <ChevronDown className={cn("size-3.5 transition-transform", open && "rotate-180")} />
-        </button>
+        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+          {guide ? (
+            <button
+              type="button"
+              onClick={() => setFixOpen((o) => !o)}
+              aria-expanded={fixOpen}
+              aria-controls={fixId}
+              className="inline-flex items-center gap-1.5 text-[13px] font-medium text-qubit hover:text-ink"
+            >
+              <Wrench className="size-3.5" /> {fixOpen ? "Hide fix" : "Show fix"}
+              <ChevronDown className={cn("size-3.5 transition-transform", fixOpen && "rotate-180")} />
+            </button>
+          ) : names[f.algorithmId] ? (
+            <Link
+              href={`/learn/algorithms/${f.algorithmId}`}
+              className="inline-flex items-center gap-1.5 text-[13px] font-medium text-qubit hover:text-ink"
+            >
+              <Wrench className="size-3.5" /> How to fix {names[f.algorithmId]}
+              <ArrowRight className="size-3.5" />
+            </Link>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => setOpen((o) => !o)}
+            aria-expanded={open}
+            className="inline-flex items-center gap-1 text-[13px] text-ink/60 hover:text-ink"
+          >
+            Details <ChevronDown className={cn("size-3.5 transition-transform", open && "rotate-180")} />
+          </button>
+        </div>
+        <AnimatePresence initial={false}>
+          {guide && fixOpen && (
+            <motion.div
+              id={fixId}
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              className="overflow-hidden"
+            >
+              <GuideFixView guide={guide} algorithmId={f.algorithmId} />
+            </motion.div>
+          )}
+        </AnimatePresence>
         <AnimatePresence initial={false}>
           {open && (
             <motion.div
@@ -289,5 +347,61 @@ function FindingCard({ f, names, active, onJump }: { f: Finding; names: Record<s
         </div>
       </div>
     </li>
+  );
+}
+
+function GuideFixView({ guide, algorithmId }: { guide: GuideFix; algorithmId: string }) {
+  return (
+    <div className="mt-3 space-y-3">
+      <p className="text-[13px] leading-snug text-ink/65">
+        From the guide <span className="text-ink">{guide.title}</span>
+        <span className="font-mono text-[11.5px] text-ink/50"> · {guide.library}</span>
+      </p>
+      {guide.before && <GuideCode part={guide.before} tone="before" />}
+      {guide.after.map((p, i) => (
+        <GuideCode key={i} part={p} tone="after" />
+      ))}
+      <Link
+        href={`/learn/algorithms/${algorithmId}#${guide.id}`}
+        className="inline-flex items-center gap-1 text-[13px] text-ink/70 underline-offset-4 hover:text-ink hover:underline"
+      >
+        Full guide: steps, gotchas and how to verify <ArrowRight className="size-3.5" />
+      </Link>
+    </div>
+  );
+}
+
+function GuideCode({ part, tone }: { part: GuidePart; tone: "before" | "after" }) {
+  const label = (
+    <p className={cn("min-w-0 flex-1 truncate font-mono text-[11px] tracking-[0.1em] uppercase", tone === "before" ? "text-risk-broken" : "text-risk-pq")}>
+      {part.heading}
+    </p>
+  );
+  if (!part.code) {
+    return (
+      <div>
+        <div className="mb-1">{label}</div>
+        <p className="rounded-xl bg-paper-2/60 px-3 py-2 text-[13.5px] leading-relaxed text-ink/80">{part.text}</p>
+      </div>
+    );
+  }
+  return (
+    <div className={cn("overflow-hidden rounded-xl border", tone === "before" ? "border-risk-broken/25" : "border-risk-pq/30")}>
+      <div className={cn("flex items-center gap-2 py-0.5 pr-1 pl-3", tone === "before" ? "bg-risk-broken-bg/50" : "bg-risk-pq-bg/50")}>
+        {label}
+        <CopyButton text={part.code} label={`Copy ${tone} code`} className="h-8 text-ink/55 hover:text-ink" />
+      </div>
+      <div className="codeframe bg-paper-2/40">
+        <pre className="max-h-80 text-[12px]!">
+          <code>
+            {part.code.split("\n").map((l, i) => (
+              <span key={i} className="line">
+                {l || " "}
+              </span>
+            ))}
+          </code>
+        </pre>
+      </div>
+    </div>
   );
 }

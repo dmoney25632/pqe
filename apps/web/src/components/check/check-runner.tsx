@@ -15,7 +15,17 @@ import { ResultCard, type NextStep } from "./result-card";
 
 type State = { phase: "loading" } | { phase: "done"; res: CheckResponse };
 
-export function CheckRunner({ host, port, nextSteps }: { host: string; port?: number; nextSteps: NextStep[] }) {
+export function CheckRunner({
+  host,
+  port,
+  nextSteps,
+  fixesHtml,
+}: {
+  host: string;
+  port?: number;
+  nextSteps: NextStep[];
+  fixesHtml?: Record<string, string>;
+}) {
   const [state, setState] = useState<State>({ phase: "loading" });
   const ran = useRef(false);
 
@@ -61,7 +71,7 @@ export function CheckRunner({ host, port, nextSteps }: { host: string; port?: nu
             animate={{ opacity: 1, y: 0, filter: "blur(0px)", transitionEnd: { filter: "none" } }}
             transition={{ duration: 0.7, ease: EASE_OUT }}
           >
-            <ResultCard r={state.res.result} cached={state.res.cached} nextSteps={nextSteps} />
+            <ResultCard r={state.res.result} cached={state.res.cached} nextSteps={nextSteps} fixesHtml={fixesHtml} />
           </motion.div>
         ) : (
           <motion.div

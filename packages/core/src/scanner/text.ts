@@ -257,7 +257,7 @@ export function lineText(src: string, starts: number[], line: number): string {
 
 /** Trim, cap at 200 chars and redact anything that looks like key material or a secret. */
 export function sanitizeSnippet(line: string): string {
-  let s = line.trim();
+  let s = stripControl(line).trim();
   if (/-----BEGIN [A-Z0-9 ]+-----/.test(s)) {
     const m = s.match(/-----BEGIN [A-Z0-9 ]+-----/);
     return m ? m[0] : "-----BEGIN-----";
@@ -266,4 +266,18 @@ export function sanitizeSnippet(line: string): string {
   s = s.replace(/\b(AAAA[A-Za-z0-9+/=]{16,})/g, "[redacted]");
   if (s.length > 200) s = s.slice(0, 197) + "...";
   return s;
+}
+
+/**
+ * Remove terminal/display tricks from text taken from scanned files: ANSI escape sequences,
+ * C0/C1 control characters (tab becomes a space) and Unicode bidi overrides/isolates (Trojan Source).
+ */
+export function stripControl(s: string): string {
+  return s
+    // CSI / OSC / other ESC sequences
+    .replace(/\u001b\[[0-?]{0,32}[ -/]{0,8}[@-~]/g, "")
+    .replace(/\u001b\][^\u0007\u001b]{0,512}(?:\u0007|\u001b\\)?/g, "")
+    .replace(/\u009b[0-?]{0,32}[ -/]{0,8}[@-~]/g, "")
+    .replace(/\t/g, " ")
+    .replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069\u200e\u200f\u061c]/g, "");
 }

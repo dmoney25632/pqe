@@ -1,15 +1,29 @@
 /**
- * The public website. Every link pqe prints (CLI, MCP tool output, skill) is built from here,
- * so if the domain changes this is the only line to edit.
+ * The public website. Every link pqe prints (CLI, MCP tool output, skill) is built from here.
+ *
+ * Set PQE_SITE_URL to override it. The website sets it to its own origin at build time (see
+ * apps/web/src/lib/site-url.ts), so the hosted MCP server always links to the deployment it runs on.
+ *
+ * DEFAULT_SITE_URL is a placeholder: the website's final domain is not decided yet. Change this one
+ * constant before publishing the CLI to npm, once the site is live.
  */
-export const SITE_URL = "https://pqe.dev";
+export const DEFAULT_SITE_URL = "https://pqe.dev";
+
+/** The site origin, read on every call so PQE_SITE_URL can be set after this module loads. */
+export function siteOrigin(): string {
+  const fromEnv = typeof process !== "undefined" ? process.env.PQE_SITE_URL?.trim() : undefined;
+  return (fromEnv || DEFAULT_SITE_URL).replace(/\/+$/, "");
+}
+
+/** The origin when this module loaded. Prefer siteOrigin() / siteUrl() in new code. */
+export const SITE_URL = siteOrigin();
 
 /** The hosted (remote, no-filesystem) MCP endpoint for ChatGPT / Claude.ai connectors. */
 export const REMOTE_MCP_URL = `${SITE_URL}/api/mcp`;
 
-/** Absolute URL for a site path, e.g. siteUrl("/learn") -> https://pqe.dev/learn */
+/** Absolute URL for a site path, e.g. siteUrl("/learn") -> <origin>/learn */
 export function siteUrl(path = "/"): string {
-  return SITE_URL + (path.startsWith("/") ? path : `/${path}`);
+  return siteOrigin() + (path.startsWith("/") ? path : `/${path}`);
 }
 
 /** Learn article URL. */

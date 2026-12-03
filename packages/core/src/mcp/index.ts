@@ -4,10 +4,9 @@
  *  - the local stdio server (`npx -y pqe mcp`, allowFilesystem: true)
  *  - the remote HTTP server on the website (allowFilesystem: false: only tools that take content/hosts)
  */
-import { lookup } from "node:dns/promises";
-import { mkdirSync, statSync, writeFileSync } from "node:fs";
+import { closeSync, constants as fsConstants, lstatSync, mkdirSync, openSync, realpathSync, statSync, writeSync } from "node:fs";
 import { isIP } from "node:net";
-import { dirname, isAbsolute, relative, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { ResourceTemplate, type McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
@@ -15,8 +14,9 @@ import { ALGORITHMS, findMigrationGuides, getAlgorithm, getMigrationGuide, MIGRA
 import { toCBOM, toSARIF } from "../report";
 import { scan, scanFiles } from "../scanner";
 import { checkDomain } from "../tls";
-import type { Language, MigrationGuide, ScanOptions, ScanResult, Severity } from "../types";
-import { formatAlgorithm, formatDomain, formatGuide, formatScanSummary } from "./format";
+import { blockedReason, HostInputError, isPublicTlsPort, normalizeHost, PUBLIC_TLS_PORTS } from "../tls/validate";
+import type { Algorithm, DomainCheckResult, Language, MigrationGuide, ScanOptions, ScanResult, Severity } from "../types";
+import { codeSpan, formatAlgorithm, formatDomain, formatGuide, formatScanSummary, nextSteps, oneLineUntrusted, toolCall } from "./format";
 import { getLearnArticle, loadLearnArticles } from "./learn";
 import { resolveAlgorithm, resolveLanguage } from "./lookup";
 import { buildReadinessPlan } from "./plan";
@@ -24,8 +24,10 @@ import { learnUrl, SITE_URL } from "./site";
 
 export * from "./site";
 export * from "./format";
+export { PUBLIC_TLS_PORTS, isPublicTlsPort } from "../tls/validate";
 export { buildReadinessPlan, type PlanInput } from "./plan";
 export { resolveAlgorithm, resolveLanguage, norm, type AlgorithmMatch } from "./lookup";
+export { guideFor, guideIdFor, useOf, sectionOf, recommendation, effectiveLanguage, USE_LABEL, type Use, type Section } from "./triage";
 export { loadLearnArticles, getLearnArticle, findLearnDir, learnDirCandidates, parseFrontMatter } from "./learn";
 
 export interface PqeToolOptions {
@@ -38,6 +40,11 @@ export interface PqeToolOptions {
   learnDir?: string;
   /** Working directory that relative scan paths resolve against. Default process.cwd(). */
   cwd?: string;
+  /**
+   * Replaces the live TLS check (e.g. the website passes a cached, rate-limited one). It must keep
+   * the SSRF protection of @pqe/core's checkDomain (never connect to non-public addresses).
+   */
+  checkDomain?: (host: string, port: number) => Promise<DomainCheckResult>;
 }
 
 const SEVERITY = z.enum(["critical", "high", "medium", "low", "info"]);
@@ -46,8 +53,11 @@ const LIMITS = {
   local: { files: 2000, bytes: 20_000_000 },
   remote: { files: 200, bytes: 2_000_000 },
 };
-/** Ports the remote server may probe (avoid turning the website into a port scanner). */
-const REMOTE_PORTS = new Set([443, 8443, 465, 563, 636, 853, 989, 990, 992, 993, 994, 995, 5061, 6697, 8883]);
+/**
+ * Largest tool result we return as one text block. Bigger JSON (format full/cbom/sarif on a large
+ * repo) floods the agent's context; it should page the summary or write the report to a file instead.
+ */
+const MAX_OUTPUT_CHARS = { local: 1_000_000, remote: 500_000 };
 
 function text(t: string): CallToolResult {
   return { content: [{ type: "text", text: t }] };
@@ -95,31 +105,26 @@ export function parseHostInput(input: string, port?: number): { host: string; po
   return { host: s, port: p ?? 443 };
 }
 
-function isPrivateAddress(ip: string): boolean {
-  if (isIP(ip) === 4) {
-    const [a, b] = ip.split(".").map(Number) as [number, number];
-    return (
-      a === 0 || a === 10 || a === 127 || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) ||
-      (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 198 && (b === 18 || b === 19)) || a >= 224
-    );
-  }
-  const v = ip.toLowerCase();
-  if (v.startsWith("::ffff:")) return isPrivateAddress(v.slice(7));
-  return v === "::" || v === "::1" || v.startsWith("fc") || v.startsWith("fd") || v.startsWith("fe80") || v.startsWith("ff");
-}
+const INTERNAL_HOST_MSG = "The hosted pqe server only checks public hosts. Run `npx -y pqe check` locally for internal ones.";
 
-/** On the remote server, refuse internal hosts and unusual ports. */
-async function guardRemoteHost(host: string, port: number): Promise<void> {
-  if (!REMOTE_PORTS.has(port)) {
-    throw new Error(`The hosted pqe server only checks standard TLS ports (${[...REMOTE_PORTS].join(", ")}). Run pqe locally (npx -y pqe check ${host} --port ${port}) for others.`);
+/**
+ * On the remote server, refuse unusual ports and obviously internal names/IPs up front. The
+ * authoritative SSRF check (resolve once, refuse if any address is non-public, connect to the
+ * checked IP) is in @pqe/core's checkDomain, which every path still goes through.
+ */
+function guardRemoteHost(host: string, port: number): string {
+  if (!isPublicTlsPort(port)) {
+    throw new Error(`The hosted pqe server only checks standard TLS ports (${PUBLIC_TLS_PORTS.join(", ")}). Run pqe locally (npx -y pqe check <host> --port ${port}) for others.`);
   }
-  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal")) {
-    throw new Error("The hosted pqe server only checks public hosts. Run `npx -y pqe check` locally for internal ones.");
+  let normalized: string;
+  try {
+    normalized = normalizeHost(host);
+  } catch (e) {
+    if (e instanceof HostInputError) throw new Error(/private|reserved/.test(e.message) ? INTERNAL_HOST_MSG : e.message);
+    throw e;
   }
-  const addrs = isIP(host) ? [{ address: host }] : await lookup(host, { all: true });
-  if (addrs.length === 0 || addrs.some((a) => isPrivateAddress(a.address))) {
-    throw new Error("The hosted pqe server only checks public hosts. Run `npx -y pqe check` locally for internal ones.");
-  }
+  if (isIP(normalized) && blockedReason(normalized)) throw new Error(INTERNAL_HOST_MSG);
+  return normalized;
 }
 
 function scanOpts(a: { exclude?: string[]; minSeverity?: Severity; includeTests?: boolean }): Omit<ScanOptions, "root"> {
@@ -132,17 +137,91 @@ function scanOpts(a: { exclude?: string[]; minSeverity?: Severity; includeTests?
 
 type Format = "summary" | "full" | "cbom" | "sarif";
 
-function render(result: ScanResult, format: Format, page: { limit?: number; offset?: number }, toolName: string): CallToolResult {
+/** A JSON report as text, unless it is too big to hand to an agent in one piece. */
+function bigText(t: string, max: number, what: string): CallToolResult {
+  if (t.length <= max) return text(t);
+  return fail(
+    `The ${what} is ${t.length} characters, over this server's ${max}-character limit for one tool result. ` +
+      `Use the default summary format (it is bounded; list every finding with offset/limit, or narrow with minSeverity/exclude), ` +
+      `generate_cbom with outPath, or the CLI with -o to write the report to a file.`,
+  );
+}
+
+function render(
+  result: ScanResult,
+  format: Format,
+  page: { limit?: number; offset?: number },
+  toolName: string,
+  maxChars: number,
+  baseArgs: Record<string, unknown>,
+): CallToolResult {
   switch (format) {
     case "full":
-      return text(JSON.stringify(result, null, 2));
+      return bigText(JSON.stringify(result, null, 2), maxChars, "full JSON result");
     case "cbom":
-      return text(JSON.stringify(toCBOM(result), null, 2));
+      return bigText(JSON.stringify(toCBOM(result), null, 2), maxChars, "CBOM");
     case "sarif":
-      return text(JSON.stringify(toSARIF(result), null, 2));
+      return bigText(JSON.stringify(toSARIF(result), null, 2), maxChars, "SARIF report");
     default:
-      return text(formatScanSummary(result, { ...page, toolName }));
+      return text(formatScanSummary(result, { limit: page.limit, offset: page.offset, toolName, baseArgs }));
   }
+}
+
+/** Is `child` (an absolute, real path) the same as or inside `parent`? */
+function isInside(parent: string, child: string): boolean {
+  const rel = relative(parent, child);
+  return rel === "" || (!rel.startsWith(".." + sep) && rel !== ".." && !isAbsolute(rel));
+}
+
+/**
+ * Write `data` to `outPath` (relative to `base`) without escaping `base`: the path must stay inside
+ * it lexically and after resolving symlinks, the file must be .json, a symlink is never written
+ * through, and an existing file is only replaced when `overwrite` is true.
+ */
+export function writeInside(base: string, outPath: string, data: string, overwrite: boolean): string {
+  if (!outPath.trim() || outPath.includes("\0")) throw new Error("outPath is empty or invalid.");
+  const realBase = realpathSync(base);
+  const target = resolve(realBase, outPath);
+  if (!isInside(realBase, target) || target === realBase) throw new Error(`outPath must be a file inside the scanned folder (${realBase}). Got ${target}.`);
+  if (!/\.json$/i.test(target)) throw new Error("outPath must end in .json (e.g. cbom.json or cbom.cdx.json).");
+  const dir = dirname(target);
+  // Refuse to create directories through a symlink that leads outside the folder.
+  let existing = dir;
+  while (true) {
+    try {
+      lstatSync(existing);
+      break;
+    } catch {
+      existing = dirname(existing);
+    }
+  }
+  if (!isInside(realBase, realpathSync(existing))) throw new Error(`outPath must stay inside the scanned folder (${realBase}); a symlink leads elsewhere.`);
+  mkdirSync(dir, { recursive: true });
+  const realDir = realpathSync(dir);
+  if (!isInside(realBase, realDir)) throw new Error(`outPath must stay inside the scanned folder (${realBase}); a symlink leads elsewhere.`);
+  const finalPath = join(realDir, basename(target));
+  let exists = false;
+  try {
+    const st = lstatSync(finalPath);
+    exists = true;
+    if (st.isSymbolicLink()) throw new Error(`Refusing to write through the symlink ${finalPath}.`);
+    if (!st.isFile()) throw new Error(`${finalPath} exists and is not a regular file.`);
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
+  }
+  if (exists && !overwrite) {
+    throw new Error(`${finalPath} already exists. Pass overwrite: true to replace it (only if the user asked to), or choose another outPath.`);
+  }
+  // O_NOFOLLOW: never follow a symlink swapped in after the checks above. O_EXCL when not overwriting.
+  const flags =
+    fsConstants.O_WRONLY | fsConstants.O_CREAT | (fsConstants.O_NOFOLLOW ?? 0) | (overwrite ? fsConstants.O_TRUNC : fsConstants.O_EXCL);
+  const fd = openSync(finalPath, flags, 0o644);
+  try {
+    writeSync(fd, data);
+  } finally {
+    closeSync(fd);
+  }
+  return finalPath;
 }
 
 function collectFiles(
@@ -177,16 +256,67 @@ export function pickGuides(q: { algorithmId?: string; language?: Language; guide
   }
   let guides = findMigrationGuides({ algorithmId: q.algorithmId, language: q.language });
   // Treat TypeScript and JavaScript as one ecosystem.
-  if (!guides.length && q.language && (q.language === "typescript" || q.language === "javascript")) {
-    guides = findMigrationGuides({ algorithmId: q.algorithmId, language: q.language === "typescript" ? "javascript" : "typescript" });
+  if (q.language === "typescript" || q.language === "javascript") {
+    const seen = new Set(guides.map((g) => g.id));
+    const other = findMigrationGuides({ algorithmId: q.algorithmId, language: q.language === "typescript" ? "javascript" : "typescript" });
+    guides = [...guides, ...other.filter((g) => !seen.has(g.id))];
   }
+  if (!guides.length && q.language === "kotlin") guides = findMigrationGuides({ algorithmId: q.algorithmId, language: "java" });
   // Fall back to the algorithm's family (e.g. "rsa-2048" -> guides for "rsa").
   if (!guides.length && q.algorithmId) {
     const base = q.algorithmId.replace(/-[0-9]+.*$/, "");
     if (base !== q.algorithmId) guides = findMigrationGuides({ algorithmId: base, language: q.language });
   }
   const rank = { ready: 0, "available-experimental": 1, "not-yet": 2 } as const;
-  return guides.slice().sort((a, b) => rank[a.maturity] - rank[b.maturity]);
+  const generic = (g: MigrationGuide) => (g.id === "crypto-agility-pattern" ? 1 : 0);
+  return guides.slice().sort((a, b) => generic(a) - generic(b) || rank[a.maturity] - rank[b.maturity]);
+}
+
+const TLS_GUIDE = /tls|nginx|caddy|cloudflare|elb/;
+
+function domainNextSteps(r: DomainCheckResult, fsOk: boolean): string {
+  const host = r.port === 443 ? r.host : `${r.host}:${r.port}`;
+  if (!r.reachable) return nextSteps([`${toolCall("check_domain", { host: r.host, port: r.port === 443 ? 8443 : 443 })} if the service listens on another port.`]);
+  const steps: string[] = [];
+  if (!r.pq.x25519mlkem768) {
+    steps.push(`${toolCall("get_migration_guide", { algorithmId: "x25519", language: "config" })} for nginx/Caddy/Cloudflare/AWS settings that enable X25519MLKEM768 (or language: "go"/"java"/"javascript"/"python" if the app terminates TLS).`);
+  }
+  if (fsOk) steps.push(`${toolCall("scan_path", { path: "." })} to find TLS settings and crypto in the code behind ${oneLineUntrusted(host, 200)}.`);
+  else steps.push(`${toolCall("scan_code", { files: "[{path, content}] of your TLS config or server code" })} to find what pins classical key exchange.`);
+  steps.push(`Re-run ${toolCall("check_domain", { host })} after changing the config to confirm.`);
+  return nextSteps(steps);
+}
+
+function algorithmNextSteps(a: Algorithm, fsOk: boolean): string {
+  const steps: string[] = [];
+  if (a.quantumRisk === "safe" || a.quantumRisk === "pq-safe") {
+    steps.push(`${toolCall(fsOk ? "scan_path" : "scan_code", fsOk ? { path: "." } : { files: "[{path, content}]" })} to find the classical crypto that should move to it.`);
+  } else {
+    const guides = pickGuides({ algorithmId: a.id });
+    const langs = [...new Set(guides.map((g) => g.language))];
+    if (guides.length) {
+      steps.push(
+        `${toolCall("get_migration_guide", { algorithmId: a.id, language: langs.length === 1 ? langs[0] : "<your language>" })} for before/after code` +
+          (langs.length > 1 ? ` (guides exist for: ${langs.join(", ")}).` : "."),
+      );
+    } else if (a.replacements[0]) {
+      steps.push(`${toolCall("explain_algorithm", { algorithm: a.replacements[0] })} to learn about the replacement.`);
+    }
+    steps.push(`${toolCall(fsOk ? "scan_path" : "scan_code", fsOk ? { path: "." } : { files: "[{path, content}]" })} to find where ${a.name} is used.`);
+  }
+  return nextSteps(steps);
+}
+
+function guideNextSteps(g: MigrationGuide, alt: MigrationGuide | undefined, fsOk: boolean): string {
+  const steps: string[] = [];
+  steps.push(
+    fsOk
+      ? `Apply the change, then ${toolCall("scan_path", { path: "<changed file or folder>" })} to confirm the finding is gone.`
+      : `Apply the change, then ${toolCall("scan_code", { files: "[{path, content}] of the changed files" })} to confirm the finding is gone.`,
+  );
+  if (TLS_GUIDE.test(g.id)) steps.push(`${toolCall("check_domain", { host: "<your host>" })} after deploying, to confirm X25519MLKEM768 is negotiated.`);
+  if (alt) steps.push(`${toolCall("get_migration_guide", { id: alt.id })} for the next-best match (${alt.language}, ${alt.maturity}).`);
+  return nextSteps(steps);
 }
 
 /** Registers every pqe tool, resource and prompt on a server. Shared by the local and remote MCP servers. */
@@ -194,6 +324,8 @@ export function registerPqeTools(server: McpServer, opts: PqeToolOptions): void 
   const fsOk = opts.allowFilesystem;
   const cwd = opts.cwd ?? process.cwd();
   const remote = !fsOk;
+  const maxChars = remote ? MAX_OUTPUT_CHARS.remote : MAX_OUTPUT_CHARS.local;
+  const runCheck = opts.checkDomain ?? ((host: string, port: number) => checkDomain(host, { port }));
 
   // ---------------------------------------------------------------- scan_path
   if (fsOk) {
@@ -205,24 +337,26 @@ export function registerPqeTools(server: McpServer, opts: PqeToolOptions): void 
           "Scan a local directory or file for cryptography that quantum computers will break (RSA, ECDSA/ECDH, DH, DSA) " +
           "or that is already weak (MD5, SHA-1, DES, RC4, small keys). Use this FIRST when the user asks about post-quantum (PQC) " +
           "readiness, quantum risk, crypto inventory, CBOM, ML-KEM/Kyber migration, or 'what crypto do we use'. " +
-          "Runs locally and nothing leaves the machine. Default output is a compact summary: grade, findings grouped by severity with " +
-          "file:line, why each matters and the fix. Then use explain_algorithm, get_migration_guide and pq_readiness_plan. " +
-          "Use format='full' for raw JSON, 'cbom' for CycloneDX, 'sarif' for code-scanning tools.",
+          "Runs locally and nothing leaves the machine. Default output is a short prioritised summary (about 8K characters on any repo): " +
+          "grade, a 'Fix first' list of the most urgent findings (file:line, replacement, migration guide id), everything else grouped " +
+          "one line per algorithm and use, and the next tool calls. Pass offset/limit to page through every finding with why/fix. " +
+          "Follow up with get_migration_guide {id} for code changes and pq_readiness_plan for the order of work. " +
+          "format='full' gives raw JSON, 'cbom' CycloneDX, 'sarif' for code-scanning tools.",
         inputSchema: {
           path: z.string().optional().describe("Directory or file to scan. Absolute, or relative to the server's working directory. Default: working directory."),
           exclude: z.array(z.string()).optional().describe("Extra gitignore-style patterns to skip, e.g. [\"docs/**\", \"*.min.js\"]. .gitignore is always honoured."),
           minSeverity: SEVERITY.optional().describe("Drop findings below this severity. Default: keep all."),
           includeTests: z.boolean().optional().describe("Include tests, fixtures, examples and vendored code (at lowered severity). Default true."),
           format: z.enum(["summary", "full", "cbom", "sarif"]).optional().describe("summary (default, agent-friendly text) | full (ScanResult JSON) | cbom | sarif"),
-          limit: z.number().int().min(1).max(500).optional().describe("Summary only: max findings to list. Default 50."),
-          offset: z.number().int().min(0).optional().describe("Summary only: skip this many findings, for paging. Default 0."),
+          limit: z.number().int().min(1).max(500).optional().describe("Detail view: findings per page, with why/fix, in fix order. Setting limit or offset switches from the short summary to the detail view. Default 20."),
+          offset: z.number().int().min(0).optional().describe("Detail view: skip this many findings (paging). Default 0."),
         },
         annotations: { title: "Scan a folder for quantum-vulnerable crypto", readOnlyHint: true, openWorldHint: false },
       },
       safe(async (a) => {
         const root = resolveRoot(cwd, a.path);
         const result = await scan({ root, ...scanOpts(a) });
-        return render(result, a.format ?? "summary", a, "scan_path");
+        return render(result, a.format ?? "summary", a, "scan_path", maxChars, { path: root });
       }),
     );
   }
@@ -235,7 +369,8 @@ export function registerPqeTools(server: McpServer, opts: PqeToolOptions): void 
       description:
         "Scan source code passed as text (no disk access) for quantum-vulnerable or weak cryptography. Use for snippets the user pasted, " +
         "files you have open, a diff, or when scan_path isn't available (e.g. hosted/remote use). Give real file names with extensions " +
-        "(e.g. 'src/auth.ts', 'requirements.txt', 'nginx.conf') so the right rules apply. Same output formats as scan_path.",
+        "(e.g. 'src/auth.ts', 'requirements.txt', 'nginx.conf') so the right rules apply. Same output as scan_path: a short prioritised " +
+        "summary with migration guide ids by default, every finding with why/fix when you pass offset/limit.",
       inputSchema: {
         files: z
           .array(z.object({ path: z.string().describe("File name/path, with extension."), content: z.string().describe("File contents.") }))
@@ -243,18 +378,18 @@ export function registerPqeTools(server: McpServer, opts: PqeToolOptions): void 
           .describe("Files to scan."),
         code: z.string().optional().describe("A single snippet, as an alternative to `files`."),
         filename: z.string().optional().describe("File name for `code`, e.g. 'main.go'. Needed to pick the language."),
-        minSeverity: SEVERITY.optional(),
-        includeTests: z.boolean().optional(),
-        format: z.enum(["summary", "full", "cbom", "sarif"]).optional(),
-        limit: z.number().int().min(1).max(500).optional(),
-        offset: z.number().int().min(0).optional(),
+        minSeverity: SEVERITY.optional().describe("Drop findings below this severity. Default: keep all."),
+        includeTests: z.boolean().optional().describe("Include tests/fixtures/vendored code (at lowered severity). Default true."),
+        format: z.enum(["summary", "full", "cbom", "sarif"]).optional().describe("summary (default) | full (ScanResult JSON) | cbom | sarif"),
+        limit: z.number().int().min(1).max(500).optional().describe("Detail view: findings per page with why/fix. Setting limit or offset switches to the detail view. Default 20."),
+        offset: z.number().int().min(0).optional().describe("Detail view: skip this many findings (paging). Default 0."),
       },
       annotations: { title: "Scan pasted code for quantum-vulnerable crypto", readOnlyHint: true, openWorldHint: false },
     },
     safe(async (a) => {
       const files = collectFiles(a, remote);
       const result = scanFiles(files, scanOpts(a));
-      return render(result, a.format ?? "summary", a, "scan_code");
+      return render(result, a.format ?? "summary", a, "scan_code", maxChars, { files: "(the same files)" });
     }),
   );
 
@@ -274,10 +409,10 @@ export function registerPqeTools(server: McpServer, opts: PqeToolOptions): void 
       annotations: { title: "Check a website's TLS for post-quantum key exchange", readOnlyHint: true, openWorldHint: true },
     },
     safe(async (a) => {
-      const { host, port } = parseHostInput(a.host, a.port);
-      if (remote) await guardRemoteHost(host, port);
-      const r = await checkDomain(host, { port });
-      return text(formatDomain(r));
+      const parsed = parseHostInput(a.host, a.port);
+      const host = remote ? guardRemoteHost(parsed.host, parsed.port) : parsed.host;
+      const r = await runCheck(host, parsed.port);
+      return text(formatDomain(r) + "\n" + domainNextSteps(r, fsOk));
     }),
   );
 
@@ -289,22 +424,27 @@ export function registerPqeTools(server: McpServer, opts: PqeToolOptions): void 
       description:
         "Plain-English explanation of an algorithm: what it does, whether quantum computers break it (Shor) or weaken it (Grover), " +
         "what to replace it with, and a link to learn more. Accepts ids or everyday names: 'RSA-2048', 'Kyber', 'ECDSA P-256', 'sha1', " +
-        "'X25519MLKEM768', 'Dilithium'. Use when the user asks 'is X quantum safe?', 'what is ML-KEM?', or to explain a scan finding.",
+        "'X25519MLKEM768', 'Dilithium'. Pass it as `algorithm` (`name` and `id` are accepted too). Use when the user asks " +
+        "'is X quantum safe?', 'what is ML-KEM?', or to explain a scan finding.",
       inputSchema: {
-        algorithm: z.string().describe("Algorithm id or name, e.g. 'rsa', 'RSA-2048', 'Kyber', 'ECDSA P-256'."),
+        algorithm: z.string().optional().describe("Algorithm id or name, e.g. 'rsa', 'RSA-2048', 'Kyber', 'ECDSA P-256'."),
+        name: z.string().optional().describe("Alias for `algorithm`."),
+        id: z.string().optional().describe("Alias for `algorithm`."),
       },
       annotations: { title: "Explain a cryptographic algorithm's quantum risk", readOnlyHint: true, openWorldHint: false },
     },
     safe(async (a) => {
-      const m = resolveAlgorithm(a.algorithm);
+      const q = (a.algorithm ?? a.name ?? a.id ?? "").trim();
+      if (!q) return fail("Pass `algorithm`, e.g. explain_algorithm {\"algorithm\": \"RSA-2048\"}.");
+      const m = resolveAlgorithm(q);
       if (!m.algorithm) {
         const sugg = m.alternatives.length
           ? `Did you mean: ${m.alternatives.map((x) => `${x.name} (${x.id})`).join(", ")}?`
           : `Known ids include: ${ALGORITHMS.slice(0, 30).map((x) => x.id).join(", ")}${ALGORITHMS.length > 30 ? ", ..." : ""}.`;
-        return fail([`No algorithm matching "${a.algorithm}" in pqe's knowledge base.`, ALGORITHMS.length ? sugg : "", `Learn: ${learnUrl()}`].filter(Boolean).join(" "));
+        return fail([`No algorithm matching ${codeSpan(q, 100)} in pqe's knowledge base.`, ALGORITHMS.length ? sugg : "", `Learn: ${learnUrl()}`].filter(Boolean).join(" "));
       }
-      const note = m.how === "fuzzy" ? `(Best match for "${a.algorithm}".)\n\n` : "";
-      return text(note + formatAlgorithm(m.algorithm, m.alternatives.slice(0, 4)));
+      const note = m.how === "fuzzy" ? `(Best match for ${codeSpan(q, 100)}.)\n\n` : "";
+      return text(note + formatAlgorithm(m.algorithm, m.alternatives.slice(0, 4), "") + "\n" + algorithmNextSteps(m.algorithm, fsOk));
     }),
   );
 
@@ -316,23 +456,41 @@ export function registerPqeTools(server: McpServer, opts: PqeToolOptions): void 
       description:
         "Concrete, language-specific migration guides with before/after code (e.g. Node RSA key exchange -> ML-KEM hybrid, Go TLS -> " +
         "X25519MLKEM768, Python cryptography RSA signatures -> ML-DSA), including whether the PQ option is production-ready on that stack. " +
-        "Use after a scan when proposing fixes: pass the finding's algorithmId and the file's language, or the guideId the finding suggests.",
+        "Use after a scan when proposing fixes: pass `id` with the guide id a scan finding or plan line cites (fastest), or " +
+        "algorithmId + language to search. Call with no arguments to list every guide id.",
       inputSchema: {
+        id: z.string().optional().describe("Guide id as cited by scan_path/scan_code/pq_readiness_plan, e.g. 'node-native-ml-kem'."),
+        guideId: z.string().optional().describe("Alias for `id`."),
         algorithmId: z.string().optional().describe("Algorithm to migrate away from (id or name, e.g. 'rsa', 'ECDH')."),
+        algorithm: z.string().optional().describe("Alias for `algorithmId`."),
         language: z.string().optional().describe("Language/stack, e.g. 'typescript', 'python', 'go', 'java', 'rust', 'csharp', 'config'."),
-        guideId: z.string().optional().describe("A specific guide id, as given in a finding's fix line."),
       },
       annotations: { title: "Get code migration guides to post-quantum crypto", readOnlyHint: true, openWorldHint: false },
     },
     safe(async (a) => {
-      if (!a.algorithmId && !a.language && !a.guideId) {
+      const guideId = (a.id ?? a.guideId)?.trim() || undefined;
+      const algQuery = (a.algorithmId ?? a.algorithm)?.trim() || undefined;
+      if (!algQuery && !a.language && !guideId) {
         const list = MIGRATION_GUIDES.map((g) => `- ${g.id}: ${g.title} [${g.language}, ${g.maturity}]`).join("\n");
-        return text(`Pass algorithmId and/or language (or guideId). Available guides (${MIGRATION_GUIDES.length}):\n${list}`);
+        const first = MIGRATION_GUIDES[0]?.id ?? "node-native-ml-kem";
+        return text(
+          `Available guides (${MIGRATION_GUIDES.length}):\n${list}` +
+            "\n" +
+            nextSteps([`${toolCall("get_migration_guide", { id: first })} to read one guide (use any id above).`, `${toolCall("get_migration_guide", { algorithmId: "rsa", language: "python" })} to search by algorithm and language.`]),
+        );
       }
-      const algorithmId = a.algorithmId ? (resolveAlgorithm(a.algorithmId).algorithm?.id ?? a.algorithmId) : undefined;
+      if (guideId && !getMigrationGuide(guideId)) {
+        const near = MIGRATION_GUIDES.filter((g) => g.id.includes(guideId) || guideId.includes(g.id.split("-")[0]!)).slice(0, 5);
+        return fail(
+          `No migration guide with id ${codeSpan(guideId, 100)}.` +
+            (near.length ? ` Similar: ${near.map((g) => g.id).join(", ")}.` : "") +
+            " Call get_migration_guide with no arguments to list every id.",
+        );
+      }
+      const algorithmId = algQuery ? (resolveAlgorithm(algQuery).algorithm?.id ?? algQuery) : undefined;
       const language = resolveLanguage(a.language);
       if (a.language && !language) return fail(`Unknown language "${a.language}". Try: javascript, typescript, python, go, java, kotlin, csharp, rust, c, cpp, php, ruby, swift, config.`);
-      const guides = pickGuides({ algorithmId, language, guideId: a.guideId });
+      const guides = pickGuides({ algorithmId, language, guideId });
       if (!guides.length) {
         const forAlg = algorithmId ? pickGuides({ algorithmId }) : [];
         const alg = algorithmId ? getAlgorithm(algorithmId) : undefined;
@@ -340,11 +498,17 @@ export function registerPqeTools(server: McpServer, opts: PqeToolOptions): void 
         if (forAlg.length) lines.push(`Guides for other languages: ${forAlg.map((g) => `${g.id} (${g.language})`).join(", ")}.`);
         if (alg?.replacements.length) lines.push(`General direction: replace ${alg.name} with ${alg.replacements.join(" or ")}. Call explain_algorithm for the reasoning.`);
         lines.push(`More: ${learnUrl()}`);
-        return text(lines.join("\n"));
+        const steps: string[] = [];
+        if (forAlg[0]) steps.push(`${toolCall("get_migration_guide", { id: forAlg[0].id })} and adapt it (closest guide, ${forAlg[0].language}).`);
+        if (algorithmId) steps.push(`${toolCall("explain_algorithm", { algorithm: algorithmId })} for what to replace it with and why.`);
+        return text(lines.join("\n") + (steps.length ? "\n" + nextSteps(steps) : ""));
       }
-      const top = guides.slice(0, 3);
-      const more = guides.length > top.length ? `\n\n(${guides.length - top.length} more: ${guides.slice(3).map((g) => g.id).join(", ")}. Pass guideId to read one.)` : "";
-      return text(top.map(formatGuide).join("\n\n---\n\n") + more);
+      // One guide in full; the rest by id, so the agent's context isn't flooded.
+      const [top, ...others] = guides;
+      const more = others.length
+        ? `\n\nOther matching guides: ${others.slice(0, 6).map((g) => `${g.id} (${g.language}, ${g.maturity})`).join(", ")}${others.length > 6 ? ", ..." : ""}.`
+        : "";
+      return text(formatGuide(top!) + more + "\n" + guideNextSteps(top!, others[0], fsOk));
     }),
   );
 
@@ -357,17 +521,21 @@ export function registerPqeTools(server: McpServer, opts: PqeToolOptions): void 
         description:
           "Scan a local folder and produce a CycloneDX 1.6 Cryptographic Bill of Materials: every algorithm found, where, and its quantum " +
           "status. Use when the user asks for a CBOM, crypto inventory for compliance (e.g. NSM-10, CNSA 2.0, EU PQC roadmap, OMB M-23-02), " +
-          "or an artifact to track migration. Optionally writes it to outPath (must be inside the scanned folder).",
+          "or an artifact to track migration. Pass outPath to write it to a file (recommended: without it the whole CBOM JSON is " +
+          "returned, which is large). outPath must be a .json file inside the scanned folder; an existing " +
+            "file is only replaced with overwrite: true, which you should pass only when the user asked to replace it.",
         inputSchema: {
           path: z.string().optional().describe("Directory to scan. Default: working directory."),
-          outPath: z.string().optional().describe("Optional file to write, e.g. 'cbom.json'. Relative to the scanned folder; must stay inside it."),
+          outPath: z.string().optional().describe("Optional .json file to write, e.g. 'cbom.json'. Relative to the scanned folder; must stay inside it."),
+          overwrite: z.boolean().optional().describe("Replace outPath if it already exists. Default false. Only set when the user asked to replace the file."),
           exclude: z.array(z.string()).optional(),
           includeTests: z.boolean().optional().describe("Include tests/fixtures/vendored code. Default false for a CBOM."),
         },
         annotations: {
           title: "Generate a CBOM (CycloneDX crypto bill of materials)",
           readOnlyHint: false,
-          destructiveHint: false,
+          // With overwrite: true it replaces an existing file.
+          destructiveHint: true,
           idempotentHint: true,
           openWorldHint: false,
         },
@@ -379,20 +547,24 @@ export function registerPqeTools(server: McpServer, opts: PqeToolOptions): void 
         const json = JSON.stringify(cbom, null, 2);
         if (a.outPath) {
           const base = statSync(root).isDirectory() ? root : dirname(root);
-          const target = resolve(base, a.outPath);
-          const rel = relative(base, target);
-          if (!rel || rel.startsWith("..") || isAbsolute(rel)) {
-            return fail(`outPath must be inside the scanned folder (${base}). Got ${target}.`);
+          let target: string;
+          try {
+            target = writeInside(base, a.outPath, json + "\n", a.overwrite === true);
+          } catch (e) {
+            return fail(errorMessage(e));
           }
-          mkdirSync(dirname(target), { recursive: true });
-          writeFileSync(target, json + "\n");
+          const rel = relative(realpathSync(base), target);
           const comps = Array.isArray((cbom as { components?: unknown[] }).components) ? (cbom as { components: unknown[] }).components.length : undefined;
           return text(
-            `Wrote CycloneDX CBOM to ${target}${comps !== undefined ? ` (${comps} components)` : ""}.\n` +
-              `${result.summary.headline}\nCommit it and regenerate on each release (or in CI: \`npx -y pqe scan --cbom -o ${rel}\`).`,
+            `Wrote CycloneDX CBOM to ${codeSpan(target, 1000)}${comps !== undefined ? ` (${comps} components)` : ""}.\n` +
+              `${result.summary.headline}\n` +
+              nextSteps([
+                `Add to CI so it stays current: \`npx -y pqe scan --cbom -o ${oneLineUntrusted(rel, 200)} --no-tests\``,
+                `${toolCall("pq_readiness_plan", { path: root })} for the order of work.`,
+              ]),
           );
         }
-        return text(json);
+        return bigText(json, maxChars, "CBOM");
       }),
     );
   }
@@ -403,9 +575,11 @@ export function registerPqeTools(server: McpServer, opts: PqeToolOptions): void 
     {
       title: "Build a prioritised post-quantum migration plan",
       description:
-        "Turn scan results into a prioritised, explained migration plan: key exchange first (harvest-now-decrypt-later), then already-broken " +
-        "crypto, then signatures/certificates, then symmetric/hash upgrades, then inventory, crypto-agility and CI gates. Use when the " +
-        "user asks 'where do we start?', 'what's our PQC roadmap?', or wants a plan for their team. " +
+        "Turn scan results into a prioritised migration plan, grouped by how each algorithm is actually used: key exchange and " +
+        "encryption first (harvest-now-decrypt-later) -> ML-KEM / hybrid, then already-broken crypto, then signatures -> ML-DSA, " +
+        "certificates (track CA support), SSH host/user keys, key material, symmetric/hash upgrades, and CI gates. Each line gives " +
+        "one recommended replacement and a migration guide id. Use when the user asks 'where do we start?', 'what's our PQC roadmap?', " +
+        "or wants a plan for their team. " +
         (fsOk ? "Pass `path` to scan a folder, " : "") +
         "pass `files` to scan code, or `algorithms` (ids/names you already know are in use, e.g. from a scan summary).",
       inputSchema: {
@@ -431,7 +605,7 @@ export function registerPqeTools(server: McpServer, opts: PqeToolOptions): void 
         if (fsOk) result = await scan({ root: resolveRoot(cwd, "."), ...o });
         else return fail("Pass `files` (code to scan) or `algorithms` (names of algorithms in use).");
       }
-      return text(buildReadinessPlan({ result, algorithms, dataLifetimeYears: a.dataLifetimeYears }));
+      return text(buildReadinessPlan({ result, algorithms, dataLifetimeYears: a.dataLifetimeYears, toolArgs: args.path !== undefined && fsOk ? { path: result?.root } : undefined, fsOk }));
     }),
   );
 
@@ -506,7 +680,7 @@ export function registerPqeTools(server: McpServer, opts: PqeToolOptions): void 
 export function auditPrompt(a: { path?: string; focus?: string; fsOk: boolean }): string {
   const target = a.path ? `\`${a.path}\`` : "this project";
   const scanStep = a.fsOk
-    ? `1. **Scan.** Call \`scan_path\` on ${target} (default summary format). If there are many findings, page with \`offset\` or use \`minSeverity: "high"\` first.`
+    ? `1. **Scan.** Call \`scan_path\` on ${target} (default summary: a "Fix first" list plus one line per algorithm and use). For every finding with why/fix, page with \`offset\`/\`limit\`, or narrow with \`minSeverity: "high"\`.`
     : `1. **Scan.** Ask me for the relevant files (or use the ones in context) and call \`scan_code\` with real file names.`;
   return [
     `Run a post-quantum cryptography readiness audit of ${target} using the pqe tools.${a.focus ? ` Focus: ${a.focus}.` : ""}`,
@@ -517,7 +691,7 @@ export function auditPrompt(a: { path?: string; focus?: string; fsOk: boolean })
       "then signatures, then symmetric/hash. Read the surrounding code for the top findings to confirm they are real uses, not comments or dead code.",
     "3. **Explain.** For each distinct algorithm that matters, call `explain_algorithm` and tell me in 1-2 sentences why it is at risk *here* " +
       "(what data it protects, how long that data must stay secret).",
-    "4. **Propose fixes.** For the most important findings call `get_migration_guide` (algorithmId + language) and propose concrete diffs. " +
+    "4. **Propose fixes.** For the most important findings call `get_migration_guide` with the guide `id` the finding cites (or algorithmId + language) and propose concrete diffs. " +
       "Prefer hybrid ML-KEM (X25519MLKEM768) for key exchange and ML-DSA for signatures; say when the stack's PQ support is experimental. " +
       "Never 'fix' quantum risk by increasing RSA/ECC key sizes, and don't change wire formats or stored data without flagging compatibility and rollout.",
     "5. **Plan.** Call `pq_readiness_plan` and summarise the order of work with the reasoning.",

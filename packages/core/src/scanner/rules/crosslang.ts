@@ -19,7 +19,7 @@ export const crossRules: Rule[] = [
     id: "jwt.alg.option",
     languages: ["javascript", "typescript", "python", "ruby", "php"],
     hints: ["alg"],
-    pattern: /\b(?:algorithm|algorithms|alg)['"]?\s*(?:[:=]|=>)\s*(\[[^\]]*\]|['"`][\w-]+['"`])/g,
+    pattern: /\b(?:algorithm|algorithms|alg)['"]?\s{0,20}(?:[:=]|=>)\s{0,20}(\[[^\]]{0,300}\]|['"`][\w-]{1,40}['"`])/g,
     fileRequires: JWT_FILE,
     inStrings: true, // {"alg": "RS256"} / 'algorithm' => 'RS256'
     resolve: (ctx) => algList(ctx.m[1]!),
@@ -74,6 +74,6 @@ export const crossRules: Rule[] = [
     pattern: /\b(X25519MLKEM768|SecP256r1MLKEM768|SecP384r1MLKEM1024|X25519Kyber768Draft00|x25519_kyber768|X25519Kyber768|mlkem768x25519-sha256)\b/g,
     priority: -2,
     inStrings: true,
-    resolve: (ctx): Pick => ({ algorithmId: "x25519mlkem768", op: "key exchange", detail: `${ctx.m[1]} referenced` }),
+    resolve: (ctx): Pick => ({ algorithmId: /^mlkem768x25519/.test(ctx.m[1]!) ? "ssh-mlkem768x25519" : "x25519mlkem768", op: "key exchange", detail: `${ctx.m[1]} referenced` }),
   }),
 ];

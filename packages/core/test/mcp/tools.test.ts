@@ -82,18 +82,34 @@ describe("tool registration", () => {
 });
 
 describe("scan_path", () => {
-  it("returns a capped, grouped summary with paging hint", async () => {
+  it("returns a short prioritised summary: fix first, groups, tests collapsed, next calls", async () => {
     const c = await connect(true, { cwd: "/" });
     const out = textOf(await c.callTool({ name: "scan_path", arguments: { path: "/tmp" } }));
     expect(out).toContain("grade D (42/100)");
-    expect(out).toContain("## CRITICAL (1)");
-    expect(out).toContain("src/a.ts:3:1");
-    expect(out).toContain("why: RSA key pair generated");
-    expect(out).toContain("Showing findings 1-50 of 80");
-    expect(out).toContain("offset=50");
-    expect(out).toContain("explain_algorithm");
+    expect(out).toMatch(/## Fix first \(15 of 78 critical\/high findings in production code\)/);
+    // The critical finding leads, with its replacement and guide id.
+    const first = out.split("\n").find((l) => l.startsWith("- src/"))!;
+    expect(first).toContain("src/a.ts:3 CRITICAL");
+    expect(first).toContain("-> ML-KEM-768 KEM + AES-256-GCM | guide: node-rsa-to-ml-kem");
+    expect(out).toMatch(/## Everything else \(64 findings/);
+    expect(out).toMatch(/^- RSA \(encryption \/ key transport\) x63/m);
+    expect(out).toContain("## Tests/fixtures/vendored code (1, collapsed");
+    expect(out).toMatch(/## Next\n1\. get_migration_guide \{"id":"node-rsa-to-ml-kem"\}/);
+    expect(out).toContain('scan_path {"path":"/tmp","offset":0,"limit":20}');
+    expect(out).not.toContain("why:");
+    expect(out.length).toBeLessThan(8000);
+  });
+
+  it("offset/limit switch to the paged detail view with why/fix", async () => {
+    const c = await connect(true, { cwd: "/" });
+    const page1 = textOf(await c.callTool({ name: "scan_path", arguments: { path: "/tmp", offset: 0 } }));
+    expect(page1).toContain("## Findings 1-20 of 80, in fix order");
+    expect(page1).toContain("why: RSA key pair generated");
+    expect(page1).toContain("(guide: node-rsa-to-ml-kem)");
+    expect(page1).toContain('scan_path {"path":"/tmp","offset":20,"limit":20}');
     const page2 = textOf(await c.callTool({ name: "scan_path", arguments: { path: "/tmp", offset: 50, limit: 50 } }));
-    expect(page2).toContain("Showing findings 51-80 of 80");
+    expect(page2).toContain("## Findings 51-80 of 80");
+    expect(page2).not.toContain('"offset":100');
   });
 
   it("passes options through and supports formats", async () => {
@@ -139,6 +155,15 @@ describe("explain_algorithm", () => {
     const out = textOf(await c.callTool({ name: "explain_algorithm", arguments: { algorithm: q } }));
     expect(out).toContain(expected);
   });
+  it("accepts name/id aliases and ends with next calls", async () => {
+    const c = await connect(true);
+    for (const args of [{ name: "RSA-2048" }, { id: "rsa" }]) {
+      const out = textOf(await c.callTool({ name: "explain_algorithm", arguments: args }));
+      expect(out).toContain("# RSA (rsa)");
+      expect(out).toMatch(/## Next\n1\. get_migration_guide \{"algorithmId":"rsa"/);
+    }
+    expect((await c.callTool({ name: "explain_algorithm", arguments: {} })).isError).toBe(true);
+  });
   it("teaches HNDL and warns against bigger keys for RSA", async () => {
     const c = await connect(false);
     const out = textOf(await c.callTool({ name: "explain_algorithm", arguments: { algorithm: "rsa" } }));
@@ -159,10 +184,29 @@ describe("get_migration_guide", () => {
     const out = textOf(await c.callTool({ name: "get_migration_guide", arguments: { algorithmId: "RSA-2048", language: "ts" } }));
     expect(out).toContain("Node: RSA encryption to ML-KEM");
   });
-  it("orders ready guides first", async () => {
+  it("orders ready guides first, shows one in full and the rest by id", async () => {
     const c = await connect(false);
     const out = textOf(await c.callTool({ name: "get_migration_guide", arguments: { algorithmId: "rsa" } }));
-    expect(out.indexOf("Python")).toBeLessThan(out.indexOf("Node"));
+    expect(out).toMatch(/^# Python: RSA to ML-KEM/);
+    expect(out).toContain("Other matching guides: node-rsa-to-ml-kem");
+    expect(out).not.toContain("# Node: RSA encryption");
+    expect(out).toMatch(/## Next\n1\. /);
+  });
+  it("accepts `id` (and guideId) for a guide cited by a scan", async () => {
+    const c = await connect(false);
+    for (const args of [{ id: "node-rsa-to-ml-kem" }, { guideId: "node-rsa-to-ml-kem" }]) {
+      const out = textOf(await c.callTool({ name: "get_migration_guide", arguments: args }));
+      expect(out).toMatch(/^# Node: RSA encryption to ML-KEM/);
+    }
+    const bad = await c.callTool({ name: "get_migration_guide", arguments: { id: "nope" } });
+    expect(bad.isError).toBe(true);
+    expect(textOf(bad)).toContain("no arguments to list");
+  });
+  it("lists every guide id with no arguments", async () => {
+    const c = await connect(false);
+    const out = textOf(await c.callTool({ name: "get_migration_guide", arguments: {} }));
+    expect(out).toContain("- py-rsa-to-ml-kem:");
+    expect(out).toContain('get_migration_guide {"id":"node-rsa-to-ml-kem"}');
   });
   it("explains when there is no guide", async () => {
     const c = await connect(false);
@@ -177,6 +221,8 @@ describe("check_domain", () => {
     const out = textOf(await c.callTool({ name: "check_domain", arguments: { host: "https://Example.com/path" } }));
     expect(out).toContain("# example.com: grade A");
     expect(out).toContain("Post-quantum key exchange: yes (X25519MLKEM768)");
+    expect(out).toMatch(/## Next\n1\. scan_path \{"path":"\."\}/);
+    expect(out).toContain('check_domain {"host":"example.com"}');
   });
   it("remote server refuses private hosts and odd ports", async () => {
     const c = await connect(false);
@@ -199,6 +245,7 @@ describe("generate_cbom", () => {
     const c = await connect(true);
     const ok = await c.callTool({ name: "generate_cbom", arguments: { path: root, outPath: "out/cbom.json" } });
     expect(textOf(ok)).toContain("Wrote CycloneDX CBOM");
+    expect(textOf(ok)).toMatch(/## Next\n1\. Add to CI .*npx -y pqe scan --cbom -o out\/cbom\.json/);
     expect(JSON.parse(readFileSync(join(root, "out/cbom.json"), "utf8")).bomFormat).toBe("CycloneDX");
     const bad = await c.callTool({ name: "generate_cbom", arguments: { path: root, outPath: "../escape.json" } });
     expect(bad.isError).toBe(true);
@@ -209,16 +256,21 @@ describe("pq_readiness_plan", () => {
   it("orders key exchange before signatures and explains HNDL", async () => {
     const c = await connect(true);
     const out = textOf(await c.callTool({ name: "pq_readiness_plan", arguments: { path: "/tmp", dataLifetimeYears: 10 } }));
-    expect(out).toContain("Key exchange and public-key encryption");
+    expect(out).toContain("## 1. Key exchange and encryption (do first)");
     expect(out).toMatch(/harvest now, decrypt later/i);
     expect(out).toContain("Mosca");
     expect(out.indexOf("Key exchange")).toBeLessThan(out.indexOf("Already-broken"));
+    expect(out).toMatch(/^- RSA, encryption \/ key transport: 78 uses .* -> ML-KEM-768 KEM \+ AES-256-GCM \| guide: node-rsa-to-ml-kem$/m);
+    expect(out).toMatch(/## Next\n1\. get_migration_guide \{"id":"node-rsa-to-ml-kem"\}/);
   });
   it("works from algorithm names alone (remote)", async () => {
     const c = await connect(false);
     const out = textOf(await c.callTool({ name: "pq_readiness_plan", arguments: { algorithms: ["ECDH", "ECDSA P-256", "AES-128-GCM"] } }));
-    expect(out).toContain("Signatures and certificates");
+    expect(out).toContain("Signatures and authentication");
+    expect(out).toMatch(/^- ECDSA, signatures: 1 use -> ML-DSA-65/m);
+    expect(out).toMatch(/^- ECDH, key exchange in code: 1 use -> ML-KEM-768 hybrid with X25519/m);
     expect(out).toContain("Symmetric ciphers and hashes");
+    expect(out).toContain("## Next");
     expect(out.indexOf("Key exchange")).toBeLessThan(out.indexOf("Signatures"));
   });
 });

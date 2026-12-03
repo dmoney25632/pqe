@@ -38,7 +38,19 @@ export const dotnetRules: Rule[] = [
     languages: CS,
     hints: ["ECDsa"],
     pattern: /\b(?:ECDsa\.Create|new\s+ECDsaCng|new\s+ECDsaOpenSsl)\s*\(\s*(?:ECCurve\.NamedCurves\.(\w+))?/g,
-    resolve: (ctx) => ({ algorithmId: "ecdsa", op: "key generation", detail: ctx.m[1] ? `curve ${ctx.m[1]}` : undefined }),
+    resolve: (ctx) => ({ algorithmId: "ecdsa", op: /^new/.test(ctx.m[0]) && !ctx.m[1] ? "signing key" : "key generation", detail: ctx.m[1] ? `curve ${ctx.m[1]}` : undefined }),
+  }),
+  rule({
+    id: "cs.cng",
+    languages: CS,
+    hints: ["CngAlgorithm."],
+    pattern: /\bCngAlgorithm\.(ECDsaP(?:256|384|521)|ECDsa|ECDiffieHellmanP(?:256|384|521)|ECDiffieHellman|Rsa)\b/g,
+    resolve: (ctx): Pick => {
+      const a = ctx.m[1]!;
+      if (a.startsWith("ECDsa")) return { algorithmId: "ecdsa", op: "CNG key", detail: a.length > 5 ? `curve ${a.slice(5)}` : undefined };
+      if (a.startsWith("ECDiffieHellman")) return { algorithmId: "ecdh", op: "CNG key", detail: a.length > 15 ? `curve ${a.slice(15)}` : undefined };
+      return { algorithmId: "rsa", op: "CNG key", keygen: true };
+    },
   }),
   rule({
     id: "cs.ecdh",

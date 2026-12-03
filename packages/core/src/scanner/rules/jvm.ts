@@ -73,7 +73,7 @@ export const jvmRules: Rule[] = [
     id: "java.Cipher",
     languages: JVM,
     hints: ["Cipher.getInstance"],
-    pattern: /\bCipher\.getInstance\s*\(\s*"([^"]+)"/g,
+    pattern: /\bCipher\.getInstance\s*\(\s*"([^"\n]{1,100})"/g,
     resolve: (ctx) => {
       const p = javaCipherPick(ctx.m[1]!);
       return p ? { op: "encryption", ...p } : null;
@@ -83,7 +83,7 @@ export const jvmRules: Rule[] = [
     id: "java.Signature",
     languages: JVM,
     hints: ["Signature.getInstance"],
-    pattern: /\bSignature\.getInstance\s*\(\s*"([^"]+)"/g,
+    pattern: /\bSignature\.getInstance\s*\(\s*"([^"\n]{1,100})"/g,
     resolve: (ctx) => signaturePicks(ctx.m[1]!),
   }),
   rule({
@@ -122,7 +122,7 @@ export const jvmRules: Rule[] = [
     id: "java.SecretKeySpec.aes",
     languages: JVM,
     hints: ["SecretKeySpec"],
-    pattern: /\bnew\s+SecretKeySpec\s*\([^;]*?"(DES|DESede|RC4|ARCFOUR|Blowfish)"/g,
+    pattern: /\bnew\s+SecretKeySpec\s*\([^;]{0,300}?"(DES|DESede|RC4|ARCFOUR|Blowfish)"/g,
     resolve: (ctx) => javaCipherPick(ctx.m[1]!),
     priority: -1,
   }),
@@ -130,7 +130,7 @@ export const jvmRules: Rule[] = [
     id: "java.SSLContext",
     languages: JVM,
     hints: ["SSLContext.getInstance", "setEnabledProtocols", "TLSv1"],
-    pattern: /\b(?:SSLContext\.getInstance\s*\(\s*"(?:SSL|SSLv3|TLSv1|TLSv1\.1)"|setEnabledProtocols\s*\([^;]*"(?:SSLv3|TLSv1|TLSv1\.1)")/g,
+    pattern: /\b(?:SSLContext\.getInstance\s*\(\s*"(?:SSL|SSLv3|TLSv1|TLSv1\.1)"|setEnabledProtocols\s*\([^;]{0,300}?"(?:SSLv3|TLSv1|TLSv1\.1)")/g,
     algorithm: "tls-legacy",
     op: "configuration",
   }),

@@ -7,7 +7,7 @@ export const SSH_GUIDES: MigrationGuide[] = [
   {
     id: "openssh-pq-kex",
     from: ["ssh-rsa", "ssh-ecdsa", "ssh-ed25519", "ecdh", "x25519", "dh", "sntrup761x25519"],
-    to: ["ssh-mlkem768x25519", "ml-dsa-44"],
+    to: ["ssh-mlkem768x25519", "ssh-mldsa44-ed25519"],
     language: "config",
     library: "OpenSSH",
     title: "OpenSSH: make sure every connection uses mlkem768x25519-sha256, then plan PQ keys",

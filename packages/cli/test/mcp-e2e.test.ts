@@ -69,9 +69,9 @@ describe.skipIf(!existsSync(dist))("MCP server (built dist, stdio)", () => {
     const t = textOf(r);
     expect((r as Text).isError, t).toBeFalsy();
     expect(t).toMatch(/grade [A-F] \(\d+\/100\)/);
-    expect(t).toMatch(/## (CRITICAL|HIGH)/);
-    expect(t).toMatch(/:\d+:\d+ /);
-    expect(t).toContain("Next steps");
+    expect(t).toMatch(/## Fix first/);
+    expect(t).toMatch(/\.[a-z]+:\d+ (CRITICAL|HIGH) /);
+    expect(t).toContain("## Next");
   }, 60_000);
 
   it("lists Learn resources when content is bundled", async () => {

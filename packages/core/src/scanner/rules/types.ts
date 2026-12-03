@@ -33,8 +33,10 @@ export interface MatchCtx {
   after(n?: number, stop?: RegExp): string;
   /** Stripped text before and after the match. */
   around(n?: number): string;
-  /** Resolve an identifier to a string/number literal assigned somewhere in the file. */
+  /** Resolve an identifier to a string/number literal assigned somewhere in the file (memoized per file). */
   resolve(ident: string): string | undefined;
+  /** `re.test(text)` on the whole comment-stripped file, memoized per file: use this instead of testing ctx.text per match. */
+  fileHas(re: RegExp): boolean;
 }
 
 export type RuleKind = "call" | "import" | "config" | "dependency" | "key-material";

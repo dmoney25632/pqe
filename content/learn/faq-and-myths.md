@@ -85,7 +85,7 @@ A short list (the [migration guides](migration-playbook) have details):
 | Node.js | 22.20+, 24, 26 (OpenSSL 3.5); **not 20** | 24.7+ (ML-KEM), 24.6+ (ML-DSA) |
 | Go | 1.24+ | `crypto/mlkem` 1.24+, `crypto/mldsa` 1.27 |
 | Java | JDK 27 default | JDK 24+ (JEP 496/497) |
-| Python | via OpenSSL 3.5+ | `cryptography` 47+ |
+| Python | via OpenSSL 3.5+ | `cryptography` 48+ (47 with AWS-LC/BoringSSL builds) |
 | .NET | via OS TLS stack | .NET 10 (`MLKem`, `MLDsa`) |
 | Rust | rustls 0.23 with aws-lc-rs | aws-lc-rs, RustCrypto `ml-kem` |
 | OpenSSH | 10.0+ (`mlkem768x25519-sha256`) | — |

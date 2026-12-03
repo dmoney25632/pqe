@@ -20,6 +20,8 @@ const FILE_PATTERNS: RegExp[] = [
   /_test\.rb$/,
   /Test\.php$/,
   /_test\.(c|cc|cpp|rs)$/,
+  // API example payloads and sample configs: `examples-1.json`, `example.nginx.conf`, `sample_config.yaml`.
+  /(^|\/)(?:examples?|samples?)[-_.][^/]*\.(?:json|ya?ml|conf|cfg|ini|toml|env|properties)$/i,
 ];
 
 export function isTestOrVendor(relPath: string): boolean {

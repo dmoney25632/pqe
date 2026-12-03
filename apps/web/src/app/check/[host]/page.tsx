@@ -4,9 +4,19 @@ import { CheckRunner } from "@/components/check/check-runner";
 import { DomainForm } from "@/components/check/domain-form";
 import { Reveal } from "@/components/motion/primitives";
 import { parseHostInput } from "@/lib/host";
+import { highlight } from "@/lib/highlight";
 import { checkNextSteps } from "@/lib/next-steps";
+import { SERVER_FIXES } from "@/lib/server-fixes";
 
 type Props = { params: Promise<{ host: string }>; searchParams: Promise<{ port?: string }> };
+
+/** Highlight the copy-paste server fixes once per request (Shiki is cached). */
+async function highlightFixes(): Promise<Record<string, string>> {
+  const entries = await Promise.all(
+    SERVER_FIXES.filter((f) => f.lang !== "text").map(async (f) => [f.id, await highlight(f.code, f.lang)] as const),
+  );
+  return Object.fromEntries(entries);
+}
 
 function parse(raw: string) {
   return parseHostInput(decodeURIComponent(raw));
@@ -27,6 +37,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function HostCheckPage({ params, searchParams }: Props) {
   const [{ host }, sp] = await Promise.all([params, searchParams]);
   const parsed = parse(host);
+  const fixesHtml = "error" in parsed ? {} : await highlightFixes();
   const portNum = Number(sp.port);
   const port = Number.isInteger(portNum) && portNum > 0 && portNum < 65536 ? portNum : undefined;
 
@@ -48,7 +59,7 @@ export default async function HostCheckPage({ params, searchParams }: Props) {
       ) : (
         <>
           <h1 className="sr-only">Post-quantum check for {parsed.host}</h1>
-          <CheckRunner host={parsed.host} port={port ?? parsed.port} nextSteps={checkNextSteps()} />
+          <CheckRunner host={parsed.host} port={port ?? parsed.port} nextSteps={checkNextSteps()} fixesHtml={fixesHtml} />
         </>
       )}
     </main>

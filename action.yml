@@ -1,3 +1,15 @@
+# Least privilege: the scan itself needs only `contents: read`. Uploading SARIF also needs
+# `security-events: write` (and `actions: read` in private repos). Example:
+#
+#   permissions:
+#     contents: read
+#     security-events: write
+#   steps:
+#     - uses: actions/checkout@v4
+#     - uses: <owner>/pqe@<commit-sha>   # pin the action to a commit SHA
+#
+# Every input reaches the shell through environment variables, never by expression interpolation
+# inside `run:`, so input values can't inject shell commands.
 name: "pqe: post-quantum readiness scan"
 description: "Find quantum-vulnerable cryptography (RSA, ECC, DH) and weak crypto in your code, and report it to GitHub code scanning."
 author: "pqe"
@@ -35,9 +47,10 @@ inputs:
     required: false
     default: "pqe.sarif"
   version:
-    description: "pqe version to run (npm dist-tag or semver)."
+    description: "pqe version to run from npm (exact semver recommended; a dist-tag such as 'latest' also works). Defaults to the release this action was published with."
     required: false
-    default: "latest"
+    # Keep in sync with packages/cli/package.json when releasing.
+    default: "0.1.0"
 
 outputs:
   sarif-file:
@@ -50,7 +63,7 @@ outputs:
 runs:
   using: "composite"
   steps:
-    - uses: actions/setup-node@v4
+    - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
       with:
         node-version: "22"
 
@@ -66,11 +79,18 @@ runs:
         PQE_VERSION: ${{ inputs.version }}
         FORCE_COLOR: "1"
       run: |
-        args=(scan "$PQE_PATH" --sarif -o "$PQE_SARIF")
+        # Only registry versions/tags: no git URLs, tarballs or local paths (no ':' or '/').
+        if ! [[ "$PQE_VERSION" =~ ^[A-Za-z0-9.^~*+=\<\>-]+$ ]]; then
+          echo "::error::Invalid 'version' input. Use a semver (e.g. 0.1.0) or an npm dist-tag."
+          exit 2
+        fi
+        args=(scan --sarif -o "$PQE_SARIF")
         [ -n "$PQE_FAIL_ON" ] && args+=(--fail-on "$PQE_FAIL_ON")
         [ -n "$PQE_MIN_SEVERITY" ] && args+=(--min-severity "$PQE_MIN_SEVERITY")
         [ -n "$PQE_EXCLUDE" ] && args+=(--exclude "$PQE_EXCLUDE")
         [ "$PQE_NO_TESTS" = "true" ] && args+=(--no-tests)
+        # `--` so a path starting with "-" is never parsed as an option.
+        args+=(-- "$PQE_PATH")
         set +e
         npx -y "pqe@${PQE_VERSION}" "${args[@]}"
         code=$?
@@ -82,13 +102,15 @@ runs:
         fi
 
     - if: ${{ always() && inputs.upload-sarif == 'true' && hashFiles(inputs.sarif-file) != '' }}
-      uses: github/codeql-action/upload-sarif@v3
+      uses: github/codeql-action/upload-sarif@74c1aea9df7c0f02e9b7bfe4a8935abf2e5e3aa6 # v3.39.5
       with:
         sarif_file: ${{ inputs.sarif-file }}
         category: pqe
 
     - if: ${{ steps.scan.outputs.exit-code == '1' }}
       shell: bash
+      env:
+        PQE_FAIL_ON: ${{ inputs.fail-on }}
       run: |
-        echo "::error::pqe found findings at or above '${{ inputs.fail-on }}'. See the Security tab or the log above."
+        echo "::error::pqe found findings at or above '${PQE_FAIL_ON//[^a-z]/}'. See the Security tab or the log above."
         exit 1

@@ -18,6 +18,8 @@ export interface AlgoInfo {
   fix: string;
   /** Groups related ids for de-duplication (an `rsa` import is covered by an `rsa-1024` call). */
   family: string;
+  /** How to say "this ... key" in messages when "<name> key" would read badly (e.g. "certificate's RSA key"). */
+  keyNoun?: string;
 }
 
 const PQ_KEX_FIX = "Move key exchange to hybrid X25519MLKEM768 (TLS) or ML-KEM-768 (FIPS 203).";
@@ -80,23 +82,24 @@ const list: AlgoInfo[] = [
   { id: "fn-dsa", name: "FN-DSA (Falcon)", primitive: "signature", risk: "pq-safe", replaceWith: [], fix: NOOP, family: "pq" },
   { id: "x25519mlkem768", name: "X25519MLKEM768", primitive: "key-exchange", risk: "pq-safe", replaceWith: [], fix: NOOP, family: "pq" },
   { id: "xwing", name: "X-Wing (X25519 + ML-KEM-768)", primitive: "key-exchange", risk: "pq-safe", replaceWith: [], fix: NOOP, family: "pq" },
+  { id: "ssh-mlkem768x25519", name: "mlkem768x25519-sha256 (SSH key exchange)", primitive: "key-exchange", risk: "pq-safe", replaceWith: [], fix: NOOP, family: "pq" },
   { id: "sntrup761x25519", name: "sntrup761x25519 (OpenSSH hybrid)", primitive: "key-exchange", risk: "pq-safe", replaceWith: [], fix: NOOP, family: "pq" },
   { id: "pq-library", name: "Post-quantum crypto library", primitive: "key-exchange", risk: "pq-safe", replaceWith: [], fix: NOOP, family: "pq" },
   // Protocols, tokens, certificates, keys
   { id: "tls-legacy", name: "Legacy TLS/SSL (< TLS 1.2)", primitive: "protocol", risk: "classically-broken", replaceWith: ["x25519mlkem768"], fix: "Require TLS 1.2 at minimum (TLS 1.3 preferred) and enable X25519MLKEM768.", family: "tls" },
-  { id: "jwt-rs256", name: "JWT RSA signature (RS*/PS*)", primitive: "signature", risk: "broken", replaceWith: ["ml-dsa-65"], fix: "Keep JWT signing behind a key-rotation boundary and plan for ML-DSA JWS (draft) once your JWT library supports it; HS256 with a strong secret is quantum-safe for first-party tokens.", family: "rsa" },
-  { id: "jwt-es256", name: "JWT ECDSA signature (ES*)", primitive: "signature", risk: "broken", replaceWith: ["ml-dsa-65"], fix: "Plan for ML-DSA JWS once supported; HS256 with a strong secret is quantum-safe for first-party tokens.", family: "ec" },
+  { id: "jwt-rs256", name: "JWT RSA signature (RS*/PS*)", primitive: "signature", risk: "broken", replaceWith: ["ml-dsa-65"], fix: "Keep JWT signing behind a key-rotation boundary and plan for ML-DSA JWS (draft) once your JWT library supports it; HS256 with a strong secret is quantum-safe for first-party tokens.", family: "rsa", keyNoun: "RSA signing key" },
+  { id: "jwt-es256", name: "JWT ECDSA signature (ES*)", primitive: "signature", risk: "broken", replaceWith: ["ml-dsa-65"], fix: "Plan for ML-DSA JWS once supported; HS256 with a strong secret is quantum-safe for first-party tokens.", family: "ec", keyNoun: "ECDSA signing key" },
   { id: "jwt-hs256", name: "JWT HMAC (HS*)", primitive: "mac", risk: "safe", replaceWith: [], fix: "Quantum-safe with a 256-bit random secret.", family: "hmac" },
-  { id: "x509-rsa-cert", name: "X.509 certificate (RSA key)", primitive: "certificate", risk: "broken", replaceWith: ["ml-dsa-65"], fix: "Track certificate renewal dates; move to ML-DSA or hybrid certificates as your CA supports them.", family: "rsa" },
-  { id: "x509-ec-cert", name: "X.509 certificate (EC key)", primitive: "certificate", risk: "broken", replaceWith: ["ml-dsa-65"], fix: "Track certificate renewal dates; move to ML-DSA or hybrid certificates as your CA supports them.", family: "ec" },
-  { id: "x509-ed25519-cert", name: "X.509 certificate (Ed25519 key)", primitive: "certificate", risk: "broken", replaceWith: ["ml-dsa-65"], fix: "Track certificate renewal dates; move to ML-DSA certificates as your CA supports them.", family: "25519" },
+  { id: "x509-rsa-cert", name: "X.509 certificate (RSA key)", primitive: "certificate", risk: "broken", replaceWith: ["ml-dsa-65"], fix: "Track certificate renewal dates; move to ML-DSA or hybrid certificates as your CA supports them.", family: "rsa", keyNoun: "certificate's RSA key" },
+  { id: "x509-ec-cert", name: "X.509 certificate (EC key)", primitive: "certificate", risk: "broken", replaceWith: ["ml-dsa-65"], fix: "Track certificate renewal dates; move to ML-DSA or hybrid certificates as your CA supports them.", family: "ec", keyNoun: "certificate's EC key" },
+  { id: "x509-ed25519-cert", name: "X.509 certificate (Ed25519 key)", primitive: "certificate", risk: "broken", replaceWith: ["ml-dsa-65"], fix: "Track certificate renewal dates; move to ML-DSA certificates as your CA supports them.", family: "25519", keyNoun: "certificate's Ed25519 key" },
   { id: "x509-pq-cert", name: "X.509 certificate (post-quantum key)", primitive: "certificate", risk: "pq-safe", replaceWith: [], fix: NOOP, family: "pq" },
-  { id: "ssh-rsa", name: "SSH RSA key", primitive: "signature", risk: "broken", replaceWith: ["ssh-ed25519"], fix: "Prefer Ed25519 host/user keys now (ssh-rsa with SHA-1 is deprecated) and track OpenSSH's PQ signature support; enable mlkem768x25519-sha256 key exchange.", family: "rsa" },
-  { id: "ssh-ecdsa", name: "SSH ECDSA key", primitive: "signature", risk: "broken", replaceWith: ["ssh-ed25519"], fix: "Enable mlkem768x25519-sha256 key exchange (protects session data now) and track OpenSSH's PQ signature support.", family: "ec" },
-  { id: "ssh-ed25519", name: "SSH Ed25519 key", primitive: "signature", risk: "broken", replaceWith: [], fix: "Ed25519 is the best classical SSH key today; enable mlkem768x25519-sha256 key exchange and track OpenSSH's PQ signature support.", family: "25519" },
-  { id: "pgp-rsa", name: "OpenPGP key", primitive: "public-key-encryption", risk: "broken", replaceWith: ["ml-kem-768"], fix: "Track OpenPGP PQC (RFC 9580 + draft-ietf-openpgp-pqc) support in your tooling and plan key rotation.", family: "rsa" },
+  { id: "ssh-rsa", name: "SSH RSA key", primitive: "signature", risk: "broken", replaceWith: ["ssh-ed25519"], fix: "Prefer Ed25519 host/user keys now (ssh-rsa with SHA-1 is deprecated) and track OpenSSH's PQ signature support; enable mlkem768x25519-sha256 key exchange.", family: "rsa", keyNoun: "SSH RSA key" },
+  { id: "ssh-ecdsa", name: "SSH ECDSA key", primitive: "signature", risk: "broken", replaceWith: ["ssh-ed25519"], fix: "Enable mlkem768x25519-sha256 key exchange (protects session data now) and track OpenSSH's PQ signature support.", family: "ec", keyNoun: "SSH ECDSA key" },
+  { id: "ssh-ed25519", name: "SSH Ed25519 key", primitive: "signature", risk: "broken", replaceWith: [], fix: "Ed25519 is the best classical SSH key today; enable mlkem768x25519-sha256 key exchange and track OpenSSH's PQ signature support.", family: "25519", keyNoun: "SSH Ed25519 key" },
+  { id: "pgp-rsa", name: "OpenPGP key", primitive: "public-key-encryption", risk: "broken", replaceWith: ["ml-kem-768"], fix: "Track OpenPGP PQC (RFC 9580 + draft-ietf-openpgp-pqc) support in your tooling and plan key rotation.", family: "rsa", keyNoun: "OpenPGP key" },
   // Inventory
-  { id: "crypto-library", name: "Cryptography library", primitive: "protocol", risk: "safe", replaceWith: [], fix: "Inventory only: review the call sites this library is used from.", family: "lib" },
+  { id: "crypto-library", name: "Cryptography library (inventory)", primitive: "protocol", risk: "safe", replaceWith: [], fix: "Inventory only: review the call sites this library is used from.", family: "lib" },
 ];
 
 export const ALGOS: Record<string, AlgoInfo> = Object.fromEntries(list.map((a) => [a.id, a]));

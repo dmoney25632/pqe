@@ -373,10 +373,10 @@ export const ALGORITHMS: Algorithm[] = [
     quantumRisk: "weakened",
     classicalBits: 112,
     quantumBits: 112,
-    standards: ["FIPS 180-4", "NIST IR 8547"],
+    standards: ["FIPS 180-4", "NIST SP 800-131A Rev. 3 (draft)"],
     summary: "A truncated SHA-256 variant with a 224-bit output and 112-bit collision resistance.",
     whyAtRisk:
-      "SHA-224 is not broken, but it only offers 112-bit collision resistance, and NIST IR 8547 notes that NIST's 112-bit symmetric options will be disallowed in 2030. Grover's algorithm also reduces preimage resistance from 224 to about 112 bits. Use SHA-256 or larger.",
+      "SHA-224 is not broken, but it only offers 112-bit collision resistance, and NIST's draft SP 800-131A Rev. 3 proposes retiring the 224-bit hashes (SHA-224, SHA-512/224, SHA3-224) after 31 December 2030. Grover's algorithm also reduces preimage resistance from 224 to about 112 bits. Use SHA-256 or larger.",
     replacements: ["sha-256", "sha-384"],
     learnSlug: "what-quantum-computers-change",
   },
@@ -611,7 +611,7 @@ export const ALGORITHMS: Algorithm[] = [
     standards: ["FIPS 204", "RFC 9881 (X.509)", "RFC 9964 (JOSE/COSE)"],
     summary: "The smallest ML-DSA parameter set (NIST Security Category 2): 1312-byte public key, 2420-byte signature.",
     whyAtRisk:
-      "ML-DSA (formerly Dilithium) is NIST's primary post-quantum signature standard. ML-DSA-44 is the most compact option and is used in some hybrid schemes, such as OpenSSH's ssh-mldsa44-ed25519.",
+      "ML-DSA (formerly Dilithium) is NIST's primary post-quantum signature standard. ML-DSA-44 is the most compact option and is used in some hybrid schemes, such as OpenSSH's ssh-mldsa44-ed25519 (experimental in OpenSSH 10.4, enabled under its final name in 10.6).",
     replacements: [],
     learnSlug: "the-new-standards",
   },
@@ -670,7 +670,7 @@ export const ALGORITHMS: Algorithm[] = [
     standards: ["FIPS 206 (in development)"],
     summary: "A compact lattice signature (about 666-byte signatures and 897-byte public keys at FN-DSA-512) being standardised by NIST as FIPS 206.",
     whyAtRisk:
-      "Falcon was selected by NIST in 2022 and will be published as FIPS 206, but as of late 2026 NIST still lists the standard as in development, so final parameters and encodings may change. Its small signatures suit bandwidth-constrained uses such as certificate chains, but signing needs careful floating-point implementation to avoid side channels. Use ML-DSA today unless you specifically need Falcon's size.",
+      "Falcon was selected by NIST in 2022 and will be published as FIPS 206, but as of late 2026 the final standard had not been published, so final parameters and encodings may change. Its small signatures suit bandwidth-constrained uses such as certificate chains, but signing needs careful floating-point implementation to avoid side channels. Use ML-DSA today unless you specifically need Falcon's size.",
     replacements: ["ml-dsa-65"],
     learnSlug: "the-new-standards",
   },
@@ -681,10 +681,10 @@ export const ALGORITHMS: Algorithm[] = [
     primitive: "key-exchange",
     quantumRisk: "pq-safe",
     classicalBits: 128,
-    standards: ["NIST selection (March 2025); draft FIPS 207 pending"],
+    standards: ["NIST selection (March 2025); FIPS 207 in development"],
     summary: "A code-based KEM that NIST selected in March 2025 as a backup to ML-KEM, built on different mathematics (error-correcting codes rather than lattices).",
     whyAtRisk:
-      "HQC exists so that the world is not dependent on a single mathematical assumption if lattices were ever broken. NIST announced a draft standard would follow (expected as FIPS 207) with a final standard expected around 2027; it is not yet a published standard. Its keys and ciphertexts are larger than ML-KEM's (several kilobytes). Use ML-KEM for deployments today.",
+      "HQC exists so that the world is not dependent on a single mathematical assumption if lattices were ever broken. In March 2025 NIST said a draft standard (to be FIPS 207) would follow in about a year, with a final standard expected in 2027; it is not yet a published standard, so check NIST for the current status. Its keys and ciphertexts are larger than ML-KEM's (several kilobytes). Use ML-KEM for deployments today.",
     replacements: ["ml-kem-768"],
     learnSlug: "the-new-standards",
   },
@@ -822,8 +822,8 @@ export const ALGORITHMS: Algorithm[] = [
     standards: ["RFC 4253", "RFC 8332"],
     summary: "RSA host or user keys for SSH authentication.",
     whyAtRisk:
-      "RSA authentication keys are broken by Shor's algorithm. The older ssh-rsa signature algorithm also uses SHA-1 and has been disabled by default since OpenSSH 8.8; RSA keys still work with rsa-sha2-256/512. SSH authentication is checked live, so recorded sessions cannot be impersonated later: the urgent SSH fix is post-quantum key exchange, then keys.",
-    replacements: ["ssh-mlkem768x25519", "ml-dsa-44", "ssh-ed25519"],
+      "RSA authentication keys are broken by Shor's algorithm. The older ssh-rsa signature algorithm also uses SHA-1 and has been disabled by default since OpenSSH 8.8; RSA keys still work with rsa-sha2-256/512. SSH authentication is checked live, so recorded sessions cannot be impersonated later: the urgent SSH fix is post-quantum key exchange (mlkem768x25519-sha256), then moving RSA keys to Ed25519 while post-quantum SSH keys mature.",
+    replacements: ["ssh-mlkem768x25519", "ssh-ed25519", "ssh-mldsa44-ed25519"],
     learnSlug: "hybrid-cryptography",
   },
   {
@@ -837,8 +837,8 @@ export const ALGORITHMS: Algorithm[] = [
     standards: ["RFC 5656"],
     summary: "ECDSA host or user keys for SSH authentication on NIST curves.",
     whyAtRisk:
-      "ECDSA keys are broken by Shor's algorithm. As with all SSH keys, the immediate priority is the key exchange (use mlkem768x25519-sha256); post-quantum user and host keys are newer, starting with the hybrid ssh-mldsa44-ed25519 in recent OpenSSH releases.",
-    replacements: ["ssh-mlkem768x25519", "ml-dsa-44"],
+      "ECDSA keys are broken by Shor's algorithm. As with all SSH keys, the immediate priority is the key exchange (use mlkem768x25519-sha256); for keys, Ed25519 is the better classical choice today. Post-quantum SSH keys are new: the hybrid ssh-mldsa44-ed25519 was experimental in OpenSSH 10.4 and enabled in 10.6, and needs recent OpenSSH on both ends.",
+    replacements: ["ssh-mlkem768x25519", "ssh-ed25519", "ssh-mldsa44-ed25519"],
     learnSlug: "hybrid-cryptography",
   },
   {
@@ -852,8 +852,23 @@ export const ALGORITHMS: Algorithm[] = [
     standards: ["RFC 8709"],
     summary: "Ed25519 host or user keys, the modern default for SSH authentication.",
     whyAtRisk:
-      "Ed25519 is the best classical choice for SSH keys today but will be broken by Shor's algorithm. Since authentication cannot be harvested and replayed later, keep Ed25519 for now, make sure post-quantum key exchange is negotiated, and plan a move to hybrid PQ keys such as ssh-mldsa44-ed25519 as your OpenSSH fleet supports them.",
-    replacements: ["ml-dsa-44"],
+      "Ed25519 is the best classical choice for SSH keys today but will be broken by Shor's algorithm. Since authentication cannot be harvested and replayed later, keep Ed25519 for now, make sure post-quantum key exchange is negotiated, and track post-quantum signature support: the hybrid ssh-mldsa44-ed25519 (OpenSSH 10.6+) is the first option, once every client and server you use supports it.",
+    replacements: ["ssh-mlkem768x25519", "ssh-mldsa44-ed25519"],
+    learnSlug: "hybrid-cryptography",
+  },
+  {
+    id: "ssh-mldsa44-ed25519",
+    name: "ssh-mldsa44-ed25519 (hybrid SSH keys)",
+    family: "Hybrid (elliptic curve + lattice)",
+    primitive: "signature",
+    quantumRisk: "pq-safe",
+    classicalBits: 128,
+    quantumBits: 128,
+    standards: ["OpenSSH 10.6+ (no RFC yet)", "FIPS 204", "RFC 8709"],
+    summary: "OpenSSH's hybrid ML-DSA-44 + Ed25519 signature for user and host keys, the first post-quantum SSH key type.",
+    whyAtRisk:
+      "Both signatures must verify, so it stays as strong as Ed25519 if ML-DSA is ever broken. It is new: OpenSSH 10.4 shipped it as experimental (ssh-mldsa44-ed25519@openssh.com, off by default) and 10.6 enabled it under its final name, so keys made with the experimental version must be regenerated. Other SSH implementations don't support it yet. Signatures are checked live and can't be harvested, so adopt it after post-quantum key exchange, when every client and server you use supports it.",
+    replacements: [],
     learnSlug: "hybrid-cryptography",
   },
   {

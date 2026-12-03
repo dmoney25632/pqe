@@ -19,6 +19,23 @@ export function colors(enabled = colorEnabled()): Colors {
   return pc.createColors(enabled);
 }
 
+/**
+ * Make untrusted text (file names, code snippets, server certificate fields, error messages) safe
+ * to print: no ESC/CSI/OSC sequences, other C0/C1 controls, bidi overrides or line breaks, so a
+ * hostile file name can't rewrite the terminal, fake output lines or set the window title.
+ */
+// eslint-disable-next-line no-control-regex
+const UNSAFE = /[\u0000-\u001f\u007f-\u009f\u061c\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g;
+export function safe(s: string | undefined): string {
+  return String(s ?? "").replace(/\t/g, " ").replace(UNSAFE, "\uFFFD");
+}
+
+/** Like safe(), but keeps line breaks and tabs (for multi-line reports such as Markdown on a TTY). */
+export function safeMultiline(s: string): string {
+  // eslint-disable-next-line no-control-regex
+  return s.replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u061c\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, "\uFFFD");
+}
+
 /** Visible length (ignores ANSI escapes). */
 export function visibleLength(s: string): number {
   // eslint-disable-next-line no-control-regex

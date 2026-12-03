@@ -5,6 +5,24 @@ export const LOCAL_SERVER = { command: "npx", args: ["-y", "pqe", "mcp"] } as co
 
 const json = (v: unknown) => JSON.stringify(v, null, 2);
 
+/**
+ * Until `pqe` is on npm, `npx -y pqe` won't resolve. Run it from a clone instead: build the CLI once
+ * and point the MCP config at the built file.
+ */
+export const FROM_SOURCE = {
+  build: `git clone ${GITHUB_URL} && cd pqe && npm install && npm run build -w pqe`,
+  path: "/absolute/path/to/pqe/packages/cli/dist/index.js",
+  get server() {
+    return { command: "node", args: [this.path, "mcp"] };
+  },
+  get claudeCode() {
+    return `claude mcp add pqe -- node ${this.path} mcp`;
+  },
+  get config() {
+    return json({ mcpServers: { pqe: this.server } });
+  },
+};
+
 function base64(s: string): string {
   // Works on server and client, ASCII-only input.
   return typeof btoa === "function" ? btoa(s) : Buffer.from(s, "utf8").toString("base64");
@@ -16,7 +34,9 @@ export const CURSOR_DEEPLINK = `cursor://anysphere.cursor-deeplink/mcp/install?n
 )}`;
 
 /** vscode:mcp/install?<url-encoded JSON that includes the name> */
-export const VSCODE_DEEPLINK = `vscode:mcp/install?${encodeURIComponent(JSON.stringify({ name: "pqe", ...LOCAL_SERVER }))}`;
+/** VS Code requires "type" for stdio servers. */
+const VSCODE_SERVER = { name: "pqe", type: "stdio", ...LOCAL_SERVER } as const;
+export const VSCODE_DEEPLINK = `vscode:mcp/install?${encodeURIComponent(JSON.stringify(VSCODE_SERVER))}`;
 export const VSCODE_INSIDERS_DEEPLINK = VSCODE_DEEPLINK.replace(/^vscode:/, "vscode-insiders:");
 
 export type Block =
@@ -62,7 +82,7 @@ export const CLIENTS: Client[] = [
         code: mcpServersJson,
         note: "macOS: ~/Library/Application Support/Claude/claude_desktop_config.json · Windows: %APPDATA%\\Claude\\claude_desktop_config.json",
       },
-      { kind: "text", text: "Quit and reopen Claude Desktop. pqe's tools appear under the tools (slider) icon. Requires Node.js 20+." },
+      { kind: "text", text: "Quit and reopen Claude Desktop. pqe's tools then appear in the chat box's tools menu. Requires Node.js 20+." },
     ],
   },
   {
@@ -83,25 +103,31 @@ export const CLIENTS: Client[] = [
     tagline: "GitHub Copilot agent mode.",
     blocks: [
       { kind: "button", href: VSCODE_DEEPLINK, label: "Install in VS Code", secondary: { href: VSCODE_INSIDERS_DEEPLINK, label: "Insiders" } },
-      { kind: "command", label: "Or from a terminal", command: `code --add-mcp '${JSON.stringify({ name: "pqe", ...LOCAL_SERVER })}'` },
+      { kind: "command", label: "Or from a terminal", command: `code --add-mcp '${JSON.stringify(VSCODE_SERVER)}'` },
       {
         kind: "file",
         path: ".vscode/mcp.json",
         lang: "json",
         code: json({ servers: { pqe: { type: "stdio", ...LOCAL_SERVER } } }),
-        note: "Note the top-level key is \"servers\" here, not \"mcpServers\". Newer Copilot versions also read a workspace-root .mcp.json in the mcpServers format.",
+        note: "Note the top-level key is \"servers\" here, not \"mcpServers\".",
       },
     ],
   },
   {
     id: "windsurf",
-    name: "Windsurf",
+    name: "Devin Desktop (Windsurf)",
     group: "Coding assistants",
-    tagline: "Add it to Cascade's MCP config.",
+    tagline: "Formerly Windsurf. Add it to the MCP config.",
     blocks: [
-      { kind: "text", text: "Open Windsurf Settings → Cascade → MCP Servers → View raw config, and add:" },
-      { kind: "file", path: "~/.codeium/windsurf/mcp_config.json", lang: "json", code: mcpServersJson },
-      { kind: "text", text: "Press Refresh in the MCP panel to load pqe." },
+      { kind: "text", text: "Open Customize → MCPs and open the config file, or edit it directly (for one project use `.devin/mcp_config.json`):" },
+      {
+        kind: "file",
+        path: "~/.config/devin/mcp_config.json",
+        lang: "json",
+        code: mcpServersJson,
+        note: "Windows: %APPDATA%\\devin\\mcp_config.json. Older Windsurf releases use ~/.codeium/windsurf/mcp_config.json with the same format.",
+      },
+      { kind: "text", text: "Reload the MCP list to load pqe." },
     ],
   },
   {
@@ -126,8 +152,8 @@ export const CLIENTS: Client[] = [
     group: "Coding assistants",
     tagline: "Google's terminal agent.",
     blocks: [
-      { kind: "command", command: "gemini mcp add pqe npx -y pqe mcp" },
-      { kind: "text", text: "Or add it to your settings file (user-wide, or `.gemini/settings.json` in a project):" },
+      { kind: "command", command: "gemini mcp add --scope user pqe npx -- -y pqe mcp" },
+      { kind: "text", text: "Drop `--scope user` to add it only to the current project (`.gemini/settings.json`). Or add it to your settings file by hand:" },
       { kind: "file", path: "~/.gemini/settings.json", lang: "json", code: mcpServersJson },
     ],
   },
@@ -141,7 +167,7 @@ export const CLIENTS: Client[] = [
       { kind: "command", label: "Server URL", command: REMOTE_MCP_URL, },
       {
         kind: "text",
-        text: "Claude.ai: Settings → Connectors → Add custom connector, paste the URL. ChatGPT: Settings → Apps & Connectors → Advanced settings → enable Developer mode, then Create a connector with the URL (no authentication).",
+        text: "Claude.ai: Customize → Connectors → Add custom connector, paste the URL. ChatGPT: Settings → Apps → Advanced settings → turn on Developer mode, then Create app with the URL and no authentication. Developer mode is a beta; on Business and Enterprise plans an admin may need to enable it.",
       },
       {
         kind: "text",
@@ -162,7 +188,7 @@ export const CLIENTS: Client[] = [
       {
         kind: "command",
         label: "Install for Claude Code (all projects)",
-        command: "git clone --depth 1 https://github.com/dmoney25632/pqe /tmp/pqe && mkdir -p ~/.claude/skills && cp -r /tmp/pqe/skill/post-quantum-readiness ~/.claude/skills/",
+        command: `git clone --depth 1 ${GITHUB_URL} /tmp/pqe-skill && mkdir -p ~/.claude/skills && cp -r /tmp/pqe-skill/skill/post-quantum-readiness ~/.claude/skills/`,
       },
       {
         kind: "button",
@@ -170,7 +196,7 @@ export const CLIENTS: Client[] = [
         label: "View the skill on GitHub",
         external: true,
       },
-      { kind: "text", text: "For Claude.ai, zip the `post-quantum-readiness` folder and upload it in Settings → Capabilities → Skills." },
+      { kind: "text", text: "For Claude.ai, zip the `post-quantum-readiness` folder (the folder itself, not just its contents) and upload it in Customize → Skills → + → Create skill → Upload a skill. Code execution must be enabled." },
     ],
   },
   {
