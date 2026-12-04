@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-04
+
 ### Added
 
 - Anonymous analytics for the website: cookieless page-view counts (Vercel Web Analytics) and daily counts
@@ -20,8 +22,13 @@ All notable changes to this project are documented here. The format is based on
 
 - Website upgraded to Next.js 16.4 and React 19.3; code highlighting to Shiki 4; the core library to
   @noble/post-quantum 0.7. Lint config moved to ESLint flat config for eslint-config-next 16.
-- GitHub Actions in CI and in the pqe action: actions/checkout v7, actions/setup-node v6,
-  github/codeql-action/upload-sarif v4.
+- GitHub Actions in CI and in the pqe action: actions/checkout v7, actions/setup-node v6/v7,
+  github/codeql-action/upload-sarif v4, all pinned to exact commits.
+- Safer releases: the release workflow tests and packs in a read-only job, smoke-tests the exact tarball,
+  then publishes that tarball from a job that runs no repository code (pinned npm, OIDC only); the v0 tag
+  moves in a third job. `scripts/check-package.mjs` (also run in CI) fails if the npm package would contain
+  anything but the built CLI, Learn articles, README, LICENSE and package.json, a secret or local path, or
+  mismatched versions.
 
 ### Fixed
 
@@ -162,7 +169,8 @@ The first version. The website and hosted MCP server are live at <https://pqe-in
 - Scanner-bait paths (`.php`, `wp-admin`, `.env`, `.git` and similar) are denied at Vercel's edge.
 - zod 4.x (fixes GHSA-mrhx-c7xc-m3w5, memory exhaustion while validating input).
 
-[Unreleased]: https://github.com/dmoney25632/pqe/compare/v0.1.3...HEAD
+[Unreleased]: https://github.com/dmoney25632/pqe/compare/v0.1.4...HEAD
+[0.1.4]: https://github.com/dmoney25632/pqe/releases/tag/v0.1.4
 [0.1.3]: https://github.com/dmoney25632/pqe/releases/tag/v0.1.3
 [0.1.2]: https://github.com/dmoney25632/pqe/releases/tag/v0.1.2
 [0.1.1]: https://github.com/dmoney25632/pqe/releases/tag/v0.1.1

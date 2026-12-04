@@ -29,19 +29,41 @@ Within an hour of the first publish, the website's Install page switches its `np
 
 ## Every release after that
 
-1. Bump the version in `packages/cli/package.json`, the `version` default in `action.yml`, and
-   `VERSION` in `packages/core` if it changed. They must match; the release workflow checks.
+1. Bump the version in `packages/cli/package.json` (and its entry in `package-lock.json`), the `version`
+   default in `action.yml`, `VERSION` in `packages/core/src/version.ts`, and both versions in
+   `server.json`. They must all match: `node scripts/check-package.mjs` (also run by CI and the release)
+   fails if they don't.
 2. Move the CHANGELOG's Unreleased entries under the new version.
 3. If the website moved to a new domain, update `DEFAULT_SITE_URL` in
    `packages/core/src/mcp/site.ts` and `server.json`.
 4. Commit, push, and wait for CI to pass.
 5. Publish a GitHub release with tag `vX.Y.Z` (Releases → Draft a new release, or
-   `gh release create vX.Y.Z --notes-file <notes>`).
+   `gh release create vX.Y.Z --target <full commit SHA> --notes-file <notes>`).
 
-The **Release** workflow then tests, builds and publishes `pqe@X.Y.Z` to npm with provenance (the
-npm page shows it was built from this repo), and moves the `v0` tag so `uses: dmoney25632/pqe@v0`
-picks up the new Action. A version with a hyphen (`0.2.0-beta.1`) is published under the `next`
-dist-tag instead of `latest`. To re-run for an existing tag: Actions → Release → Run workflow.
+The **Release** workflow then runs three jobs, each with only the permissions it needs:
+
+- **verify** (read-only): installs, typechecks, tests and builds; checks the package contents with
+  `scripts/check-package.mjs`; packs the tarball and smoke-tests it exactly as users install it
+  (version, scan, `--fail-on`, SARIF, `explain`, MCP).
+- **publish** (npm OIDC only): publishes that same tarball with provenance (the npm page shows it was
+  built from this repo). It checks out no code and installs nothing except a pinned npm. Skipped with a
+  notice if the version is already on npm or no npm auth is set up.
+- **tag** (repository write only): moves the `v0` tag so `uses: dmoney25632/pqe@v0` picks up the new
+  Action. Prereleases don't move it.
+
+A version with a hyphen (`0.2.0-beta.1`) is published under the `next` dist-tag instead of `latest`.
+To re-run for an existing tag: Actions → Release → Run workflow.
+
+### Publishing by hand instead
+
+If trusted publishing isn't set up, publish from your machine after CI passes, then create the GitHub
+release (the workflow sees the version on npm, skips publishing and still moves `v0`):
+
+```bash
+git pull && npm ci && npm test && npm run build
+cp LICENSE packages/cli/LICENSE && node scripts/check-package.mjs
+npm publish -w pqe-cli --access public
+```
 
 ## After publishing
 

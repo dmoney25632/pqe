@@ -1,12 +1,18 @@
 # Publishes the `pqe-cli` npm package when a GitHub release is published (tag vX.Y.Z), and moves the
 # major-version tag (v0, v1, ...) so `uses: dmoney25632/pqe@v0` gets the latest Action.
 #
+# Three jobs, each with only the permissions it needs:
+#   1. verify  (read-only)       install, typecheck, test, build, check the package, smoke-test the tarball
+#   2. publish (npm OIDC only)   publish that exact tarball; runs no repository code and installs nothing
+#   3. tag     (contents: write) move v0 to the release, only after a successful publish
+#
 # npm auth, either:
-#   - Trusted publishing (recommended, no secret): on npmjs.com → pqe-cli → Settings → Trusted publishing,
-#     add GitHub Actions with this repo and workflow file `release.yml`, then set the repository
-#     variable NPM_TRUSTED_PUBLISHING=true.
-#   - A token: add an npm "Automation"/granular token as the repository secret NPM_TOKEN.
-# With neither, the build and tests still run and the publish step is skipped with a notice.
+#   - Trusted publishing (recommended, no secret, adds provenance): on npmjs.com → pqe-cli → Settings →
+#     Trusted publishing, add GitHub Actions with this repo and workflow file `release.yml`, then set the
+#     repository variable NPM_TRUSTED_PUBLISHING=true.
+#   - A token: add an npm granular access token as the repository secret NPM_TOKEN.
+# With neither (or if the version is already on npm, e.g. published by hand), publishing is skipped
+# with a notice and the v0 tag still moves.
 name: Release
 
 on:
@@ -15,57 +21,128 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing tag to publish, e.g. v0.1.0"
+        description: "Existing tag to publish, e.g. v0.1.4"
         required: true
 
-permissions:
-  contents: write # move the major-version tag
-  id-token: write # npm provenance / trusted publishing
+permissions: {}
 
 concurrency:
   group: release
   cancel-in-progress: false
 
-jobs:
-  publish:
-    runs-on: ubuntu-latest
-    env:
-      TAG: ${{ github.event.release.tag_name || inputs.tag }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event.release.tag_name || inputs.tag }}
-          fetch-depth: 0
+env:
+  TAG: ${{ github.event.release.tag_name || inputs.tag }}
 
-      - uses: actions/setup-node@v6
+jobs:
+  verify:
+    name: Test, build and check the package
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    outputs:
+      tarball: ${{ steps.pack.outputs.tarball }}
+    steps:
+      - name: Check the tag name
+        run: |
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::'$TAG' is not a release tag like v0.1.4"
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.TAG }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-          registry-url: https://registry.npmjs.org
           cache: npm
-
-      # Trusted publishing needs npm 11.5+.
-      - run: npm install -g npm@latest
 
       - name: Check the tag matches the package version
         run: |
           pkg="v$(node -p "require('./packages/cli/package.json').version")"
-          action="v$(sed -n 's/^    default: "\([0-9][^"]*\)"$/\1/p' action.yml | tail -1)"
-          echo "tag=$TAG package=$pkg action-default=$action"
+          echo "tag=$TAG package=$pkg"
           if [ "$TAG" != "$pkg" ]; then echo "::error::Tag $TAG doesn't match packages/cli/package.json ($pkg)"; exit 1; fi
-          if [ "$TAG" != "$action" ]; then echo "::error::Tag $TAG doesn't match the version default in action.yml ($action)"; exit 1; fi
 
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
 
-      - name: Pack
-        run: npm pack -w pqe-cli --dry-run
+      # Only dist/, the Learn articles, README, LICENSE and package.json; no secrets or local paths;
+      # versions in package.json, action.yml, core and server.json all match. (Packing below skips
+      # lifecycle scripts, so copy LICENSE in here as the CLI's prepack script would.)
+      - run: |
+          cp LICENSE packages/cli/LICENSE
+          node scripts/check-package.mjs
 
-      - name: Publish to npm
+      - id: pack
+        name: Pack
+        run: |
+          mkdir -p "$RUNNER_TEMP/pkg"
+          npm pack -w pqe-cli --ignore-scripts --pack-destination "$RUNNER_TEMP/pkg"
+          tarball="$(ls "$RUNNER_TEMP/pkg"/pqe-cli-*.tgz)"
+          echo "tarball=$(basename "$tarball")" >> "$GITHUB_OUTPUT"
+          sha256sum "$tarball"
+
+      - name: Smoke-test the tarball as users get it
+        run: |
+          dir="$RUNNER_TEMP/smoke"
+          mkdir -p "$dir"
+          npm install --prefix "$dir" --no-save --no-audit --no-fund --ignore-scripts "$RUNNER_TEMP/pkg"/pqe-cli-*.tgz
+          pqe="$dir/node_modules/.bin/pqe"
+          test "$("$pqe" --version)" = "${TAG#v}"
+          "$pqe" scan fixtures/clean-app --fail-on high
+          set +e; "$pqe" scan fixtures/vulnerable-app --fail-on high > /dev/null; code=$?; set -e
+          test "$code" = 1
+          "$pqe" scan fixtures/vulnerable-app --sarif | node -e 'const s=JSON.parse(require("fs").readFileSync(0,"utf8")); if (s.version!=="2.1.0"||s.runs[0].results.length<50) process.exit(1)'
+          "$pqe" explain rsa > /dev/null
+          # Capture first: piping straight into `grep -q` can SIGPIPE the server and trip pipefail.
+          mcp_out="$(printf '%s\n%s\n%s\n' \
+            '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"release-smoke","version":"1"}}}' \
+            '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
+            '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
+            | timeout 20 "$pqe" mcp || true)"
+          grep -q '"scan_path"' <<< "$mcp_out"
+          echo "pqe ${TAG#v}: version, scan, CI gate, SARIF, explain and MCP all work from the tarball"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: npm-package
+          path: ${{ runner.temp }}/pkg/${{ steps.pack.outputs.tarball }}
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish to npm
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      id-token: write # npm trusted publishing and provenance
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm-package
+          path: pkg
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+
+      # Trusted publishing needs npm 11.5+. Pinned: this is the only code that runs with publish rights.
+      - run: npm install -g npm@11.21.3
+
+      - name: Publish
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           TRUSTED: ${{ vars.NPM_TRUSTED_PUBLISHING }}
+          TARBALL: pkg/${{ needs.verify.outputs.tarball }}
         run: |
           version="${TAG#v}"
           if npm view "pqe-cli@$version" version >/dev/null 2>&1; then
@@ -78,10 +155,24 @@ jobs:
           fi
           tag=latest
           case "$version" in *-*) tag=next ;; esac
-          npm publish -w pqe-cli --access public --provenance --tag "$tag"
+          npm publish "$TARBALL" --access public --provenance --tag "$tag"
 
-      - name: Move the major-version tag for the Action
-        run: |
+  tag:
+    name: Move the major-version tag for the Action
+    needs: publish
+    # Prereleases don't move v0.
+    if: ${{ !github.event.release.prerelease && !contains(github.event.release.tag_name || inputs.tag, '-') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.TAG }}
+          fetch-depth: 0
+
+      - run: |
           major="${TAG%%.*}"
           git tag -f "$major" "$TAG^{commit}"
           git push -f origin "refs/tags/$major"
