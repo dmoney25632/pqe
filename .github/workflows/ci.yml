@@ -48,7 +48,9 @@ jobs:
           node scripts/check-package.mjs
 
   # Runs this repo's own GitHub Action (what `uses: dmoney25632/pqe@v0` gives people) against both
-  # sample apps, so a broken action.yml fails here instead of in someone else's pipeline.
+  # sample apps, so a broken action.yml fails here instead of in someone else's pipeline. It uses the
+  # newest pqe-cli on npm: right after a version bump, the action's own default isn't published yet.
+  # (The CLI code in this commit is tested by the job above and by the release's tarball smoke test.)
   action:
     name: GitHub Action works
     runs-on: ubuntu-latest
@@ -64,6 +66,7 @@ jobs:
           path: fixtures/clean-app
           fail-on: high
           upload-sarif: "false"
+          version: latest
           sarif-file: clean.sarif
 
       - id: vulnerable
@@ -73,6 +76,7 @@ jobs:
           path: fixtures/vulnerable-app
           fail-on: high
           upload-sarif: "false"
+          version: latest
           sarif-file: vulnerable.sarif
 
       - name: Clean app passes, vulnerable app fails, reports are valid SARIF
