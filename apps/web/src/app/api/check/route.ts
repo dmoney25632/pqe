@@ -3,6 +3,7 @@ import { z } from "zod";
 import { readJsonBody } from "@/lib/body";
 import { sameSiteJsonOnly } from "@/lib/guard";
 import { runCheck } from "@/lib/check";
+import { recordUsage } from "@/lib/usage";
 import type { CheckResponse } from "@/lib/check-types";
 import { parseHostInput } from "@/lib/host";
 import { LIMITS, rateLimitAll } from "@/lib/rate-limit";
@@ -51,6 +52,7 @@ export async function POST(req: Request) {
   }
 
   const res = await runCheck(parsed.host, port);
+  recordUsage("check");
   const status = res.ok ? 200 : res.kind === "invalid" ? 400 : res.kind === "blocked" ? 403 : res.kind === "unavailable" ? 503 : res.kind === "rate-limited" ? 429 : 200;
   return json(res, status, !res.ok && res.retryAfter ? { "Retry-After": String(res.retryAfter) } : {});
 }

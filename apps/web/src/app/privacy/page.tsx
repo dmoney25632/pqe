@@ -4,12 +4,14 @@ import { GITHUB_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Privacy",
-  description: "pqe has no accounts, no tracking and no cookies. Here is exactly what happens to the data you send.",
+  description: "pqe has no accounts, no tracking cookies and no profiles. Here is exactly what happens to the data you send, and the anonymous counts we keep.",
   alternates: { canonical: "/privacy" },
 };
 
 const ITEMS = [
-  ["No accounts, no cookies, no tracking", "We don't use analytics scripts, advertising pixels or tracking cookies. The only thing stored in your browser is your light/dark preference."],
+  ["No accounts, no cookies, no profiles", "No advertising pixels, no tracking cookies, no profiles. The only thing stored in your browser is your light/dark preference."],
+  ["Anonymous visit counts", "We count page views with Vercel Web Analytics, which uses no cookies and can't follow you across sites or days. We see totals: pages, the site you came from, country, and device type, browser and OS. Not who you are."],
+  ["Anonymous usage counts", "We count how many website checks, code scans and MCP tool calls happen each day: a date, the kind of action and a number. Never the domain you checked, the code you pasted, or your IP address."],
   ["Website checks", "When you check a site, our server opens a TLS connection to it. The result is cached in memory for up to 10 minutes so repeat checks are instant, then forgotten. It's not linked to you. We refuse private, local and internal addresses."],
   ["Pasted code", "Code you paste into the scanner is processed in memory, in a single request, and discarded as soon as the response is sent. It is never written to disk, logged or used for anything else. Even so, don't paste secrets or private keys."],
   ["Hosted MCP server", "The remote MCP server at /api/mcp works the same way: each request is handled by a fresh, stateless server and nothing is kept."],

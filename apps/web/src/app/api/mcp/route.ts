@@ -4,6 +4,7 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import { readJsonBody } from "@/lib/body";
 import { checkDomainCached } from "@/lib/check";
 import { LIMITS, rateLimitAll } from "@/lib/rate-limit";
+import { mcpUsageEvents, recordUsage } from "@/lib/usage";
 
 /**
  * Remote MCP server (Streamable HTTP, stateless). Every request gets a fresh server and
@@ -82,6 +83,8 @@ async function handle(req: Request): Promise<Response> {
     const r = rateLimitAll(req, limits, n);
     if (r) return jsonRpcError(429, -32000, `Too many ${what}. Retry in ${r}s.`, { "Retry-After": String(r) });
   }
+
+  recordUsage(...mcpUsageEvents(body.value));
 
   const server = new McpServer(
     { name: "pqe", version: VERSION },

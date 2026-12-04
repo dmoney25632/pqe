@@ -16,7 +16,8 @@
     "build": "npm run build -w @pqe/core && npm run build -w pqe-cli && npm run build -w @pqe/web",
     "test": "npm test -w @pqe/core && npm test -w pqe-cli && npm test -w @pqe/web",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "scan": "tsx packages/cli/src/index.ts scan"
+    "scan": "tsx packages/cli/src/index.ts scan",
+    "stats": "node scripts/stats.mjs"
   },
   "devDependencies": {
     "@types/node": "^22",

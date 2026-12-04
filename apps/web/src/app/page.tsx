@@ -382,7 +382,7 @@ export default function Home() {
               Private <span className="italic">by design.</span>
             </h2>
             <p className="mt-3 text-[15.5px] leading-relaxed text-ink/75">
-              No accounts, no tracking, no cookies. Code you paste is scanned in memory and thrown away. The CLI and local MCP server
+              No accounts, no cookies, no profiles: we only count visits, anonymously. Code you paste is scanned in memory and thrown away. The CLI and local MCP server
               run entirely on your machine — your code never leaves it.
             </p>
             <Link

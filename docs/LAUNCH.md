@@ -253,7 +253,7 @@ Honest limits: it's pattern-based static analysis, so expect some false positive
 file and inline ignores). Symmetric crypto and hashes are mostly fine against quantum attacks; the urgent part is
 key exchange, because of harvest-now-decrypt-later. Signatures matter on a longer timeline.
 
-Apache-2.0, no accounts, no tracking. Code: https://github.com/dmoney25632/pqe
+Apache-2.0, no accounts, no cookies. Code: https://github.com/dmoney25632/pqe
 
 I'd especially like to hear about servers where the result looks wrong, and about crypto usage the scanner misses.
 ```
@@ -307,7 +307,7 @@ I built pqe, a free open-source tool to check where you stand:
 • Scan code, configs and keys for RSA, ECC and Diffie-Hellman, with before/after fixes
 • Add it to Claude, ChatGPT or Cursor as an MCP connector so your AI can plan the migration
 
-No sign-up, no tracking. Feedback welcome: https://github.com/dmoney25632/pqe
+No sign-up, no cookies. Feedback welcome: https://github.com/dmoney25632/pqe
 ```
 
 ---

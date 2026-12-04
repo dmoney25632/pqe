@@ -42,7 +42,7 @@ export function SiteFooter() {
             </span>
           </div>
           <p className="mt-3 text-[14px] leading-relaxed text-ink/70">
-            Free, open-source tools to get ready for post-quantum cryptography. No accounts, no tracking.
+            Free, open-source tools to get ready for post-quantum cryptography. No accounts, no cookies.
           </p>
           <a
             href={GITHUB_URL}

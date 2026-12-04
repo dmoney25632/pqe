@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+
+- Anonymous analytics for the website: cookieless page-view counts (Vercel Web Analytics) and daily counts
+  of website checks, code scans and MCP tool calls (only when a database is connected; no IPs, domains or
+  code). `npm run stats` shows npm downloads, GitHub traffic and tool usage. See docs/ANALYTICS.md.
+- The website can be installed as an app on phones (manifest, home-screen icons, shortcuts).
+
+### Fixed
+
+- Pages no longer scroll sideways on phones when a command is long.
+
 ## [0.1.3] - 2026-12-03
 
 ### Changed

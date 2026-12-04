@@ -1,3 +1,4 @@
+import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import { MotionProvider } from "@/components/motion/motion-provider";
@@ -66,6 +67,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             </div>
           </MotionProvider>
         </ThemeProvider>
+        {/* Cookieless, anonymous page-view counts (Vercel Web Analytics). See /privacy. */}
+        <Analytics />
       </body>
     </html>
   );
