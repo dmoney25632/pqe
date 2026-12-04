@@ -19,18 +19,16 @@ export function HndlVisual() {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { margin: "-15% 0px" });
   const reduce = useReducedMotion();
-  const [phase, setPhase] = useState<Phase>("harvest");
-  const [stored, setStored] = useState(0);
-  const [year, setYear] = useState(2026);
+  const [animPhase, setPhase] = useState<Phase>("harvest");
+  const [animStored, setStored] = useState(0);
+  const [animYear, setYear] = useState(2026);
+  // Reduced motion: show the final frame (every stored message unlocked) and don't animate.
+  const phase: Phase = reduce ? "decrypt" : animPhase;
+  const stored = reduce ? PACKETS : animStored;
+  const year = reduce ? 2035 : animYear;
 
   useEffect(() => {
-    if (reduce) {
-      setPhase("decrypt");
-      setStored(PACKETS);
-      setYear(2035);
-      return;
-    }
-    if (!inView) return;
+    if (reduce || !inView) return;
     let cancelled = false;
     const timers: ReturnType<typeof setTimeout>[] = [];
     const at = (ms: number, fn: () => void) => timers.push(setTimeout(() => !cancelled && fn(), ms));

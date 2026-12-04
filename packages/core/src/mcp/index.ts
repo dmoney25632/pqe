@@ -250,7 +250,7 @@ function collectFiles(
 function resolveRoot(cwd: string, p: string | undefined): string {
   const root = resolve(cwd, p?.trim() || ".");
   try {
-    statSync(root);
+    statSync(/*turbopackIgnore: true*/ root); // local paths only; never traced into the website
   } catch {
     throw new Error(`Path not found: ${root}. Pass an absolute path, or one relative to ${cwd}.`);
   }
@@ -580,7 +580,7 @@ export function registerPqeTools(server: McpServer, opts: PqeToolOptions): void 
         const cbom = toCBOM(result);
         const json = JSON.stringify(cbom, null, 2);
         if (a.outPath) {
-          const base = statSync(root).isDirectory() ? root : dirname(root);
+          const base = statSync(/*turbopackIgnore: true*/ root).isDirectory() ? root : dirname(root);
           let target: string;
           try {
             target = writeInside(base, a.outPath, json + "\n", a.overwrite === true);

@@ -16,6 +16,13 @@ All notable changes to this project are documented here. The format is based on
   grades, scanned file types and which AI app connected.
 - The website can be installed as an app on phones (manifest, home-screen icons, shortcuts).
 
+### Changed
+
+- Website upgraded to Next.js 16.4 and React 19.3; code highlighting to Shiki 4; the core library to
+  @noble/post-quantum 0.7. Lint config moved to ESLint flat config for eslint-config-next 16.
+- GitHub Actions in CI and in the pqe action: actions/checkout v7, actions/setup-node v6,
+  github/codeql-action/upload-sarif v4.
+
 ### Fixed
 
 - Pages no longer scroll sideways on phones when a command is long.
@@ -23,6 +30,8 @@ All notable changes to this project are documented here. The format is based on
   "No quantum-breakable public-key crypto found": those keys are counted as quantum-breakable too.
 - GitHub Action: installs pqe into a folder of its own instead of running `npx` in the repository,
   so a repository's own package.json or workspaces can't make it run the wrong package ("pqe: not found").
+- Mobile menu and the home page animation no longer set React state inside effects (extra renders).
+- The hosted MCP function no longer bundles the whole site's source (Turbopack tracing).
 - CI now runs the GitHub Action itself against both sample apps. Dependabot no longer proposes updates
   to the deliberately vulnerable sample apps, TypeScript majors, or Node types newer than Node 22.
 

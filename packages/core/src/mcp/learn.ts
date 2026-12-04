@@ -39,11 +39,15 @@ export function learnDirCandidates(explicit?: string): string[] {
   return [...new Set(out)];
 }
 
-/** The first candidate directory that exists and holds at least one .md file. */
+/**
+ * The first candidate directory that exists and holds at least one .md file.
+ * (turbopackIgnore: the website ships content/learn explicitly via next.config.ts, so these
+ * runtime paths must not make Turbopack trace the whole repository into the function.)
+ */
 export function findLearnDir(explicit?: string): string | undefined {
   for (const dir of learnDirCandidates(explicit)) {
     try {
-      if (statSync(dir).isDirectory() && readdirSync(dir).some((f) => f.endsWith(".md"))) return dir;
+      if (statSync(/*turbopackIgnore: true*/ dir).isDirectory() && readdirSync(/*turbopackIgnore: true*/ dir).some((f) => f.endsWith(".md"))) return dir;
     } catch {
       /* not there */
     }
@@ -76,11 +80,11 @@ export function loadLearnArticles(explicitDir?: string): LearnArticle[] {
   const cached = cache.get(dir);
   if (cached) return cached;
   const articles: LearnArticle[] = [];
-  for (const file of readdirSync(dir)) {
+  for (const file of readdirSync(/*turbopackIgnore: true*/ dir)) {
     if (!file.endsWith(".md")) continue;
     let raw: string;
     try {
-      raw = readFileSync(join(dir, file), "utf8");
+      raw = readFileSync(join(/*turbopackIgnore: true*/ dir, file), "utf8");
     } catch {
       continue;
     }
