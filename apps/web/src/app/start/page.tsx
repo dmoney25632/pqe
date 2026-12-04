@@ -2,6 +2,7 @@ import { ArrowRight, ArrowUpRight, BookOpen, Code2, Globe, ShieldCheck } from "l
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CommandLine } from "@/components/copy-button";
+import { FeedbackPrompt } from "@/components/feedback-prompt";
 import { Reveal } from "@/components/motion/primitives";
 import { PageHero } from "@/components/page-hero";
 import { GITHUB_URL } from "@/lib/site";
@@ -345,6 +346,7 @@ export default function StartPage() {
             </Reveal>
           ))}
         </div>
+        <FeedbackPrompt page="start" className="mt-8" />
         <Reveal inView>
           <p className="mt-6 text-[15px] text-ink/75">
             Still stuck, or found a bug?{" "}

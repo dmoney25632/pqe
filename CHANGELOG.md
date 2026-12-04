@@ -11,6 +11,9 @@ All notable changes to this project are documented here. The format is based on
 - Anonymous analytics for the website: cookieless page-view counts (Vercel Web Analytics) and daily counts
   of website checks, code scans and MCP tool calls (only when a database is connected; no IPs, domains or
   code). `npm run stats` shows npm downloads, GitHub traffic and tool usage. See docs/ANALYTICS.md.
+- "Was this helpful?" on website check results, code scan results and the Get started page, with an optional
+  note and contact. Usage counts also record outcomes: whether checked sites use post-quantum key exchange,
+  grades, scanned file types and which AI app connected.
 - The website can be installed as an app on phones (manifest, home-screen icons, shortcuts).
 
 ### Fixed

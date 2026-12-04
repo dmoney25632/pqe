@@ -1,6 +1,7 @@
 "use client";
 
 import type { Finding } from "@pqe/core";
+import { FeedbackPrompt } from "@/components/feedback-prompt";
 import { ArrowRight, ChevronDown, FileCode2, Loader2, ScanSearch, ShieldCheck, Trash2, Wrench } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
@@ -198,6 +199,7 @@ export function ScanTool({ knownAlgorithms, guides = [] }: { knownAlgorithms: Re
                   </ol>
                 </div>
               )}
+              <FeedbackPrompt key={state.data.result.startedAt} page="scan" grade={state.data.result.summary.grade} />
             </motion.div>
           )}
         </AnimatePresence>

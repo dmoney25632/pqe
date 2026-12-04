@@ -17,7 +17,7 @@
     "test": "npm test -w @pqe/core && npm test -w pqe-cli && npm test -w @pqe/web",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "scan": "tsx packages/cli/src/index.ts scan",
-    "stats": "node scripts/stats.mjs"
+    "stats": "node --env-file-if-exists=.env.local scripts/stats.mjs"
   },
   "devDependencies": {
     "@types/node": "^22",
@@ -29,5 +29,9 @@
   "overrides": {
     "postcss": "^8.5.34",
     "esbuild": "^0.28.1"
+  },
+  "dependencies": {
+    "@neon/config": "^1.14.16",
+    "@neon/env": "^2.1.19"
   }
 }

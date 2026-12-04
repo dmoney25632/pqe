@@ -52,7 +52,8 @@ export async function POST(req: Request) {
   }
 
   const res = await runCheck(parsed.host, port);
-  recordUsage("check");
+  if (res.ok) recordUsage(["check", res.result.pq.x25519mlkem768 ? "pq" : "classical"], ["check:grade", res.result.grade]);
+  else if (res.kind !== "invalid" && res.kind !== "rate-limited") recordUsage(["check", res.kind]);
   const status = res.ok ? 200 : res.kind === "invalid" ? 400 : res.kind === "blocked" ? 403 : res.kind === "unavailable" ? 503 : res.kind === "rate-limited" ? 429 : 200;
   return json(res, status, !res.ok && res.retryAfter ? { "Retry-After": String(res.retryAfter) } : {});
 }

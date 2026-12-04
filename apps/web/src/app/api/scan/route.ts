@@ -5,7 +5,7 @@ import { readJsonBody } from "@/lib/body";
 import { sameSiteJsonOnly } from "@/lib/guard";
 import { highlight } from "@/lib/highlight";
 import { LIMITS, rateLimitAll } from "@/lib/rate-limit";
-import { recordUsage } from "@/lib/usage";
+import { findingsBucket, recordUsage } from "@/lib/usage";
 import { LANGUAGE_OPTIONS, MAX_SCAN_BYTES } from "@/lib/scan-options";
 
 export const runtime = "nodejs";
@@ -59,7 +59,11 @@ export async function POST(req: Request) {
   try {
     // In memory only: nothing is written to disk or kept after the response.
     result = scanFiles([{ path: filename.replace(/^\/+/, ""), content: code }]);
-    recordUsage("scan");
+    recordUsage(
+      ["scan", /\.([a-z0-9]{1,10})$/i.exec(filename)?.[1] ?? "none"],
+      ["scan:grade", result.summary.grade],
+      ["scan:findings", findingsBucket(result.findings.filter((f) => f.quantumRisk !== "safe" && f.quantumRisk !== "pq-safe").length)],
+    );
   } catch (err) {
     console.error("[scan]", err);
     const msg = err instanceof Error ? err.message : "";

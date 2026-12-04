@@ -107,6 +107,11 @@ export const LIMITS = {
     { name: "scan", limit: 500, windowMs: DAY },
     { name: "scan", limit: 600, windowMs: MIN, scope: "global" },
   ],
+  feedback: [
+    { name: "feedback", limit: 5, windowMs: MIN },
+    { name: "feedback", limit: 30, windowMs: DAY },
+    { name: "feedback", limit: 120, windowMs: MIN, scope: "global" },
+  ],
   mcp: [
     { name: "mcp", limit: 60, windowMs: MIN },
     { name: "mcp", limit: 3000, windowMs: DAY },

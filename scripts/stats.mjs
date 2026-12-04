@@ -4,7 +4,8 @@
  *
  * - npm: downloads of pqe-cli (npx runs count too), from npm's public API.
  * - GitHub: stars, forks, and the last 14 days of views and clones (needs `gh` signed in as an owner).
- * - Website tools: daily checks, code scans and MCP tool calls, if DATABASE_URL points at the usage database.
+ * - Website tools: daily checks, scans and MCP calls with their outcomes, and the latest feedback, if DATABASE_URL
+ *   points at the usage database (`npm run stats` loads .env.local automatically).
  *
  * Website visitors, pages, countries and devices are in Vercel: project → Analytics.
  */
@@ -59,24 +60,61 @@ function github() {
 }
 
 async function usage() {
-  console.log(bold("\nWebsite tools · last 14 days"));
   const url = process.env.DATABASE_URL?.trim();
   if (!url) {
-    console.log(dim("  Set DATABASE_URL to the usage database to see checks, scans and MCP calls (see docs/ANALYTICS.md)."));
+    console.log(bold("\nWebsite tools"));
+    console.log(dim("  Set DATABASE_URL to the usage database (it's in .env.local after `neon env pull`). See docs/ANALYTICS.md."));
     return;
   }
+  const { neon } = await import("@neondatabase/serverless");
+  const sql = neon(url);
   try {
-    const { neon } = await import("@neondatabase/serverless");
-    const sql = neon(url);
     const rows = await sql.query(
-      `SELECT event, sum(n)::bigint AS total, sum(n) FILTER (WHERE day = (now() AT TIME ZONE 'utc')::date)::bigint AS today
-         FROM usage_daily WHERE day > (now() AT TIME ZONE 'utc')::date - 14 GROUP BY event ORDER BY total DESC`,
+      `SELECT event, detail, sum(n)::bigint AS total,
+              coalesce(sum(n) FILTER (WHERE day = (now() AT TIME ZONE 'utc')::date), 0)::bigint AS today
+         FROM usage_daily WHERE day > (now() AT TIME ZONE 'utc')::date - 30
+        GROUP BY event, detail ORDER BY event, total DESC`,
     );
-    if (!rows.length) return console.log(dim("  Nothing recorded yet."));
-    const label = { check: "Website checks", scan: "Code scans (website)", "mcp:session": "MCP connections" };
-    for (const r of rows) console.log(`  ${(label[r.event] ?? r.event.replace("mcp:", "MCP · ")).padEnd(28)} ${n(r.total).padStart(8)}  ${dim(`today ${n(r.today)}`)}`);
+    const by = (e) => rows.filter((r) => r.event === e);
+    const sum = (rs) => rs.reduce((a, r) => a + Number(r.total), 0);
+    const line = (label, rs, fmt = (r) => r.detail) => {
+      if (!rs.length) return;
+      const total = sum(rs);
+      console.log(`  ${label.padEnd(24)} ${n(total).padStart(7)}  ${dim(rs.slice(0, 8).map((r) => `${fmt(r)} ${Math.round((Number(r.total) / total) * 100)}%`).join(" · "))}`);
+    };
+    console.log(bold("\nWebsite tools · last 30 days"));
+    if (!rows.length) console.log(dim("  Nothing recorded yet."));
+    line("Website checks", by("check"), (r) => ({ pq: "post-quantum", classical: "classical only" })[r.detail] ?? r.detail);
+    line("  grades", by("check:grade"), (r) => r.detail.toUpperCase());
+    line("Code scans", by("scan"), (r) => `.${r.detail}`);
+    line("  grades", by("scan:grade"), (r) => r.detail.toUpperCase());
+    line("  issues found", by("scan:findings"));
+    line("AI connections (MCP)", by("mcp:session"));
+    line("AI tool calls (MCP)", by("mcp:tool"));
+    line("Feedback", by("feedback"));
+
+    const days = await sql.query(
+      `SELECT day::text, sum(n) FILTER (WHERE event = 'check')::bigint AS checks, sum(n) FILTER (WHERE event = 'scan')::bigint AS scans,
+              sum(n) FILTER (WHERE event = 'mcp:tool')::bigint AS mcp
+         FROM usage_daily WHERE day > (now() AT TIME ZONE 'utc')::date - 14 GROUP BY day ORDER BY day`,
+    );
+    if (days.length) {
+      console.log(dim("\n  day          checks   scans   AI calls"));
+      for (const d of days) console.log(`  ${d.day}  ${n(d.checks).padStart(6)}  ${n(d.scans).padStart(6)}  ${n(d.mcp).padStart(9)}`);
+    }
+
+    const fb = await sql.query(
+      `SELECT created_at, page, helpful, grade, comment, contact FROM feedback ORDER BY created_at DESC LIMIT 15`,
+    );
+    console.log(bold("\nLatest feedback"));
+    if (!fb.length) console.log(dim("  None yet."));
+    for (const f of fb) {
+      const when = new Date(f.created_at).toISOString().slice(0, 16).replace("T", " ");
+      console.log(`  ${when}  ${f.helpful ? "👍" : "👎"}  ${f.page}${f.grade ? ` (grade ${f.grade})` : ""}${f.contact ? dim(`  · ${f.contact}`) : ""}`);
+      if (f.comment) console.log(`      “${String(f.comment).replace(/\s+/g, " ").slice(0, 300)}”`);
+    }
   } catch (e) {
-    console.log(dim(`  Couldn't read usage: ${e.message}`));
+    console.log(dim(`  Couldn't read usage: ${e.message}${/does not exist/.test(e.message) ? " (tables are created on the first recorded event)" : ""}`));
   }
 }
 

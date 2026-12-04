@@ -1,6 +1,7 @@
 import type { DomainCheckResult } from "@pqe/core";
 import { AlertTriangle, ArrowUpRight, CheckCircle2, Info, KeyRound, ShieldCheck, ShieldX, XCircle } from "lucide-react";
 import Link from "next/link";
+import { FeedbackPrompt } from "@/components/feedback-prompt";
 import { pqStatus } from "@/lib/pq-status";
 import { GRADE } from "@/lib/risk";
 import { cn } from "@/lib/utils";
@@ -162,6 +163,8 @@ export function ResultCard({
           </div>
         </section>
       )}
+
+      <FeedbackPrompt page="check" grade={r.grade} />
 
       <p className="px-2 font-mono text-[11.5px] text-ink/50">
         Checked {new Date(r.checkedAt).toLocaleString("en", { dateStyle: "medium", timeStyle: "short" })}
