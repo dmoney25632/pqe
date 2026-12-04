@@ -11,6 +11,13 @@ updates:
         update-types:
           - minor
           - patch
+    ignore:
+      # The site and CLI run on Node 22: keep @types/node on 22.x.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      # TypeScript majors change the compiler; upgrade by hand.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
     commit-message:
       prefix: deps
 
@@ -21,3 +28,27 @@ updates:
     open-pull-requests-limit: 3
     commit-message:
       prefix: ci
+
+  # fixtures/ holds sample apps for the scanner's tests. vulnerable-app is old and insecure on purpose
+  # (its tests expect exactly those findings) and neither app is ever installed or run, so no update
+  # PRs, security ones included, for any of their dependencies.
+  - package-ecosystem: gomod
+    directories: ["/fixtures/clean-app", "/fixtures/vulnerable-app"]
+    schedule: { interval: monthly }
+    ignore: [{ dependency-name: "*" }]
+  - package-ecosystem: npm
+    directories: ["/fixtures/clean-app", "/fixtures/vulnerable-app"]
+    schedule: { interval: monthly }
+    ignore: [{ dependency-name: "*" }]
+  - package-ecosystem: pip
+    directory: /fixtures/vulnerable-app
+    schedule: { interval: monthly }
+    ignore: [{ dependency-name: "*" }]
+  - package-ecosystem: cargo
+    directory: /fixtures/vulnerable-app
+    schedule: { interval: monthly }
+    ignore: [{ dependency-name: "*" }]
+  - package-ecosystem: maven
+    directory: /fixtures/vulnerable-app
+    schedule: { interval: monthly }
+    ignore: [{ dependency-name: "*" }]

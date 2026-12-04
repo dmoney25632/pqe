@@ -39,3 +39,50 @@ jobs:
 
       # Live network tests (packages/core/test/tls/live.test.ts) stay skipped: they run only with PQE_LIVE=1.
       - run: npm test
+
+  # Runs this repo's own GitHub Action (what `uses: dmoney25632/pqe@v0` gives people) against both
+  # sample apps, so a broken action.yml fails here instead of in someone else's pipeline.
+  action:
+    name: GitHub Action works
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - id: clean
+        uses: ./
+        with:
+          path: fixtures/clean-app
+          fail-on: high
+          upload-sarif: "false"
+          sarif-file: clean.sarif
+
+      - id: vulnerable
+        uses: ./
+        continue-on-error: true
+        with:
+          path: fixtures/vulnerable-app
+          fail-on: high
+          upload-sarif: "false"
+          sarif-file: vulnerable.sarif
+
+      - name: Clean app passes, vulnerable app fails, reports are valid SARIF
+        env:
+          CLEAN_EXIT: ${{ steps.clean.outputs.exit-code }}
+          VULN_EXIT: ${{ steps.vulnerable.outputs.exit-code }}
+          VULN_OUTCOME: ${{ steps.vulnerable.outcome }}
+        run: |
+          echo "clean exit=$CLEAN_EXIT, vulnerable exit=$VULN_EXIT ($VULN_OUTCOME)"
+          test "$CLEAN_EXIT" = 0
+          test "$VULN_EXIT" = 1
+          test "$VULN_OUTCOME" = failure
+          node -e '
+            const fs = require("fs");
+            for (const [file, min] of [["clean.sarif", 0], ["vulnerable.sarif", 50]]) {
+              const s = JSON.parse(fs.readFileSync(file, "utf8"));
+              const n = s.runs[0].results.length;
+              console.log(file, "SARIF", s.version, n, "results");
+              if (s.version !== "2.1.0" || n < min) process.exit(1);
+            }'

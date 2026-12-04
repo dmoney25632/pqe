@@ -116,4 +116,20 @@ describe("scoring", () => {
       "2 places use public-key crypto (RSA, elliptic curves or Diffie-Hellman) that a quantum computer could break; 1 is key exchange or encryption (urgent).",
     );
   });
+  it("headline counts an undersized RSA key as quantum-breakable too, never 'none found'", () => {
+    const rsa1024 = f("high", { primitive: "public-key-encryption", quantumRisk: "classically-broken" });
+    expect(headline([rsa1024], 1)).toBe(
+      "1 place uses public-key crypto (RSA, elliptic curves or Diffie-Hellman) that a quantum computer could break; it is already breakable today too (key too small).",
+    );
+    expect(headline([rsa1024, f("high", { primitive: "signature" })], 1)).toBe(
+      "2 places use public-key crypto (RSA, elliptic curves or Diffie-Hellman) that a quantum computer could break; 1 of them is already breakable today too (key too small).",
+    );
+  });
+  it("headline keeps weak hashes separate from public-key crypto", () => {
+    const md5 = f("high", { primitive: "hash", quantumRisk: "classically-broken" });
+    expect(headline([md5], 1)).toMatch(/^No quantum-breakable public-key crypto found, but 1 place uses an algorithm already broken today/);
+    expect(headline([f("critical"), md5], 1)).toMatch(/could break; 1 is key exchange or encryption \(urgent\); 1 more uses an algorithm already broken today\.$/);
+    const rsa512 = f("high", { primitive: "signature", quantumRisk: "classically-broken" });
+    expect(headline([rsa512, md5], 1)).toMatch(/^1 place uses public-key crypto .* could break; 2 places use algorithms already broken today\.$/);
+  });
 });

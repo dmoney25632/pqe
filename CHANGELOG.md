@@ -19,6 +19,10 @@ All notable changes to this project are documented here. The format is based on
 ### Fixed
 
 - Pages no longer scroll sideways on phones when a command is long.
+- A scan whose only public-key issue is an undersized key (RSA-1024, DSA, small DH) no longer says
+  "No quantum-breakable public-key crypto found": those keys are counted as quantum-breakable too.
+- CI now runs the GitHub Action itself against both sample apps. Dependabot no longer proposes updates
+  to the deliberately vulnerable sample apps, TypeScript majors, or Node types newer than Node 22.
 
 ## [0.1.3] - 2026-12-03
 
