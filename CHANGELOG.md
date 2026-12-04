@@ -21,6 +21,8 @@ All notable changes to this project are documented here. The format is based on
 - Pages no longer scroll sideways on phones when a command is long.
 - A scan whose only public-key issue is an undersized key (RSA-1024, DSA, small DH) no longer says
   "No quantum-breakable public-key crypto found": those keys are counted as quantum-breakable too.
+- GitHub Action: installs pqe into a folder of its own instead of running `npx` in the repository,
+  so a repository's own package.json or workspaces can't make it run the wrong package ("pqe: not found").
 - CI now runs the GitHub Action itself against both sample apps. Dependabot no longer proposes updates
   to the deliberately vulnerable sample apps, TypeScript majors, or Node types newer than Node 22.
 

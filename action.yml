@@ -104,8 +104,15 @@ runs:
         fi
         # `--` so a path starting with "-" is never parsed as an option.
         args+=(-- "$PQE_PATH")
+        # Install into a folder of its own, not with npx in the workspace: npx resolves against the
+        # repository's own package.json/workspaces first, which can pick up the wrong "pqe-cli".
+        PQE_DIR="${RUNNER_TEMP:-/tmp}/pqe-cli-${PQE_VERSION}"
+        if ! npm install --prefix "$PQE_DIR" --no-save --no-audit --no-fund --ignore-scripts --loglevel=error "pqe-cli@${PQE_VERSION}"; then
+          echo "::error::Couldn't install pqe-cli@${PQE_VERSION} from npm."
+          exit 2
+        fi
         set +e
-        npx -y "pqe-cli@${PQE_VERSION}" "${args[@]}"
+        "$PQE_DIR/node_modules/.bin/pqe" "${args[@]}"
         code=$?
         set -e
         echo "exit-code=$code" >> "$GITHUB_OUTPUT"
