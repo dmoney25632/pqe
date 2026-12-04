@@ -20,7 +20,7 @@
     "stats": "node --env-file-if-exists=.env.local scripts/stats.mjs"
   },
   "devDependencies": {
-    "@types/node": "^22",
+    "@types/node": "^26",
     "tsup": "^8",
     "tsx": "^4",
     "typescript": "^5",
