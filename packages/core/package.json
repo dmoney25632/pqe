@@ -20,7 +20,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
-    "@noble/post-quantum": "^0.7.1",
+    "@noble/post-quantum": "^0.8.0",
     "ignore": "^7",
     "zod": "^4.6.7"
   }
