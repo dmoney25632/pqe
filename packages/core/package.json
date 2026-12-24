@@ -19,9 +19,9 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.2",
-    "@noble/post-quantum": "^0.7.1",
-    "ignore": "^7",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@noble/post-quantum": "^0.8.0",
+    "ignore": "^7.0.18",
     "zod": "^4.6.7"
   }
 }
